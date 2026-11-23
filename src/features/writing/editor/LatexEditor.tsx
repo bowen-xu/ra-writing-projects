@@ -104,6 +104,7 @@ export function LatexEditor({ active = true, suspended = false, documentKey, val
     const target = chunks[targetIndex];
     if (!target) return;
     view.dispatch({ selection: { anchor: target.fromB }, scrollIntoView: true });
+    setActiveChunk(targetIndex + 1);
     view.focus();
   }
 
@@ -153,9 +154,10 @@ export function LatexEditor({ active = true, suspended = false, documentKey, val
         onUpdate: (update) => {
           const chunks = getChunks(update.state)?.chunks ?? [];
           setSummary({ count: chunks.length, precise: chunks.every((chunk) => chunk.precise) });
-          const cursorChunk = chunks.findIndex((chunk) => chunk.fromB <= update.state.selection.main.head && update.state.selection.main.head <= chunk.endB);
-          if (cursorChunk >= 0) setActiveChunk(cursorChunk + 1);
-          setActiveChunk((current) => chunks.length === 0 ? 0 : current === 0 ? 1 : Math.min(current, chunks.length));
+          const cursor = update.state.selection.main.head;
+          const cursorChunk = chunks.findIndex((chunk) => chunk.fromB <= cursor && cursor <= chunk.endB);
+          const nearestChunk = cursorChunk >= 0 ? cursorChunk : chunks.reduce((last, chunk, index) => chunk.fromB <= cursor ? index : last, 0);
+          setActiveChunk((current) => chunks.length === 0 ? 0 : Math.max(1, nearestChunk + 1 || current));
         },
         ...(initialCursor === undefined ? {} : { initialCursor }),
         ...(preferences === undefined ? {} : { preferences }),

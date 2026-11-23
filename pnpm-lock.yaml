@@ -30,6 +30,9 @@ importers:
       '@codemirror/language':
         specifier: 6.12.4
         version: 6.12.4
+      '@codemirror/legacy-modes':
+        specifier: 6.5.3
+        version: 6.5.3
       '@codemirror/lint':
         specifier: 6.9.7
         version: 6.9.7
@@ -199,6 +202,9 @@ packages:
   '@codemirror/language@6.12.4':
     resolution: {integrity: sha512-1q4PaT+o6PbgpkJt4Q8Fv5XJxTy4FUZ4MWETtyiDw3J0Pyr9E2vqcKL+k9wcvjNTIsauxvE7OfmWj3FRPHQ76A==}
 
+  '@codemirror/legacy-modes@6.5.3':
+    resolution: {integrity: sha512-xCsmIzH78MyWkib9jlPaaun57XNkfbMIhagfaZVd0iLTqlpw3jXaIcbZm72MTmmn64eTZpBVNjbyYh+QXnxRsg==}
+
   '@codemirror/lint@6.9.7':
     resolution: {integrity: sha512-28/+iWLYxKxsvGYhSYL7zaCZqLz5+FFFDq9tVsvGv9kv8RY4fFAchJ5WX9M3YrrRlTIsECjsXPqeNgnSmNP2dg==}
 
@@ -280,15 +286,15 @@ packages:
     resolution: {integrity: sha512-7W+2q5AKQVU36fkaryontrHn3YDt1RyUYXatw9i5H8ocYe2sPKSFB6eS8WNPeRKiN1qAWWZUPm7gwFzJGrccqQ==}
 
   '@research-assistant/core@file:.dependencies/sdk/web/core-0.1.0.tgz':
-    resolution: {integrity: sha512-DWaFa5JIupz8UhKgXs6AIEtwHkOjlRmBlReKRxgTivhJBwbUGf4W9aJ6U7KY5difVS8h6ojvCftb22sOzbm76Q==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
+    resolution: {integrity: sha512-6Bau1M55kLIC8uVvr44mFJy09R0Wvmf1/jvNcAJhHHdeOYEZ7G9r3XQY6l66kWnN2i7UqFh3tN89ptUofa1W7Q==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/data@file:.dependencies/sdk/web/data-0.1.0.tgz':
-    resolution: {integrity: sha512-FBb5VxcSwIwtRgrc16xdp+kHnGVwjFbPGVPs7q5c4jN79a4PwPBq9Vs2Tm+FnRstkPviyfSyMLd6X6+FG7RNBw==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
+    resolution: {integrity: sha512-qmBrfrf2R9rCDRanIRhzvxW5yTidyfkb5Y+PvpEwGoREkluMq+LOoIFkO6xw4XYU86QfspSpUDj9Fg9Os0pnoQ==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-8GFqr7Lp2lx12nLalFYZtFZ64J+81zfJcZCrA6FOYcdE5azHBFx0MEJW1KxTHr5+4aOaLgBdcOy9stBVSWx0mQ==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-JX77XSIpm4vBSJ8SZRRl+EpN6Az0e77wMyzaq1SocgZWlPL8fKYf6Z5YRsIAizSQItS0/FiBhSso6axx9e8yzg==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35
@@ -303,7 +309,7 @@ packages:
       sonner: 2.0.7
 
   '@research-assistant/writing@file:.dependencies/sdk/web/writing-0.1.0.tgz':
-    resolution: {integrity: sha512-ve4+ecwH6Sc1efbwdwAPsCEoCMrV1eiMQOAF/Gc5gMkELFHksN2zpr0yLog/+wXZZdgDo5ydGgAwNadxy0sSPw==, tarball: file:.dependencies/sdk/web/writing-0.1.0.tgz}
+    resolution: {integrity: sha512-eu+6tZIKGzn+meiXYcoEEjaaxZdUjlq9v7AndYf0rlL2wBnzUoj4HxDwAOejTuqeQCks0qiXoFAjSVSZ0lnEmw==, tarball: file:.dependencies/sdk/web/writing-0.1.0.tgz}
     version: 0.1.0
 
   '@rolldown/binding-android-arm64@1.2.1':
@@ -1232,6 +1238,10 @@ snapshots:
       '@lezer/highlight': 1.2.3
       '@lezer/lr': 1.4.10
       style-mod: 4.1.3
+
+  '@codemirror/legacy-modes@6.5.3':
+    dependencies:
+      '@codemirror/language': 6.12.4
 
   '@codemirror/lint@6.9.7':
     dependencies:

@@ -35,7 +35,8 @@
     "@research-assistant/data": "0.1.0",
     "@research-assistant/writing": "0.1.0",
     "lucide-react": "1.28.0",
-    "@research-assistant/workbench-sdk": "0.1.0"
+    "@research-assistant/workbench-sdk": "0.1.0",
+    "@codemirror/legacy-modes": "6.5.3"
   },
   "peerDependencies": {
     "react": "19.2.8",

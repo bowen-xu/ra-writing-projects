@@ -146,7 +146,9 @@ export function createLatexEditorState(options: EditorStateOptions): EditorState
     }),
   ];
 
-  const initialContent = diff?.before ?? options.content;
+  // A review view displays the proposed current text (D) against the saved
+  // baseline (B); the incoming `value` is the ordinary non-review fallback.
+  const initialContent = diff?.after ?? options.content;
   const anchor = Math.min(Math.max(options.initialCursor ?? 0, 0), initialContent.length);
   return EditorState.create({ doc: Text.of(initialContent.split("\n")), selection: { anchor }, extensions });
 }

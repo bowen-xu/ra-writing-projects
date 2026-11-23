@@ -6,8 +6,8 @@ import { decodeAgentEvent, type AgentCompactionStartRequest, type AgentHistoryRe
   type AgentHistoryWaitResponse, type AgentInterruptResponse, type AgentSessionResponse,
   type AgentStartResponse, type AgentSubmissionPreview, type AgentWritingCompactionPrepareRequest,
   type AgentWritingReceipt } from "@research-assistant/core/agent";
-import completed from "../../../../../../tests/fixtures/agent-compaction-completed-v1.json";
-import canceled from "../../../../../../tests/fixtures/agent-compaction-post-canceled-v1.json";
+import completed from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-completed-v1.json";
+import canceled from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-post-canceled-v1.json";
 import { useWritingCompaction } from "./useWritingCompaction";
 import {WritingRuntimeAdmissionScope, type WritingRuntimeAdmission} from "../persistence/writingRuntimeAdmission";
 import {WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";

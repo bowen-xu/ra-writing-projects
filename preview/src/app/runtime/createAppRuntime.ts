@@ -1,6 +1,5 @@
 import "./appPreviewDatabase";
 import {configureBuiltinServices} from "./configureBuiltinServices";
-import { isTauri } from "@tauri-apps/api/core";
 import { PREVIEW_STORAGE_PREFIX, selectAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { createIndexedPreviewStorage } from "@research-assistant/workbench-preview/preview-indexed-storage";
 import { withPreviewPersistence } from "@research-assistant/workbench-preview/preview-persistence-runtime";
@@ -42,7 +41,7 @@ export async function createAppRuntime(search: string, backing: Storage): Promis
     selectAppRuntime(runtime);
     return runtime;
   }
-  const runtime: AppRuntime = { mode: isTauri() ? "desktop" : "browser", storage: backing, gateways: {}, dispose() {} };
+  const runtime: AppRuntime = { mode: (globalThis as {readonly researchAssistantDesktop?: unknown}).researchAssistantDesktop === undefined ? "browser" : "desktop", storage: backing, gateways: {}, dispose() {} };
   selectAppRuntime(runtime);
   configureBuiltinServices(runtime);
   return runtime;

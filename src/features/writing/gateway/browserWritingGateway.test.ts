@@ -60,7 +60,7 @@ describe("browser writing gateway", () => {
     await browserWritingGateway.deleteDirectory(manuscript.id, "chapters");
     expect((await browserWritingGateway.listFiles(manuscript.id)).map((file) => file.relativePath)).toEqual(["main.tex"]);
     await expect(browserWritingGateway.importResources(manuscript.id, "figures", ["/tmp/plot.png"]))
-      .rejects.toThrow("Tauri");
+      .rejects.toThrow("桌面模式");
   });
 });
 

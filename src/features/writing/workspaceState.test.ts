@@ -17,7 +17,7 @@ describe("writing workspace state", () => {
     expect(readCursorOffsets([])).toEqual({});
   });
 
-  it("preserves structured Tauri command errors", () => {
+  it("preserves structured desktop command errors", () => {
     const failure = { code: "file_conflict", message: "文件已在其他位置被修改" };
     expect(errorCode(failure)).toBe("file_conflict");
     expect(errorMessage(failure)).toBe("文件已在其他位置被修改");

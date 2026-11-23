@@ -246,7 +246,7 @@ const gateway: WritingGateway = {
     current.directories = new Set([...current.directories].filter((directory) => !isWithin(directory, path)));
   },
   async importResources() {
-    throw new Error("资源上传只在 Tauri 桌面模式中可用");
+    throw new Error("资源上传只在桌面模式中可用");
   },
   async saveSession(draft) {
     writingSessions.set(draft.manuscriptId, { ...structuredClone(draft), updatedAt: new Date().toISOString() });
@@ -266,22 +266,22 @@ const gateway: WritingGateway = {
     recoveryDrafts.delete(`${manuscriptId}:${relativePath}`);
   },
   async previewImport() {
-    throw new Error("工程导入预检只在 Tauri 桌面模式中可用");
+    throw new Error("工程导入预检只在桌面模式中可用");
   },
   async importProject() {
-    throw new Error("工程导入只在 Tauri 桌面模式中可用");
+    throw new Error("工程导入只在桌面模式中可用");
   },
   async exportSource() {
-    throw new Error("工程 ZIP 导出只在 Tauri 桌面模式中可用");
+    throw new Error("工程 ZIP 导出只在桌面模式中可用");
   },
   async exportPdf() {
-    throw new Error("PDF 导出只在 Tauri 桌面模式中可用");
+    throw new Error("PDF 导出只在桌面模式中可用");
   },
   async forwardSynctex() {
-    throw new Error("SyncTeX 只在 Tauri 桌面模式中可用");
+    throw new Error("SyncTeX 只在桌面模式中可用");
   },
   async inverseSynctex() {
-    throw new Error("SyncTeX 只在 Tauri 桌面模式中可用");
+    throw new Error("SyncTeX 只在桌面模式中可用");
   },
   async detectToolchain() {
     return { available: false, tools: [], supportedEngines: [], checkedAt: new Date().toISOString() };

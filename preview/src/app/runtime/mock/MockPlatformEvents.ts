@@ -1,5 +1,4 @@
-import type {EventCallback} from "@tauri-apps/api/event";
-import type {PlatformEvents} from "@research-assistant/workbench-preview/platform-events";
+import type {EventCallback, PlatformEvents} from "@research-assistant/workbench-preview/platform-events";
 
 const supportedEvents = new Set(["research-writing-file-delivery", "research-writing-successor-workspace"]);
 

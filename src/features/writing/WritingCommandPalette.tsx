@@ -1,6 +1,6 @@
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 
 export interface WritingCommand {
   readonly description: string;
@@ -35,7 +35,7 @@ export function WritingCommandPalette(props: WritingCommandPaletteProps): React.
         aria-label="LaTeX 写作命令"
         aria-modal="true"
         className="writing-command-palette"
-        onKeyDown={(event) => {
+        onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
             setActiveIndex((value) => filtered.length === 0 ? 0 : (value + 1) % filtered.length);

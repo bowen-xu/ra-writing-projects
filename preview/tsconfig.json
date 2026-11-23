@@ -5,25 +5,24 @@
     "composite": false,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
-    "baseUrl": ".",
     "paths": {
       "react": [
-        "node_modules/@types/react/index.d.ts"
+        "./node_modules/@types/react/index.d.ts"
       ],
       "react/*": [
-        "node_modules/@types/react/*"
+        "./node_modules/@types/react/*"
       ],
       "react-dom": [
-        "node_modules/@types/react-dom/index.d.ts"
+        "./node_modules/@types/react-dom/index.d.ts"
       ],
       "react-dom/*": [
-        "node_modules/@types/react-dom/*"
+        "./node_modules/@types/react-dom/*"
       ],
       "@blocknote/core": [
-        "node_modules/@blocknote/core"
+        "./node_modules/@blocknote/core"
       ],
       "@blocknote/react": [
-        "node_modules/@blocknote/react"
+        "./node_modules/@blocknote/react"
       ]
     },
     "types": [

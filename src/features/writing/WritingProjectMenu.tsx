@@ -1,7 +1,7 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { WritingMenu, WritingMenuItem } from "./WritingMenu";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
 import type { Manuscript } from "@research-assistant/writing";
@@ -84,7 +84,7 @@ export function WritingProjectMenu({ manuscript, exports, onRename, onCreateVers
       <WritingMenuItem onClick={() => { setTitle(manuscript?.title ?? ""); setRenaming(true); }}>重命名稿件</WritingMenuItem>
     </WritingMenu>
     {manuscript?.status === "archived" && <span className="writing-archived-badge">已归档</span>}
-    {versionDialogOpen && <Dialog modal={false} portal open onClose={() => setVersionDialogOpen(false)} className="writing-rename-dialog" aria-label="Git 版本历史" onClick={(event) => { if (event.target === event.currentTarget) setVersionDialogOpen(false); }}>
+    {versionDialogOpen && <Dialog modal={false} portal open onClose={() => setVersionDialogOpen(false)} className="writing-rename-dialog" aria-label="Git 版本历史" onClick={(event: MouseEvent<HTMLElement>) => { if (event.target === event.currentTarget) setVersionDialogOpen(false); }}>
       <form onSubmit={event => { event.preventDefault(); setVersionDialogOpen(false); }}>
         <h2>Git 版本</h2>
         {versions.length === 0 ? <p>暂无提交版本。</p> : <ul>{versions.map((version, index) => { const previous = versions[index + 1]; return <li key={version.sha}><strong>{version.subject}</strong><br /><small>{version.sha.slice(0, 12)}</small>{onReadVersionFile && activeFilePath && <button type="button" disabled={versionPreviewLoading} onClick={() => { setVersionPreviewLoading(true); void onReadVersionFile(version.sha, activeFilePath).then(setVersionPreview).catch(() => setVersionPreview(undefined)).finally(() => setVersionPreviewLoading(false)); }}>{versionPreviewLoading ? "读取中…" : "预览当前文件"}</button>}{onDiffVersions && previous && <button type="button" disabled={versionPreviewLoading} onClick={() => { setVersionPreviewLoading(true); void onDiffVersions(previous.sha, version.sha).then(setVersionDiff).catch(() => setVersionDiff(undefined)).finally(() => setVersionPreviewLoading(false)); }}>比较上一版本</button>}{onRestoreVersion && <button type="button" disabled={versionPreviewLoading} onClick={() => { setVersionPreviewLoading(true); void onRestoreVersion(version.sha).catch(() => undefined).finally(() => setVersionPreviewLoading(false)); }}>恢复为待审变更</button>}</li>; })}</ul>}

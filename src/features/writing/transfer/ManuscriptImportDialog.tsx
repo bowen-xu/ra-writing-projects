@@ -1,5 +1,5 @@
 import type { ManuscriptImportPreview } from "@research-assistant/writing";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
 
 interface ManuscriptImportDialogProps {
@@ -35,7 +35,7 @@ export function ManuscriptImportDialog(props: ManuscriptImportDialogProps): Reac
     <Dialog open portal backdrop={false} hideOnInteractOutside={false} hideOnEscape={!isSubmitting}
       onClose={props.onCancel} finalFocus={previousFocusRef} style={{position: "fixed"}} aria-label="确认导入 LaTeX 工程"
       className="writing-import-overlay"
-      onMouseDown={(event) => {
+      onMouseDown={(event: MouseEvent<HTMLElement>) => {
         if (!isSubmitting && event.target === event.currentTarget) props.onCancel();
       }}
     >

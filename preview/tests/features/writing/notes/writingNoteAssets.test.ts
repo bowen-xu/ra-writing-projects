@@ -14,7 +14,6 @@ const native = vi.hoisted(() => {
   const assets = {importAsset: vi.fn(), readAsset: vi.fn(), exportAsset: vi.fn()};
   return {invoke: vi.fn(), assets, getAssets: vi.fn(() => assets)};
 });
-vi.mock("@tauri-apps/api/core", () => ({isTauri: () => false, invoke: native.invoke}));
 vi.mock("@research-assistant/workbench-preview/writing-runtime", async () => ({
   ...await vi.importActual("@research-assistant/workbench-preview/writing-runtime"),
   getWritingNoteAssetNativeGateway: native.getAssets,

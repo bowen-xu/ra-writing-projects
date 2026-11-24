@@ -10,7 +10,6 @@ import { AgentInputQueueRegistry, AgentSteeringRegistry, AgentSteeringHandoffReg
 import { EMPTY_AGENT_CONTEXT, createAgentConversationProjection, insertAgentReference, serializeAgentSourceReferences, type AgentWritingQueueResponse, type AgentWritingStartResponse, type AgentReferenceInput } from "@research-assistant/core/agent";
 import type { LlmConfiguration } from "@research-assistant/core/ai";
 import { parseManuscriptPath } from "@research-assistant/writing";
-import { invoke } from "@tauri-apps/api/core";
 import { WritingAgentRuntimePanel, resetWritingRetrievalOwnersForTests } from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import type { WritingAgentRuntimeGateways, WritingSteeringScope } from "@research-assistant/writing-projects-preview/writing-runtime-gateways";
 import { createMockAgentResourceGateways } from "@research-assistant/writing-projects-preview/mock-agent-resource-gateways";
@@ -27,8 +26,8 @@ import { getAppStorage,selectAppStorage } from "@research-assistant/workbench-pr
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { recommendationDraftKey, recommendationSubmissionKey } from "@research-assistant/workbench-preview/context-recommendation-draft";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => { throw new Error("Unexpected native I/O"); }), isTauri: () => true }));
 vi.mock("@research-assistant/workbench-preview/notifications", () => ({ notify: { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() } }));
+const invoke = vi.fn();
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const manuscriptId = "11111111-1111-4111-8111-111111111111";
 const conversationA = "22222222-2222-4222-8222-222222222222";

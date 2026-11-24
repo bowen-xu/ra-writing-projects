@@ -3,19 +3,22 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Manuscript } from "@research-assistant/writing";
-import { downloadDir, join } from "@tauri-apps/api/path";
+import { downloadDir, join } from "@research-assistant/workbench-sdk/platform";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import type { WritingGateway } from "@research-assistant/writing-projects-preview/index";
 import { ManuscriptTransferActions } from "@research-assistant/writing-projects-preview/manuscript-transfer-actions";
 
-vi.mock("@tauri-apps/api/path", () => ({ downloadDir: vi.fn(), join: vi.fn() }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+const platform = vi.hoisted(() => ({downloadDir: vi.fn(), join: vi.fn(), open: vi.fn()}));
+vi.mock("@research-assistant/workbench-sdk/platform", async () => ({
+  ...await vi.importActual<typeof import("@research-assistant/workbench-sdk/platform")>("@research-assistant/workbench-sdk/platform"),
+  ...platform,
+}));
 vi.mock("@research-assistant/workbench-preview/notifications", () => ({ notify: { loading: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
 beforeEach(() => {
-  vi.mocked(downloadDir).mockResolvedValue("/Users/test/Downloads");
-  vi.mocked(join).mockImplementation(async (...parts) => parts.join("/"));
+  platform.downloadDir.mockResolvedValue("/Users/test/Downloads");
+  platform.join.mockImplementation(async (...parts) => parts.join("/"));
   vi.mocked(notify.loading).mockReturnValue("download-task");
 });
 afterEach(async () => { await act(async () => root?.unmount()); document.body.replaceChildren(); vi.resetAllMocks(); });
@@ -67,7 +70,7 @@ it.each(["save", "directory", "write", "ipc"])("reports %s errors and allows ret
   const actions = await mount(save);
   const failure = new Error("Operation denied");
   if (stage === "save") save.mockRejectedValueOnce(failure);
-  if (stage === "directory") vi.mocked(downloadDir).mockRejectedValueOnce(failure);
+  if (stage === "directory") platform.downloadDir.mockRejectedValueOnce(failure);
   if (stage === "write") actions.exportFile.mockRejectedValueOnce(failure);
   if (stage === "ipc") actions.exportFile.mockRejectedValueOnce({ code: "storage_error", message: "Operation denied" });
   await act(async () => actions.pdf.click());

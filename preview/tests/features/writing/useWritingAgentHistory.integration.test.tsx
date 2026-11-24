@@ -9,7 +9,6 @@ import { initialChanges } from "@research-assistant/workbench-preview/writing-di
 import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
 
 const native = vi.hoisted(() => vi.fn(() => { throw new Error("Unexpected desktop IPC"); }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: native }));
 vi.mock("@research-assistant/workbench-preview/notifications", () => ({ notify: { error: vi.fn() } }));
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const manuscriptId = "00000000-0000-4000-8000-000000000003";

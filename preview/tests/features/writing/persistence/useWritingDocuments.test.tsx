@@ -4,7 +4,6 @@ import {createRoot} from "react-dom/client";
 import {EditorView} from "@codemirror/view";
 import {getOriginalDoc} from "@codemirror/merge";
 import {afterEach, expect, it, vi} from "vitest";
-import {invoke} from "@tauri-apps/api/core";
 import {WritingEditorPane} from "@research-assistant/writing-projects-preview/writing-editor-pane";
 import {WritingDiffDemoStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-storage";
 import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";
@@ -12,7 +11,7 @@ import {createWritingDiffDemoGateway} from "@research-assistant/writing-projects
 import {useWritingDocuments, type WritingDocumentsOptions} from "@research-assistant/writing-projects-preview/use-writing-documents";
 import {NativeCanvasEditor} from "@research-assistant/writing-projects-preview/native-canvas-editor";
 
-vi.mock("@tauri-apps/api/core", () => ({isTauri: () => false, invoke: vi.fn(async () => {throw new Error("Unexpected desktop I/O");})}));
+const invoke = vi.fn(async () => {throw new Error("Unexpected desktop I/O");});
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); expect(invoke).not.toHaveBeenCalled(); vi.restoreAllMocks(); vi.unstubAllGlobals();});

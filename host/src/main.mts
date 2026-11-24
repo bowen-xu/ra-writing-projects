@@ -42,7 +42,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (body.operation !== "prepareStatus" && body.operation !== "finishStatus" && body.operation !== "checkRootKind") {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -55,6 +55,10 @@ class WritingProjectHost {
         ? {kind: "rejected" as const, reason: "manuscriptNotFound" as const}
         : input.kind === "finishStatus" && input.manuscript !== null
           ? {kind: "project" as const, manuscript: projectFromRows(input.manuscript, input.manuscriptId)}
+      : input.kind === "listProjects"
+        ? {kind: "projects" as const, items: input.rows.rows.map((row, index) => projectFromRow(row, index))}
+      : input.kind === "getProject"
+        ? projectDecision(input.rows, input.manuscriptId)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -74,15 +78,27 @@ function projectFromRows(rows: DataRows, manuscriptId: string): Manuscript {
   const row = rows.rows[0];
   if (row === undefined) throw new Error("writing_host_input_invalid: status readback is missing");
   if (row.length !== 7) throw new Error("writing_host_input_invalid: manuscript row has invalid columns");
+  return projectFromRow(row, 0, manuscriptId);
+}
+
+function projectFromRow(row: readonly {readonly kind: string; readonly value: unknown}[], index: number, manuscriptId?: string): Manuscript {
+  if (row.length !== 7) throw new Error(`writing_host_input_invalid: manuscript row ${index} has invalid columns`);
   const values = row.map((value, column) => {
     if (value.kind !== "text") throw new Error(`writing_host_input_invalid: manuscript row column ${column} requires text`);
+    if (typeof value.value !== "string") throw new Error(`writing_host_input_invalid: manuscript row column ${column} requires text`);
     return value.value;
   });
   const [id, projectId, title, rootPath, status, createdAt, updatedAt] = values;
-  if (id !== manuscriptId || projectId === undefined || title === undefined || rootPath === undefined || status === undefined || createdAt === undefined || updatedAt === undefined) {
+  if (manuscriptId !== undefined && id !== manuscriptId || projectId === undefined || title === undefined || rootPath === undefined || status === undefined || createdAt === undefined || updatedAt === undefined) {
     throw new Error("writing_host_input_invalid: manuscript has another identity");
   }
   return {id, projectId, title, rootPath, status, createdAt, updatedAt};
+}
+
+function projectDecision(rows: DataRows, manuscriptId: string): {readonly kind: "project"; readonly manuscript: Manuscript} | {readonly kind: "rejected"; readonly reason: "manuscriptNotFound"} {
+  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
+  const row = rows.rows[0];
+  return row === undefined ? {kind: "rejected", reason: "manuscriptNotFound"} : {kind: "project", manuscript: projectFromRow(row, 0, manuscriptId)};
 }
 
 const FILE_KIND_POLICY = {

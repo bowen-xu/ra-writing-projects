@@ -764,8 +764,8 @@ function normalizedBibtexKey(raw: string, lower: boolean, occupied: Set<string>)
   return key;
 }
 
-function parseImportedFiles(physicalFiles: readonly (readonly [string, string])[], originals: readonly (readonly [string, string])[] | null, occupiedInput: readonly string[]): readonly {readonly path: string; readonly original: string; readonly support: string; readonly entries: readonly {readonly key: string; readonly originalKey: string; readonly original: string; readonly normalized: string; readonly metadata: JsonValue}[]}[] {
-  const occupied = new Set(occupiedInput.map(value => value.toLowerCase()));
+function parseImportedFiles(physicalFiles: readonly (readonly [string, string])[], originals: readonly (readonly [string, string])[] | null, occupiedInput: readonly string[], lowerKeys: boolean): readonly {readonly path: string; readonly original: string; readonly support: string; readonly entries: readonly {readonly key: string; readonly originalKey: string; readonly original: string; readonly normalized: string; readonly metadata: JsonValue}[]}[] {
+  const occupied = new Set(occupiedInput.map(value => lowerKeys ? value.toLowerCase() : value));
   const parseSources = physicalFiles.map(([pathValue, text]) => [pathValue, originals?.find(([candidate]) => candidate === pathValue)?.[1] ?? text] as const);
   const all = parseSources.flatMap(([, text]) => rawBibtexEntries(text).map(entry => ({...entry, parsed: parseBibtex(entry.raw)[0]})));
   if (all.some(entry => entry.parsed === undefined) || all.length === 0 && parseSources.some(([, text]) => /@/u.test(text))) throw new Error("BibTeX parser returned no entry");
@@ -773,8 +773,8 @@ function parseImportedFiles(physicalFiles: readonly (readonly [string, string])[
   for (const entry of all) { if (seenOriginal.has(entry.key)) throw new Error(`duplicate BibTeX key: ${entry.key}`); seenOriginal.add(entry.key); }
   const reserved = new Set(occupied);
   const mapping = new Map<string, string>();
-  for (const entry of all) if (bibliographyKey(entry.key)) { const key = entry.key.toLowerCase(); if (!reserved.has(key)) { mapping.set(entry.key, key); reserved.add(key); } }
-  for (const entry of all) if (!mapping.has(entry.key)) mapping.set(entry.key, normalizedBibtexKey(entry.key, true, reserved));
+  for (const entry of all) if (bibliographyKey(entry.key)) { const key = lowerKeys ? entry.key.toLowerCase() : entry.key; if (!reserved.has(key)) { mapping.set(entry.key, key); reserved.add(key); } }
+  for (const entry of all) if (!mapping.has(entry.key)) mapping.set(entry.key, normalizedBibtexKey(entry.key, lowerKeys, reserved));
   return parseSources.map(([pathValue, text]) => {
     const entries = rawBibtexEntries(text);
     let support = text;
@@ -876,12 +876,12 @@ function adoptionDecision(input: AdoptionInput): Decision {
     } catch { return adoptionRejected({kind: "invalidBibtexEntry"}); }
   }
   if (input.kind === "parse") {
-    try { return {kind: "bibliographyAdoption", decision: {kind: "parsed", files: parseImportedFiles(input.physicalFiles, input.originals, input.occupied)}}; }
+    try { return {kind: "bibliographyAdoption", decision: {kind: "parsed", files: parseImportedFiles(input.physicalFiles, input.originals, input.occupied, input.originals !== null)}}; }
     catch (cause) { return adoptionRejected(bibliographyError(cause)); }
   }
   if (input.kind === "normalizeResources") {
     try {
-      const parsed = parseImportedFiles(input.sources, null, input.occupied);
+      const parsed = parseImportedFiles(input.sources, null, input.occupied, true);
       const mapping: Record<string, string> = {};
       for (const file of parsed) for (const entry of file.entries) if (entry.key !== entry.originalKey) mapping[entry.originalKey] = entry.key;
       const occupied = new Set(input.occupied);

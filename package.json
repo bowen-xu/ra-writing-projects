@@ -60,6 +60,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:build": "node --test scripts/*.test.mjs",
+    "test:acceptance": "node --experimental-transform-types tests/acceptance/runtime-composition.mts",
     "check": "pnpm typecheck && pnpm test && pnpm test:build",
     "typecheck:preview": "pnpm --dir preview typecheck",
     "dev:preview": "pnpm --dir preview dev",

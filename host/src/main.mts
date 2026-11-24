@@ -42,7 +42,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -63,6 +63,8 @@ class WritingProjectHost {
         ? {kind: "agentFileChangesPrepared" as const, policies: input.relativePaths.map(relativePath => ({relativePath, fileKind: fileKindPolicyKind(FILE_KIND_POLICY, relativePath), editable: !relativePath.trim().toLowerCase().endsWith(".bib")}))}
       : input.kind === "prepareFileChange"
         ? fileChangeDecision(input.request)
+      : input.kind === "planFileChange"
+        ? fileChangePlanDecision(input.request, input.manuscript)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -110,6 +112,23 @@ function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscri
   const paths = request.kind === "rename" ? [request.fromPath, request.toPath] : [request.relativePath];
   const managed = paths.find(pathValue => pathValue.trim().toLowerCase().endsWith(".bib"));
   return managed === undefined ? {kind: "fileChangePrepared", request} : {kind: "rejected", reason: {managedBibliography: managed}};
+}
+
+function fileChangePlanDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}, rows: DataRows):
+  {readonly kind: "fileChange"; readonly plan: {readonly request: typeof request; readonly manuscript: Manuscript; readonly action: object}} | {readonly kind: "rejected"; readonly reason: string} {
+  const manuscript = projectDecision(rows, request.manuscriptId.trim());
+  if (manuscript.kind === "rejected") return manuscript;
+  const project = manuscript.manuscript;
+  const prepared = fileChangeDecision(request);
+  if (prepared.kind === "rejected") return prepared;
+  if (request.kind === "rename") {
+    return {kind: "fileChange", plan: {request, manuscript: project, action: {
+      kind: "rename", touchDestination: request.toPath.trim().toLowerCase().endsWith(".ranote"), onUnindexed: "fileNotFound",
+      rootMetadata: project.rootPath === request.fromPath.trim() ? {kind: "ready", metadata: {title: project.title, rootPath: request.toPath}} : null,
+    }}};
+  }
+  if (project.rootPath === request.relativePath.trim() || request.relativePath.trim() === "references.bib") return {kind: "rejected", reason: "invalidPath"};
+  return {kind: "fileChange", plan: {request, manuscript: project, action: {kind: "delete"}}};
 }
 
 const FILE_KIND_POLICY = {

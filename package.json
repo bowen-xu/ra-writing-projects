@@ -36,7 +36,22 @@
     "@research-assistant/writing": "0.1.0",
     "lucide-react": "1.28.0",
     "@research-assistant/workbench-sdk": "0.1.0",
-    "@codemirror/legacy-modes": "6.5.3"
+    "@codemirror/legacy-modes": "6.5.3",
+    "@citation-js/core": "0.8.2",
+    "@citation-js/date": "0.5.1",
+    "@citation-js/name": "0.4.2",
+    "@citation-js/plugin-bibtex": "0.8.2",
+    "@citation-js/plugin-csl": "0.8.2",
+    "@citation-js/plugin-ris": "0.8.2",
+    "citeproc": "2.4.63",
+    "data-uri-to-buffer": "4.0.1",
+    "fetch-blob": "3.2.0",
+    "formdata-polyfill": "4.0.10",
+    "moo": "0.5.3",
+    "node-fetch": "3.3.2",
+    "node-domexception": "1.0.0",
+    "sync-fetch": "0.6.0",
+    "web-streams-polyfill": "3.3.3"
   },
   "peerDependencies": {
     "react": "19.2.8",

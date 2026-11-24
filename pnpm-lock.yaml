@@ -21,6 +21,24 @@ importers:
       '@blocknote/react':
         specifier: 0.52.1
         version: 0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@citation-js/core':
+        specifier: 0.8.2
+        version: 0.8.2
+      '@citation-js/date':
+        specifier: 0.5.1
+        version: 0.5.1
+      '@citation-js/name':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@citation-js/plugin-bibtex':
+        specifier: 0.8.2
+        version: 0.8.2(@citation-js/core@0.8.2)
+      '@citation-js/plugin-csl':
+        specifier: 0.8.2
+        version: 0.8.2(@citation-js/core@0.8.2)
+      '@citation-js/plugin-ris':
+        specifier: 0.8.2
+        version: 0.8.2(@citation-js/core@0.8.2)
       '@codemirror/autocomplete':
         specifier: 6.20.3
         version: 6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd)
@@ -60,15 +78,42 @@ importers:
       '@research-assistant/writing':
         specifier: file:.dependencies/sdk/web/writing-0.1.0.tgz
         version: file:.dependencies/sdk/web/writing-0.1.0.tgz
+      citeproc:
+        specifier: 2.4.63
+        version: 2.4.63
+      data-uri-to-buffer:
+        specifier: 4.0.1
+        version: 4.0.1
+      fetch-blob:
+        specifier: 3.2.0
+        version: 3.2.0
+      formdata-polyfill:
+        specifier: 4.0.10
+        version: 4.0.10
       lucide-react:
         specifier: 1.28.0
         version: 1.28.0(react@19.2.8)
+      moo:
+        specifier: 0.5.3
+        version: 0.5.3
+      node-domexception:
+        specifier: 1.0.0
+        version: 1.0.0
+      node-fetch:
+        specifier: 3.3.2
+        version: 3.3.2
       react:
         specifier: 19.2.8
         version: 19.2.8
       react-dom:
         specifier: 19.2.8
         version: 19.2.8(react@19.2.8)
+      sync-fetch:
+        specifier: 0.6.0
+        version: 0.6.0
+      web-streams-polyfill:
+        specifier: 3.3.3
+        version: 3.3.3
     devDependencies:
       '@blocknote/core':
         specifier: 0.52.1

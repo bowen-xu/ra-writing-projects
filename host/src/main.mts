@@ -1,4 +1,5 @@
 import {createInterface} from "node:readline";
+import {isDeepStrictEqual} from "node:util";
 import {stdin, stdout} from "node:process";
 import {closeSync, constants, fchmodSync, fsyncSync, openSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
 import {realpathSync} from "node:fs";
@@ -10,9 +11,11 @@ import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/
 import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
 import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import {fileKindPolicyKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-file.js";
+import type {FileSavePreparation, WritingNotePreparation} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-file.js";
 import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/resource-path.js";
-import type {DataRows} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
-import type {Manuscript} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
+import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
+import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-document.js";
+import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
@@ -43,7 +46,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -70,6 +73,32 @@ class WritingProjectHost {
         ? recoveryClearDecision(input.manuscriptId, input.relativePath)
       : input.kind === "prepareCreation"
         ? creationDecision(input.manuscriptId, input.draft)
+      : input.kind === "verifyCreation"
+        ? verifyCreationDecision(input.plan, input.projectExists)
+      : input.kind === "prepareUpdate"
+        ? updateDecision(input.request, input.manuscript)
+      : input.kind === "prepareDeletion"
+        ? deletionDecision(input.manuscriptId, input.manuscript)
+      : input.kind === "verifyDeletion"
+        ? verifyDeletionDecision(input.manuscriptId, input.activeCompile)
+      : input.kind === "listFiles"
+        ? filesDecision(input.manuscriptId, input.manuscript, input.files)
+      : input.kind === "getSession"
+        ? sessionDecision(input.manuscriptId, input.manuscript, input.session)
+      : input.kind === "prepareSession"
+        ? sessionPreparationDecision(input.draft)
+      : input.kind === "listRecoveryDrafts"
+        ? recoveryDraftsDecision(input.manuscriptId, input.manuscript, input.drafts)
+      : input.kind === "prepareRecoveryDraft"
+        ? recoveryDraftPreparationDecision(input.draft, input.manuscript)
+      : input.kind === "projectRecoveryDraft"
+        ? recoveryDraftDecision(input.manuscriptId, input.relativePath, input.rows)
+      : input.kind === "prepareFileRecovery"
+        ? fileRecoveryDecision(input.manuscriptId, input.pending)
+      : input.kind === "prepareFileSave"
+        ? fileSavePreparationDecision(input.request, input.noteTitle)
+      : input.kind === "finishFileSave"
+        ? fileSaveDecision(input.preparation, input.manuscript, input.noteAnalysis)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -112,6 +141,181 @@ function projectDecision(rows: DataRows, manuscriptId: string): {readonly kind: 
   return row === undefined ? {kind: "rejected", reason: "manuscriptNotFound"} : {kind: "project", manuscript: projectFromRow(row, 0, manuscriptId)};
 }
 
+function readProject(rows: DataRows, manuscriptId: string): Manuscript | undefined {
+  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
+  const row = rows.rows[0];
+  if (row === undefined) return undefined;
+  const manuscript = projectFromRow(row, 0, manuscriptId);
+  return manuscript;
+}
+
+function readExists(rows: DataRows, group: string): boolean {
+  if (rows.rows.length !== 1 || rows.rows[0]?.length !== 1) throw new Error(`writing_host_input_invalid: ${group} snapshot shape`);
+  const value = rows.rows[0]?.[0];
+  if (value?.kind !== "integer" || typeof value.value !== "bigint") throw new Error(`writing_host_input_invalid: ${group} requires integer`);
+  return value.value !== 0n;
+}
+
+function rowText(row: readonly DataValue[], column: number, group: string, index: number): string {
+  const value = row[column];
+  if (value?.kind !== "text") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires text`);
+  return value.value;
+}
+
+function rowOptionalText(row: readonly DataValue[], column: number, group: string, index: number): string | null {
+  const value = row[column];
+  if (value?.kind === "null") return null;
+  if (value?.kind !== "text") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires text or null`);
+  return value.value;
+}
+
+function rowInteger(row: readonly DataValue[], column: number, group: string, index: number): bigint {
+  const value = row[column];
+  if (value?.kind !== "integer") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires integer`);
+  return value.value;
+}
+
+function rowsFiles(rows: DataRows, manuscriptId: string): readonly ManuscriptFile[] {
+  return rows.rows.map((row, index) => {
+    if (row.length !== 6) throw new Error(`writing_host_input_invalid: file row ${index} has invalid columns`);
+    const id = rowText(row, 0, "file", index);
+    if (id !== manuscriptId) throw new Error("writing_host_input_invalid: file has another manuscript identity");
+    return {manuscriptId: id, relativePath: rowText(row, 1, "file", index), kind: rowText(row, 2, "file", index), sizeBytes: rowInteger(row, 3, "file", index), sha256: rowText(row, 4, "file", index), modifiedAt: rowText(row, 5, "file", index)};
+  });
+}
+
+function rowsSession(rows: DataRows, manuscriptId: string): WritingSession | null {
+  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: session has multiple rows");
+  const row = rows.rows[0];
+  if (row === undefined) return null;
+  if (row.length !== 6) throw new Error("writing_host_input_invalid: session row has invalid columns");
+  const id = rowText(row, 0, "session", 0);
+  if (id !== manuscriptId) throw new Error("writing_host_input_invalid: session has another manuscript identity");
+  try {
+    return {manuscriptId: id, openPaths: JSON.parse(rowText(row, 1, "session", 0)), activePath: rowOptionalText(row, 2, "session", 0), cursorState: JSON.parse(rowText(row, 3, "session", 0)), layoutState: JSON.parse(rowText(row, 4, "session", 0)), updatedAt: rowText(row, 5, "session", 0)};
+  } catch (cause) { throw new Error(`writing_host_input_invalid: session JSON: ${String(cause)}`, {cause}); }
+}
+
+function rowsRecoveryDrafts(rows: DataRows, manuscriptId: string): readonly RecoveryDraft[] {
+  return rows.rows.map((row, index) => {
+    if (row.length !== 5) throw new Error(`writing_host_input_invalid: draft row ${index} has invalid columns`);
+    const id = rowText(row, 0, "draft", index);
+    if (id !== manuscriptId) throw new Error("writing_host_input_invalid: draft has another manuscript identity");
+    return {manuscriptId: id, relativePath: rowText(row, 1, "draft", index), baseSha256: rowText(row, 2, "draft", index), content: rowText(row, 3, "draft", index), updatedAt: rowText(row, 4, "draft", index)};
+  });
+}
+
+function metadataDecision(titleInput: string, rootPath: string): MetadataDecision {
+  const title = titleInput.trim();
+  if (title.length === 0 || [...title].length > 180) return {kind: "rejected", reason: "invalidManuscript"};
+  try {validateRelativePath(rootPath); return {kind: "ready", metadata: {title, rootPath}};}
+  catch {return {kind: "rejected", reason: "invalidPath"};}
+}
+
+function verifyCreationDecision(plan: CreationPlan, projectExists: DataRows): Decision {
+  if (plan.scope.kind === "existing" && !readExists(projectExists, "project existence")) return {kind: "rejected", reason: "projectNotFound"};
+  if (plan.scope.kind === "standalone" && (plan.scope.projectId !== "__standalone_writing__" || projectExists.rows.length !== 0)) throw new Error("writing_host_input_invalid: project scope snapshot mismatch");
+  return {kind: "creation", plan};
+}
+
+function updateDecision(request: UpdateManuscriptRequest, rows: DataRows): Decision {
+  const current = readProject(rows, request.manuscriptId.trim());
+  if (current === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  return {kind: "metadata", manuscriptId: current.id, decision: metadataDecision(request.title ?? current.title, request.rootPath ?? current.rootPath)};
+}
+
+function deletionDecision(manuscriptId: string, rows: DataRows): Decision {
+  const current = readProject(rows, manuscriptId);
+  if (current === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  return current.status === "archived" ? {kind: "deletionNeedsCompileCheck", manuscriptId} : {kind: "rejected", reason: "manuscriptMustBeArchived"};
+}
+
+function verifyDeletionDecision(manuscriptId: string, activeCompile: DataRows): Decision {
+  return readExists(activeCompile, "active compile") ? {kind: "rejected", reason: "compileAlreadyRunning"} : {kind: "deletion", manuscriptId};
+}
+
+function filesDecision(manuscriptId: string, manuscriptRows: DataRows, files: DataRows | null): Decision {
+  if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  if (files === null) throw new Error("writing_host_input_invalid: files snapshot missing");
+  return {kind: "files", files: rowsFiles(files, manuscriptId)};
+}
+
+function sessionDecision(manuscriptId: string, manuscriptRows: DataRows, session: DataRows | null): Decision {
+  if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  if (session === null) throw new Error("writing_host_input_invalid: session snapshot missing");
+  return {kind: "session", session: rowsSession(session, manuscriptId)};
+}
+
+function sessionPreparationDecision(draft: WritingSessionDraft): Decision {
+  try {for (const pathValue of draft.openPaths) validateRelativePath(pathValue); if (draft.activePath !== null) validateRelativePath(draft.activePath); return {kind: "sessionPrepared", draft};}
+  catch {return {kind: "rejected", reason: "invalidPath"};}
+}
+
+function recoveryDraftsDecision(manuscriptId: string, manuscriptRows: DataRows, drafts: DataRows | null): Decision {
+  if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  if (drafts === null) throw new Error("writing_host_input_invalid: drafts snapshot missing");
+  return {kind: "recoveryDrafts", drafts: rowsRecoveryDrafts(drafts, manuscriptId)};
+}
+
+function recoveryDraftPreparationDecision(draft: RecoveryDraftInput, manuscriptRows: DataRows): Decision {
+  if (readProject(manuscriptRows, draft.manuscriptId.trim()) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  try {validateRelativePath(draft.relativePath); if (draft.baseSha256.length !== 64 || Buffer.byteLength(draft.content, "utf8") > 8 * 1024 * 1024) return {kind: "rejected", reason: "invalidManuscript"};}
+  catch {return {kind: "rejected", reason: "invalidPath"};}
+  return {kind: "recoveryDraftPrepared", draft, retention: {perManuscript: 20n, total: 200n}};
+}
+
+function recoveryDraftDecision(manuscriptId: string, relativePath: string, rows: DataRows): Decision {
+  const drafts = rowsRecoveryDrafts(rows, manuscriptId);
+  if (drafts.length === 0) throw new Error("writing_host_input_invalid: saved draft missing");
+  if (drafts.length !== 1) throw new Error("writing_host_input_invalid: saved draft has multiple rows");
+  const draft = drafts[0]!;
+  if (draft.relativePath !== relativePath) throw new Error("writing_host_input_invalid: saved draft path mismatch");
+  return {kind: "recoveryDraft", draft};
+}
+
+function fileRecoveryDecision(manuscriptId: string, pending: DataRows): Decision {
+  if (pending.rows.length > 1) throw new Error("writing_host_input_invalid: citation key writes has multiple rows");
+  const row = pending.rows[0];
+  if (row === undefined) return {kind: "fileRecovery", manuscriptId, recovery: null};
+  if (row.length !== 1) throw new Error("writing_host_input_invalid: citation key writes row has invalid columns");
+  const payload = rowText(row, 0, "citation key writes", 0);
+  try {return {kind: "fileRecovery", manuscriptId, recovery: {writes: JSON.parse(payload), fileKind: "tex"}};}
+  catch (cause) {throw new Error(`writing_host_input_invalid: citation key writes JSON: ${String(cause)}`, {cause});}
+}
+
+function prepareWritingNote(content: string): WritingNotePreparation {
+  try {
+    const value = JSON.parse(content) as {readonly schemaVersion?: unknown; readonly noteId?: unknown; readonly blocks?: unknown};
+    if (value.schemaVersion !== 1) return {kind: "invalid", cause: "writing_note_version_invalid：不支持的写作笔记版本。"};
+    if (typeof value.noteId !== "string" || value.noteId.length === 0 || [...value.noteId].length > 128) return {kind: "invalid", cause: "writing_note_identity_invalid：写作笔记标识为空或过长。"};
+    if (!Array.isArray(value.blocks)) return {kind: "invalid", cause: "writing_note_blocks_invalid：写作笔记块结构无效。"};
+    const document = NoteDocumentSerde.decode(new TextEncoder().encode(JSON.stringify({schemaVersion: 1, pageId: "projection", title: null, blocks: value.blocks})));
+    return {kind: "document", note: {noteId: value.noteId, document}};
+  } catch (cause) {
+    return {kind: "invalid", cause: `writing_note_json_invalid：${String(cause)}；原始文件已保留。`};
+  }
+}
+
+function fileSavePreparationDecision(request: SaveFileRequest, noteTitle: string): Decision {
+  const relativePath = request.relativePath.trim();
+  if (relativePath.toLowerCase().endsWith(".bib")) return {kind: "rejected", reason: {managedBibliography: relativePath}};
+  const note: WritingNotePreparation = relativePath.toLowerCase().endsWith(".ranote")
+    ? noteTitle.length === 0 ? {kind: "invalid" as const, cause: "writing_note_title_invalid：写作笔记文件名为空。"} : prepareWritingNote(request.content)
+    : {kind: "ignored" as const};
+  return {kind: "fileSavePrepared", preparation: {request, fileKind: fileKindPolicyKind(FILE_KIND_POLICY, relativePath), note}};
+}
+
+function fileSaveDecision(preparation: FileSavePreparation, manuscriptRows: DataRows, analysis: NoteDocumentAnalysis | null): Decision {
+  if (readProject(manuscriptRows, preparation.request.manuscriptId.trim()) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  let catalog: {readonly kind: "ignored"} | {readonly kind: "invalid"; readonly cause: string} | {readonly kind: "ready"; readonly noteId: string; readonly text: string; readonly foldedText: string};
+  if (preparation.note.kind === "ignored" && analysis === null) catalog = {kind: "ignored"};
+  else if (preparation.note.kind === "invalid" && analysis === null) catalog = {kind: "invalid", cause: preparation.note.cause ?? "writing_note_blocks_invalid：写作笔记无效。"};
+  else if (preparation.note.kind === "document" && preparation.note.note !== undefined && analysis !== null && isDeepStrictEqual(preparation.note.note.document, analysis.document)) {
+    catalog = analysis.result.kind === "ready" ? {kind: "ready", noteId: preparation.note.note.noteId, text: analysis.result.text, foldedText: analysis.result.foldedText} : {kind: "invalid", cause: `writing_note_blocks_invalid：${analysis.result.cause}`};
+  } else throw new Error("writing_host_input_invalid: Core note analysis does not match the prepared document");
+  return {kind: "fileSave", plan: {preparation, catalog, duplicateIdentityCause: "writing_note_identity_duplicate：同一写作项目中存在重复的笔记标识，请核对文件。"}};
+}
+
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):
   {readonly kind: "fileChangePrepared"; readonly request: typeof request} | {readonly kind: "rejected"; readonly reason: {readonly managedBibliography: string}} {
   const paths = request.kind === "rename" ? [request.fromPath, request.toPath] : [request.relativePath];
@@ -119,8 +323,7 @@ function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscri
   return managed === undefined ? {kind: "fileChangePrepared", request} : {kind: "rejected", reason: {managedBibliography: managed}};
 }
 
-function fileChangePlanDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}, rows: DataRows):
-  {readonly kind: "fileChange"; readonly plan: {readonly request: typeof request; readonly manuscript: Manuscript; readonly action: object}} | {readonly kind: "rejected"; readonly reason: string} {
+function fileChangePlanDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}, rows: DataRows): Decision {
   const manuscript = projectDecision(rows, request.manuscriptId.trim());
   if (manuscript.kind === "rejected") return manuscript;
   const project = manuscript.manuscript;
@@ -141,10 +344,10 @@ function recoveryClearDecision(manuscriptId: string, relativePath: string): {rea
   catch {return {kind: "rejected", reason: "invalidPath"};}
 }
 
-function creationDecision(manuscriptId: string, draft: {readonly projectId: string | null; readonly title: string; readonly rootPath: string | null}): object {
+function creationDecision(manuscriptId: string, draft: {readonly projectId: string | null; readonly title: string; readonly rootPath: string | null}): Decision {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(manuscriptId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/u.test(manuscriptId)) return {kind: "rejected", reason: "invalidManuscript"};
   const title = draft.title.trim(), rootPath = draft.rootPath ?? "main.tex";
-  let metadata: object;
+  let metadata: MetadataDecision;
   if (title.length === 0 || [...title].length > 180) metadata = {kind: "rejected", reason: "invalidManuscript"};
   else {try {validateRelativePath(rootPath); metadata = {kind: "ready", metadata: {title, rootPath}};} catch {metadata = {kind: "rejected", reason: "invalidPath"};}}
   const initialTemplate = (metadata as {readonly kind: string}).kind === "ready" ? {kind: "tex", content: `\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\title{${title.replace(/[{}]/gu, "")}}\n\\begin{document}\n\\maketitle\n\n\\bibliographystyle{plain}\n\\bibliography{references}\n\\end{document}\n`} : null;

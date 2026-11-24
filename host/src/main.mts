@@ -1,11 +1,15 @@
 import {createInterface} from "node:readline";
 import {stdin, stdout} from "node:process";
+import {closeSync, constants, fchmodSync, fsyncSync, openSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
 import {realpathSync} from "node:fs";
 import {readdir, stat} from "node:fs/promises";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
 import * as projects from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-projects-protocol.js";
 import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/protocol.js";
+import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
+import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
+import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
 
@@ -26,18 +30,68 @@ class WritingProjectHost {
     switch (request.body.kind) {
       case "initialize": throw new Error("writing_host_lifecycle_invalid");
       case "shutdown": this.#closed = true; return this.response(request, {kind: "shutdownComplete"});
-      case "projects":
-        // Project decisions are being migrated operation by operation. Returning the
-        // authored failure keeps Core from treating an absent implementation as success.
-        return this.response(request, {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${request.body.operation}`});
+      case "projects": return this.response(request, await this.projectResponse(request, inputRoot));
       case "previewImport":
         return this.response(request, {kind: "previewImportResult", outcome: await previewImport(request.body.sourcePath, inputRoot)});
     }
   }
 
+  private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
+    if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
+    const body = request.body;
+    if (body.operation !== "prepareStatus") {
+      // Project decisions are being migrated operation by operation. Returning the
+      // authored failure keeps Core from treating an absent implementation as success.
+      return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
+    }
+    const input = readSnapshot(body.snapshot, inputRoot);
+    if (inputOperation(input) !== body.operation || input.kind !== "prepareStatus") throw new Error("writing_host_protocol_invalid");
+    const output: Output = {input, decision: {kind: "statusPrepared", manuscriptId: input.manuscriptId}};
+    const payload = writeSnapshot(request, output, inputRoot);
+    return {kind: "projectResult", payload};
+  }
+
   private response(request: projects.Request, body: projects.ResponseBody): projects.Response {
     return {protocolVersion: request.protocolVersion, pluginId: request.pluginId, packageKey: request.packageKey,
       instanceId: request.instanceId, requestId: request.requestId, body};
+  }
+}
+
+function snapshotPath(inputRoot: string, relativeHandle: string): string {
+  const root = path.resolve(inputRoot), candidate = path.resolve(root, relativeHandle);
+  if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) throw new Error("writing_host_snapshot_invalid");
+  return candidate;
+}
+
+function readSnapshot(reference: SnapshotRef, inputRoot: string): Input {
+  const file = snapshotPath(inputRoot, reference.relativeHandle);
+  let descriptor: number;
+  try {descriptor = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));}
+  catch (cause) {throw new Error(`writing_host_snapshot_io:${String(cause)}`, {cause});}
+  try {
+    const metadata = statSync(file, {bigint: true});
+    if (!metadata.isFile() || metadata.size !== reference.byteSize) throw new Error("writing_host_snapshot_integrity_mismatch");
+    return readJson({read(buffer: Uint8Array): number {return readSync(descriptor, buffer);}}, reference.byteSize, reference.sha256, InputSerde);
+  } finally {closeSync(descriptor);}
+}
+
+function writeSnapshot(request: projects.Request, value: Output, inputRoot: string): SnapshotRef {
+  const file = snapshotPath(inputRoot, projects.resultHandle(request.requestId));
+  let descriptor: number;
+  try {descriptor = openSync(file, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);}
+  catch (cause) {throw new Error(`writing_host_snapshot_io:${String(cause)}`, {cause});}
+  let complete = false;
+  try {
+    const [, digest] = writeJson({
+      write(bytes: Uint8Array): number {return writeSync(descriptor, bytes);},
+      flush(): void {fsyncSync(descriptor);},
+    }, value, OutputSerde);
+    fchmodSync(descriptor, 0o400);
+    complete = true;
+    return projects.resultReference(request, digest.byteSize, digest.sha256);
+  } finally {
+    closeSync(descriptor);
+    if (!complete) {try {unlinkSync(file);} catch { /* Preserve the original write failure. */ }}
   }
 }
 
@@ -80,7 +134,10 @@ export async function run(inputRoot = process.env.RESEARCH_ASSISTANT_PLUGIN_HOST
     if (line.length === 0) throw new Error("writing_host_protocol_invalid");
     const request = projects.decodeRequest(new TextEncoder().encode(line));
     const response = await host.handle(request, inputRoot);
-    stdout.write(`${new TextDecoder().decode(projects.encodeResponse(response))}\n`);
+    // The SDK wire encoder already appends the framing newline. Adding a second
+    // one creates an empty request on the next readline turn and poisons the
+    // host before Core can consume the response.
+    stdout.write(new TextDecoder().decode(projects.encodeResponse(response)));
     if (response.body.kind === "shutdownComplete") {lines.close(); break;}
   }
 }

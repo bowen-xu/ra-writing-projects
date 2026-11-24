@@ -43,7 +43,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -68,6 +68,8 @@ class WritingProjectHost {
         ? fileChangePlanDecision(input.request, input.manuscript)
       : input.kind === "prepareRecoveryClear"
         ? recoveryClearDecision(input.manuscriptId, input.relativePath)
+      : input.kind === "prepareCreation"
+        ? creationDecision(input.manuscriptId, input.draft)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -137,6 +139,16 @@ function fileChangePlanDecision(request: {readonly kind: "rename"; readonly manu
 function recoveryClearDecision(manuscriptId: string, relativePath: string): {readonly kind: "recoveryClearPrepared"; readonly manuscriptId: string; readonly relativePath: string} | {readonly kind: "rejected"; readonly reason: "invalidPath"} {
   try {validateRelativePath(relativePath); return {kind: "recoveryClearPrepared", manuscriptId, relativePath};}
   catch {return {kind: "rejected", reason: "invalidPath"};}
+}
+
+function creationDecision(manuscriptId: string, draft: {readonly projectId: string | null; readonly title: string; readonly rootPath: string | null}): object {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(manuscriptId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/u.test(manuscriptId)) return {kind: "rejected", reason: "invalidManuscript"};
+  const title = draft.title.trim(), rootPath = draft.rootPath ?? "main.tex";
+  let metadata: object;
+  if (title.length === 0 || [...title].length > 180) metadata = {kind: "rejected", reason: "invalidManuscript"};
+  else {try {validateRelativePath(rootPath); metadata = {kind: "ready", metadata: {title, rootPath}};} catch {metadata = {kind: "rejected", reason: "invalidPath"};}}
+  const initialTemplate = (metadata as {readonly kind: string}).kind === "ready" ? {kind: "tex", content: `\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\title{${title.replace(/[{}]/gu, "")}}\n\\begin{document}\n\\maketitle\n\n\\bibliographystyle{plain}\n\\bibliography{references}\n\\end{document}\n`} : null;
+  return {kind: "creation", plan: {manuscriptId, scope: {kind: draft.projectId?.trim() ? "existing" : "standalone", projectId: draft.projectId?.trim() || "__standalone_writing__"}, metadata, initialTemplate}};
 }
 
 const FILE_KIND_POLICY = {

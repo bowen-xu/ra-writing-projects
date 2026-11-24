@@ -1,5 +1,6 @@
 import {createInterface} from "node:readline";
 import {createHash} from "node:crypto";
+import {inflateRawSync} from "node:zlib";
 import {isDeepStrictEqual} from "node:util";
 import {stdin, stdout} from "node:process";
 import {closeSync, constants, fchmodSync, fsyncSync, lstatSync, openSync, readFileSync, readdirSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
@@ -472,6 +473,27 @@ function transferInspection(root: string): SourceInspection {
   const rootCandidates = files.filter(relative => relative.toLowerCase().endsWith(".tex") && readFileSync(path.join(root, relative)).subarray(0, 8 * 1024 * 1024).toString("utf8").includes("\\documentclass")).sort((a, b) => (a === "main.tex" ? -1 : b === "main.tex" ? 1 : a.localeCompare(b)));
   return {files, byteSize, rootCandidates};
 }
+function zipInspection(source: string): {readonly inspection: SourceInspection; readonly entries: readonly {readonly archiveIndex: bigint; readonly relativePath: string; readonly byteSize: bigint}[]; readonly headers: readonly {readonly name: string; readonly size: bigint; readonly compressedSize: bigint; readonly crc32: number; readonly isDir: boolean; readonly isFile: boolean; readonly isSymlink: boolean; readonly encrypted: boolean}[]} {
+  const bytes = readFileSync(source), eocd = (() => {for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65_557); offset--) if (bytes.readUInt32LE(offset) === 0x06054b50) return offset; return -1;})();
+  if (eocd < 0) throw new Error("invalid zip end record");
+  const count = bytes.readUInt16LE(eocd + 10), directoryOffset = bytes.readUInt32LE(eocd + 16), headers: {name: string; size: bigint; compressedSize: bigint; crc32: number; isDir: boolean; isFile: boolean; isSymlink: boolean; encrypted: boolean}[] = [], raw: {index: number; path: string; size: bigint; compressedSize: bigint; crc32: number; method: number; flags: number; localOffset: number; isSymlink: boolean}[] = [];
+  let cursor = directoryOffset;
+  for (let index = 0; index < count; index++) {
+    if (cursor + 46 > bytes.length || bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error("invalid zip central directory");
+    const flags = bytes.readUInt16LE(cursor + 8), method = bytes.readUInt16LE(cursor + 10), crc32 = bytes.readUInt32LE(cursor + 16), compressedSize = bytes.readUInt32LE(cursor + 20), size = bytes.readUInt32LE(cursor + 24), nameLength = bytes.readUInt16LE(cursor + 28), extraLength = bytes.readUInt16LE(cursor + 30), commentLength = bytes.readUInt16LE(cursor + 32), external = bytes.readUInt32LE(cursor + 38), localOffset = bytes.readUInt32LE(cursor + 42), name = bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8");
+    const isDir = name.endsWith("/"), isSymlink = (external >>> 16 & 0xf000) === 0xa000, isFile = !isDir;
+    headers.push({name, size: BigInt(size), compressedSize: BigInt(compressedSize), crc32, isDir, isFile, isSymlink, encrypted: (flags & 1) !== 0});
+    if (!isDir && !name.startsWith("__MACOSX/")) raw.push({index, path: name, size: BigInt(size), compressedSize: BigInt(compressedSize), crc32, method, flags, localOffset, isSymlink});
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  if (raw.length > 10_000) throw new Error("file_too_large");
+  const total = raw.reduce((sum, entry) => sum + entry.size, 0n); if (total > 512n * 1024n * 1024n) throw new Error("file_too_large");
+  for (const entry of raw) {if (entry.flags & 1 || entry.isSymlink) throw new Error("unsafe_path"); if (entry.size > 0n && entry.compressedSize === 0n || entry.size > entry.compressedSize * 1000n) throw new Error("file_too_large");}
+  const first = raw[0]?.path.split("/")[0], prefix = first !== undefined && raw.every(entry => entry.path.startsWith(`${first}/`)) ? `${first}/` : "", seen = new Set<string>(), entries = raw.map(entry => {const relativePath = entry.path.startsWith(prefix) ? entry.path.slice(prefix.length) : entry.path; try {validateRelativePath(relativePath);} catch {throw new Error("invalid path");} if (seen.has(relativePath)) throw new Error("duplicate zip path"); seen.add(relativePath); return {archiveIndex: BigInt(entry.index), relativePath, byteSize: entry.size};}).sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+  const content = (entry: typeof raw[number]): Buffer => {if (entry.localOffset + 30 > bytes.length || bytes.readUInt32LE(entry.localOffset) !== 0x04034b50) throw new Error("invalid zip local header"); const nameLength = bytes.readUInt16LE(entry.localOffset + 26), extraLength = bytes.readUInt16LE(entry.localOffset + 28), compressed = bytes.subarray(entry.localOffset + 30 + nameLength + extraLength, entry.localOffset + 30 + nameLength + extraLength + Number(entry.compressedSize)); return entry.method === 0 ? compressed : entry.method === 8 ? inflateRawSync(compressed) : Buffer.alloc(0);};
+  const rootCandidates = entries.filter(entry => entry.relativePath.toLowerCase().endsWith(".tex") && entry.byteSize <= 8n * 1024n * 1024n).filter(entry => {const original = raw.find(value => value.index === Number(entry.archiveIndex)); return original !== undefined && content(original).toString("utf8").includes("\\documentclass");}).map(entry => entry.relativePath).sort((a, b) => a === "main.tex" ? -1 : b === "main.tex" ? 1 : a.localeCompare(b));
+  return {inspection: {files: entries.map(entry => entry.relativePath), byteSize: total, rootCandidates}, entries, headers};
+}
 function transferDecision(input: TransferInput): Decision {
   if (input.kind === "selectRoot") {
     if (input.candidates.length === 0) return transferRejected("invalid_input", "稿件根文件候选为空");
@@ -493,7 +515,7 @@ function transferDecision(input: TransferInput): Decision {
     if (metadata.isSymbolicLink()) return transferRejected("unsafe_path", "稿件路径不能是符号链接");
     if (metadata.isDirectory()) return {kind: "transfer", decision: {kind: "directory", inspection: transferInspection(source)}};
     if (input.kind === "inspectExport") return transferRejected("invalid_input", "导出路径不是目录");
-    return transferRejected("storage_error", "ZIP 归档检查器尚未接入 TypeScript 宿主");
+    try {const zip = zipInspection(source); return {kind: "transfer", decision: {kind: "zip", entries: zip.entries, headers: zip.headers}};} catch (cause) {const message = String(cause); return transferRejected(message.includes("unsafe") ? "unsafe_path" : message.includes("large") ? "file_too_large" : "invalid_input", `ZIP 归档检查失败：${message}`);}
   } catch (cause) {return transferRejected("storage_error", `稿件路径读取失败：${String(cause)}`);}
 }
 

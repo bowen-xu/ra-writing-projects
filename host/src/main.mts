@@ -27,9 +27,10 @@ import type {QueryInput, QueryPlan} from "../../.dependencies/sdk/web/workbench-
 import type {PageCatalogQuery} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-catalog-query.js";
 import type {Input as CompileInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-compile/decisions.js";
 import {MAX_BYTES as NOTE_ASSET_MAX_BYTES, type ImportInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-note-asset.js";
-import type {PublicationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {PublicationInput, ProjectBibliographyEntry} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
 import type {Input as MutationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/mutation.js";
 import type {AdoptionInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/adoption.js";
+import type {Input as RekeyInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/rekey.js";
 import type {JsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
@@ -62,7 +63,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation", "bibliographyAdoption"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation", "bibliographyAdoption", "bibliographyRekey"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -141,6 +142,8 @@ class WritingProjectHost {
         ? mutationDecision(input.input)
       : input.kind === "bibliographyAdoption"
         ? adoptionDecision(input.input)
+      : input.kind === "bibliographyRekey"
+        ? rekeyDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -728,6 +731,16 @@ function adoptionDecision(input: AdoptionInput): Decision {
   if (input.kind === "parse") return adoptionRejected({kind: "bibliographyImport", cause: "BibTeX 解析器尚未接入宿主"});
   if (input.kind === "normalizeResources" || input.kind === "resourceSource") return adoptionRejected({kind: "invalidPath"});
   return adoptionRejected({kind: "invalidBibtexEntry"});
+}
+function rekeyRejected(reason: object): Decision {return {kind: "bibliographyRekey", decision: {kind: "rejected", reason}} as Decision;}
+function rekeySource(source: string, mapping: Readonly<Record<string, string>>): string {return source.replace(/(\\(?:[A-Za-z]*cite[A-Za-z]*|nocite)\*?\s*(?:\[[^\]]*\]\s*)*\{)([^}]*)(\})/gu, (_all, prefix: string, keys: string, suffix: string) => `${prefix}${keys.split(",").map(key => mapping[key.trim()] ?? key.trim()).join(",")}${suffix}`);}
+function rekeyDecision(input: RekeyInput): Decision {
+  if (input.phase === "mapping") {const identities = new Set<string>(), keys = new Set<string>(), mapping: Record<string, string> = {}; for (const assignment of input.assignments) {if (!mutationValidKey(assignment.to) || !mutationValidKey(assignment.baseKey) || identities.has(assignment.referenceId) || keys.has(assignment.to)) return rekeyRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}}); identities.add(assignment.referenceId); keys.add(assignment.to); const entry = input.entries.find(row => row.id === assignment.referenceId); if (entry === undefined) return rekeyRejected({kind: "citationSourceNotFound"}); if (entry.citationKey === assignment.to) continue; if (entry.citationKey !== assignment.from) return rekeyRejected({kind: "project", cause: "checkpointConflict"}); mapping[assignment.from] = assignment.to;} for (const entry of input.entries) if (!identities.has(entry.id) && keys.has(entry.citationKey)) return rekeyRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}}); return {kind: "bibliographyRekey", decision: {kind: "mapping", mapping}};}
+  if (input.phase === "source") return {kind: "bibliographyRekey", decision: {kind: "source", text: rekeySource(input.source, input.mapping)}};
+  if (input.phase === "temporaryOwners") return {kind: "bibliographyRekey", decision: {kind: "temporaryOwners", owners: input.keys.filter(([, key]) => input.mapping[key] !== undefined).map(([owner]) => owner)}};
+  if (input.phase === "canonical") return {kind: "bibliographyRekey", decision: {kind: "canonical", key: input.mapping[input.key] ?? input.key, text: rekeySource(input.source, input.mapping)}};
+  if (input.record === null) return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint: null}};
+  const invalid = checkpointInvalid(input.record.checkpoint); if (invalid !== null || input.record.checkpoint.manuscriptId !== input.manuscriptId || input.record.checkpoint.relativePath !== input.relativePath) return rekeyRejected({kind: "project", cause: invalid ?? "invalidCheckpoint"}); if (input.record.checkpoint.saveIntent !== null || input.record.checkpoint.savedSha256 !== input.actualSha256 || input.record.checkpoint.content !== input.text) return rekeyRejected({kind: "project", cause: "checkpointConflict"}); const nextContent = rekeySource(input.next, input.mapping), nextBaseline = rekeySource(input.record.checkpoint.reviewBaseline, input.mapping), changed = nextContent !== input.record.checkpoint.content || nextBaseline !== input.record.checkpoint.reviewBaseline; if (!changed) return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint: null}}; const checkpoint = {...input.record.checkpoint, version: input.record.checkpoint.version + 1n, savedVersion: input.record.checkpoint.version + 1n, content: nextContent, reviewBaseline: nextBaseline, savedSha256: createHash("sha256").update(nextContent).digest("hex")}; return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

@@ -32,6 +32,7 @@ import type {Input as MutationInput} from "../../.dependencies/sdk/web/workbench
 import type {AdoptionInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/adoption.js";
 import type {Input as RekeyInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/rekey.js";
 import type {EntryInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import {exportLiterature, parseBibtex, type LiteratureDraft} from "../../.dependencies/sdk/web/core/lib/index.js";
 import type {JsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
@@ -691,6 +692,125 @@ function noteAssetDecision(input: ImportInput): Decision {
   return allowed.has(input.mimeType) ? {kind: "noteAsset", decision: {kind: "validated"}} : {kind: "noteAsset", decision: {kind: "rejected", reason: "invalidManuscript"}};
 }
 function publicationRejected(reason: {readonly kind: "invalidPath"} | {readonly kind: "invalidBibtexEntry"} | {readonly kind: "bibliographyImport"; readonly cause: string}): Decision { return {kind: "bibliographyPublication", decision: {kind: "rejected", reason}}; }
+
+const BIBTEX_KEY = /^[A-Za-z][A-Za-z0-9_:+.-]{0,127}$/u;
+
+function bibliographyError(cause: unknown): {readonly kind: "bibliographyImport"; readonly cause: string} {
+  return {kind: "bibliographyImport", cause: cause instanceof Error ? cause.message : String(cause)};
+}
+
+function bibliographyKey(value: string): boolean { return BIBTEX_KEY.test(value); }
+
+function entrySpan(source: string, start: number): {readonly end: number; readonly key: string} | null {
+  const open = source.indexOf("{", start);
+  const paren = source.indexOf("(", start);
+  const delimiter = open < 0 ? paren : paren < 0 ? open : Math.min(open, paren);
+  if (delimiter < 0) return null;
+  const close = source[delimiter] === "{" ? "}" : ")";
+  let depth = 0;
+  let quote = false;
+  for (let index = delimiter; index < source.length; index += 1) {
+    const char = source[index]!;
+    if (char === '"' && source[index - 1] !== "\\") quote = !quote;
+    if (quote) continue;
+    if (char === source[delimiter]) depth += 1;
+    else if (char === close) {
+      depth -= 1;
+      if (depth === 0) {
+        const body = source.slice(delimiter + 1, index);
+        const comma = body.indexOf(",");
+        const key = comma < 0 ? body.trim() : body.slice(0, comma).trim();
+        return key.length === 0 ? null : {end: index + 1, key};
+      }
+    }
+  }
+  return null;
+}
+
+function rawBibtexEntries(source: string): readonly {readonly raw: string; readonly key: string; readonly start: number; readonly end: number}[] {
+  const entries: {raw: string; key: string; start: number; end: number}[] = [];
+  for (let cursor = 0; cursor < source.length;) {
+    const at = source.indexOf("@", cursor);
+    if (at < 0) break;
+    const name = source.slice(at + 1).match(/^[A-Za-z]+/u)?.[0] ?? "";
+    if (name.length === 0) { cursor = at + 1; continue; }
+    const span = entrySpan(source, at + 1 + name.length);
+    if (span === null) { cursor = at + 1; continue; }
+    const raw = source.slice(at, span.end);
+    try {
+      if (parseBibtex(raw).length > 0 && name.toLowerCase() !== "string" && name.toLowerCase() !== "preamble" && name.toLowerCase() !== "comment") entries.push({raw, key: span.key, start: at, end: span.end});
+    } catch { /* malformed source is reported by the caller */ }
+    cursor = span.end;
+  }
+  return entries;
+}
+
+function rewriteBibtexKey(raw: string, key: string): string {
+  return raw.replace(/^(\s*@\w+\s*[({]\s*)[^,}\s]+/u, `$1${key}`);
+}
+
+function rewriteCitationKeys(text: string, mapping: Readonly<Record<string, string>>): string {
+  return text.replace(/(\\(?:[A-Za-z]*cite[A-Za-z]*|nocite)\*?(?:\s*\[[^\]]*\]\s*)*\{)([^{}]*)(\})/gu, (_all, prefix: string, keys: string, suffix: string) => `${prefix}${keys.split(",").map(key => mapping[key.trim()] ?? key.trim()).join(",")}${suffix}`);
+}
+
+function normalizedBibtexKey(raw: string, lower: boolean, occupied: Set<string>): string {
+  const base = bibliographyKey(raw) ? (lower ? raw.toLowerCase() : raw) : `reference${createHash("sha256").update(raw).digest("hex").slice(0, 12)}`;
+  let key = base;
+  for (let suffix = 2; occupied.has(lower ? key.toLowerCase() : key); suffix += 1) {
+    const serial = String(suffix);
+    key = `${base.slice(0, Math.max(1, 128 - serial.length))}${serial}`;
+  }
+  occupied.add(lower ? key.toLowerCase() : key);
+  return key;
+}
+
+function parseImportedFiles(physicalFiles: readonly (readonly [string, string])[], originals: readonly (readonly [string, string])[] | null, occupiedInput: readonly string[]): readonly {readonly path: string; readonly original: string; readonly support: string; readonly entries: readonly {readonly key: string; readonly originalKey: string; readonly original: string; readonly normalized: string; readonly metadata: JsonValue}[]}[] {
+  const occupied = new Set(occupiedInput.map(value => value.toLowerCase()));
+  const parseSources = physicalFiles.map(([pathValue, text]) => [pathValue, originals?.find(([candidate]) => candidate === pathValue)?.[1] ?? text] as const);
+  const all = parseSources.flatMap(([, text]) => rawBibtexEntries(text).map(entry => ({...entry, parsed: parseBibtex(entry.raw)[0]})));
+  if (all.some(entry => entry.parsed === undefined) || all.length === 0 && parseSources.some(([, text]) => /@/u.test(text))) throw new Error("BibTeX parser returned no entry");
+  const seenOriginal = new Set<string>();
+  for (const entry of all) { if (seenOriginal.has(entry.key)) throw new Error(`duplicate BibTeX key: ${entry.key}`); seenOriginal.add(entry.key); }
+  const reserved = new Set(occupied);
+  const mapping = new Map<string, string>();
+  for (const entry of all) if (bibliographyKey(entry.key)) { const key = entry.key.toLowerCase(); if (!reserved.has(key)) { mapping.set(entry.key, key); reserved.add(key); } }
+  for (const entry of all) if (!mapping.has(entry.key)) mapping.set(entry.key, normalizedBibtexKey(entry.key, true, reserved));
+  return parseSources.map(([pathValue, text]) => {
+    const entries = rawBibtexEntries(text);
+    let support = text;
+    for (const entry of [...entries].reverse()) support = `${support.slice(0, entry.start)}${support.slice(entry.end)}`;
+    return {path: pathValue, original: text, support, entries: entries.map(entry => {
+      const draft = parseBibtex(entry.raw)[0];
+      if (draft === undefined) throw new Error(`BibTeX parser returned no entry: ${entry.key}`);
+      const key = mapping.get(entry.key)!;
+      let normalized = rewriteBibtexKey(entry.raw, key);
+      normalized = normalized.replace(/(\b(?:crossref|xref|xdata|related|entryset)\s*=\s*["{]?)([^"},\s]+(?:\s*,\s*[^"}]+)*)(["}]?)/giu, (_all, prefix: string, value: string, suffix: string) => `${prefix}${value.split(",").map(part => mapping.get(part.trim()) ?? part.trim()).join(",")}${suffix}`);
+      const metadata = {...draft, bibtexKey: key, rawBibtex: normalized} as unknown as JsonValue;
+      return {key, originalKey: entry.key, original: entry.raw, normalized, metadata};
+    })};
+  });
+}
+
+function jsonObject(value: JsonValue): Record<string, JsonValue> | null { return value !== null && typeof value === "object" && !Array.isArray(value) ? value as unknown as Record<string, JsonValue> : null; }
+
+function libraryBibtex(template: string, key: string, item: JsonValue): string {
+  const parsed = parseBibtex(template)[0];
+  if (parsed === undefined || !bibliographyKey(key)) throw new Error("invalid BibTeX entry");
+  const source = jsonObject(item) ?? {};
+  const merged: Record<string, unknown> = {...parsed, ...source, bibtexKey: key, rawBibtex: template};
+  for (const field of ["title", "abstractText", "containerTitle", "conferenceName", "proceedingsTitle", "place", "volume", "issue", "pages", "doi", "url", "language"]) if (typeof merged[field] !== "string") merged[field] = "";
+  if (source.issuedYear === null) delete merged.issuedYear;
+  else if (typeof merged.issuedYear !== "number") merged.issuedYear = parsed.issuedYear;
+  if (typeof merged.itemType !== "string") merged.itemType = parsed.itemType;
+  const creators = Array.isArray(source.creators) ? source.creators : parsed.creators;
+  merged.creators = creators ?? [];
+  const draft = merged as unknown as LiteratureDraft;
+  let result = exportLiterature([draft], "bibtex").trim();
+  const known = new Set(["title", "abstract", "author", "editor", "translator", "year", "date", "journaltitle", "journal", "eventtitle", "booktitle", "address", "volume", "number", "pages", "doi", "url", "language"]);
+  const custom = [...template.matchAll(/(?:,|\{)\s*([A-Za-z][A-Za-z0-9_-]*)\s*=\s*(\{[^{}]*\}|"[^"]*"|[^,}\n]+)/gu)].filter(match => !known.has(match[1]!.toLowerCase()));
+  if (custom.length > 0) result = result.replace(/\s*\}\s*$/u, (_match) => "," + custom.map(match => `${match[1]}=${match[2]}`).join(",") + "}");
+  return result;
+}
 function publicationDecision(input: PublicationInput): Decision {
   if (input.kind === "regeneration") {const expected = input.previous.relativePath === input.target ? input.previous.contentHash : null; const unchanged = input.bindingsEmpty && input.supplementalEmpty && input.original === null; const plan: {readonly kind: "unchanged"} | {readonly kind: "conflict"; readonly expected: string | null} | {readonly kind: "register"} = unchanged ? {kind: "unchanged"} : !input.force && input.original?.[1] !== expected ? {kind: "conflict", expected} : {kind: "register"}; return {kind: "bibliographyPublication", decision: {kind: "regeneration", plan}};}
   if (input.kind === "legacyRecovery") {if (input.registered) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "ready", force: false, userPath: null}}}; if (input.referenceIsFile === null) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "needIsFile", path: "references.bib"}}}; if (!input.referenceIsFile) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "ready", force: true, userPath: null}}}; if (!input.referenceRead) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "needReferenceRead", path: "references.bib"}}}; const first = input.probes[0]; if (first === undefined) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "needExists", path: "bibliography-backup.txt"}}}; if (first[0] !== "bibliography-backup.txt") return publicationRejected({kind: "invalidPath"}); if (!first[1]) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "ready", force: true, userPath: "local.bib"}}}; for (let index = 1; index < input.probes.length; index++) {const expected = `bibliography-backup-${index + 1}.txt`, probe = input.probes[index]!; if (probe[0] !== expected) return publicationRejected({kind: "invalidPath"}); if (!probe[1]) return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "ready", force: true, userPath: expected}}};} return {kind: "bibliographyPublication", decision: {kind: "legacyRecovery", plan: {kind: "needExists", path: `bibliography-backup-${input.probes.length + 1}.txt`}}};}
@@ -714,7 +834,18 @@ function mutationDecision(input: MutationInput): Decision {
   if (input.phase === "bindKey") {const requested = input.requested !== null && mutationValidKey(input.requested) ? input.requested.toLowerCase() : null, imported = input.imported !== null && mutationValidKey(input.imported) ? input.imported.toLowerCase() : null, occupied = new Set(input.occupied.map(value => value.toLowerCase())); let key = input.pinned ?? requested ?? imported ?? "reference"; key = key.toLowerCase(); if (occupied.has(key)) {for (let suffix = 2; ; suffix++) {const candidate = `${key.slice(0, Math.max(1, 128 - String(suffix).length))}${suffix}`; if (!occupied.has(candidate)) {key = candidate; break;}}} return {kind: "bibliographyMutation", decision: {kind: "key", key}};}
   if (input.phase === "removeKeys") {const used = new Set(input.used); return {kind: "bibliographyMutation", decision: {kind: "remove", keys: input.keys.filter(key => !used.has(key))}};}
   if (input.phase === "selectUpdate") {const selected = input.entries.find(entry => entry.id === input.entryId); if (selected === undefined) return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}}); if (selected.libraryItemId !== null && !input.libraryAvailable) return mutationRejected({kind: "literatureUnavailable"}); const fields = ["itemType", "title", "abstractText", "issuedYear", "containerTitle", "conferenceName", "proceedingsTitle", "place", "volume", "issue", "pages", "doi", "url", "language", "creators"], patch: Record<string, JsonValue> = {}; const draft = input.draft as Record<string, JsonValue>, current = selected.current as Record<string, JsonValue>; for (const field of fields) if (!isDeepStrictEqual(draft[field] ?? null, current[field] ?? null)) patch[field] = draft[field] ?? null; return {kind: "bibliographyMutation", decision: {kind: "updateSelection", selected: selected.current, patch}};}
-  if (input.phase === "update") {if (input.linked !== null) return mutationRejected({kind: "managedBibliography", cause: "文献库条目请在对照中更新"}); if (input.current !== input.expected) return mutationRejected({kind: "fileConflict"}); return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});}
+  if (input.phase === "update") {
+    if (input.linked !== null) return mutationRejected({kind: "managedBibliography", cause: "文献库条目请在对照中更新"});
+    if (input.current !== input.expected) return mutationRejected({kind: "fileConflict"});
+    const selected = jsonObject(input.selected);
+    const patch = jsonObject(input.patch as unknown as JsonValue);
+    const template = selected?.rawBibtex;
+    if (typeof template !== "string" || patch === null) return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});
+    try {
+      const next = libraryBibtex(template, input.key, {...selected, ...patch});
+      return {kind: "bibliographyMutation", decision: {kind: "text", text: next}};
+    } catch (cause) { return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}}); }
+  }
   return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});
 }
 function adoptionRejected(reason: object): Decision {return {kind: "bibliographyAdoption", decision: {kind: "rejected", reason}} as Decision;}
@@ -725,9 +856,47 @@ function adoptionDecision(input: AdoptionInput): Decision {
   if (input.kind === "selectFile") {if (!input.file.relativePath.trim().toLowerCase().endsWith(".bib") || input.known) return {kind: "bibliographyAdoption", decision: {kind: "selected", result: "skip"}}; if (input.file.relativePath === "references.bib") return {kind: "bibliographyAdoption", decision: {kind: "selected", result: input.generated.kind === "unqueried" ? "needGeneratedHash" : input.generated.value === input.file.sha256 ? "skip" : "read"}}; return {kind: "bibliographyAdoption", decision: {kind: "selected", result: "read"}};}
   if (input.kind === "validateEntry") {if (input.originals === null || input.originals.some(([pathValue]) => pathValue === input.path) || input.entry.key === input.entry.originalKey || !input.files.some(file => file.kind === "tex")) return {kind: "bibliographyAdoption", decision: {kind: "entryAccepted"}}; return adoptionRejected({kind: "bibliographyImport", cause: `引用键 ${input.entry.originalKey} 需要迁移；原文件已保留，请通过项目导入统一规范化`});}
   if (input.kind === "matchLibrary") {const draft = input.draft as any; const author = (value: any): string => {const creators = value?.creators; return Array.isArray(creators) && creators.length > 0 ? adoptionToken(creators[0]?.familyName) : "";}; const matches = input.candidates.filter(candidate => {const item = candidate as any; return input.exactDoi || ((input.normalizedDoi === "" || typeof item.doi !== "string" || item.doi === "") && adoptionToken(item.title) === adoptionToken(draft.title) && item.issuedYear === draft.issuedYear && author(draft) !== "" && author(item) === author(draft));}); return {kind: "bibliographyAdoption", decision: {kind: "libraryMatched", item: matches.length === 1 ? {some: matches[0]} : null}};}
-  if (input.kind === "normalizeBinding" || input.kind === "fromLibrary" || input.kind === "canonicalEntry") return adoptionRejected({kind: "invalidBibtexEntry"});
-  if (input.kind === "parse") return adoptionRejected({kind: "bibliographyImport", cause: "BibTeX 解析器尚未接入宿主"});
-  if (input.kind === "normalizeResources" || input.kind === "resourceSource") return adoptionRejected({kind: "invalidPath"});
+  if (input.kind === "normalizeBinding") {
+    try {
+      if (!bibliographyKey(input.key) || rawBibtexEntries(input.entry).length !== 1) throw new Error("invalid BibTeX entry");
+      return {kind: "bibliographyAdoption", decision: {kind: "canonicalEntry", text: rewriteBibtexKey(input.entry.trim(), input.key)}};
+    } catch { return adoptionRejected({kind: "invalidBibtexEntry"}); }
+  }
+  if (input.kind === "fromLibrary") {
+    if (input.template === null) return adoptionRejected({kind: "invalidBibtexEntry"});
+    try { return {kind: "bibliographyAdoption", decision: {kind: "canonicalEntry", text: libraryBibtex(input.template, input.key, input.item)}};
+    } catch { return adoptionRejected({kind: "invalidBibtexEntry"}); }
+  }
+  if (input.kind === "canonicalEntry") {
+    if (input.library === null) return {kind: "bibliographyAdoption", decision: {kind: "canonicalEntry", text: input.entry.normalized}};
+    try {
+      const metadata = jsonObject(input.entry.metadata);
+      const raw = typeof metadata?.rawBibtex === "string" ? metadata.rawBibtex : input.entry.normalized;
+      return {kind: "bibliographyAdoption", decision: {kind: "canonicalEntry", text: libraryBibtex(raw, input.entry.key, input.library.some)}};
+    } catch { return adoptionRejected({kind: "invalidBibtexEntry"}); }
+  }
+  if (input.kind === "parse") {
+    try { return {kind: "bibliographyAdoption", decision: {kind: "parsed", files: parseImportedFiles(input.physicalFiles, input.originals, input.occupied)}}; }
+    catch (cause) { return adoptionRejected(bibliographyError(cause)); }
+  }
+  if (input.kind === "normalizeResources") {
+    try {
+      const parsed = parseImportedFiles(input.sources, null, input.occupied);
+      const mapping: Record<string, string> = {};
+      for (const file of parsed) for (const entry of file.entries) if (entry.key !== entry.originalKey) mapping[entry.originalKey] = entry.key;
+      const occupied = new Set(input.occupied);
+      const documentMapping = Object.fromEntries(Object.entries(mapping).filter(([old]) => !occupied.has(old)));
+      const files = parsed.map(file => [file.path, `${file.support}\n${file.entries.map(entry => entry.normalized).join("\n\n")}\n`] as const);
+      return {kind: "bibliographyAdoption", decision: {kind: "resourcesNormalized", plan: {files, mapping, documentMapping}}};
+    } catch (cause) { return adoptionRejected(bibliographyError(cause)); }
+  }
+  if (input.kind === "resourceSource") {
+    try {
+      const text = rewriteCitationKeys(input.source, input.mapping);
+      if (input.existing && text !== input.source) return adoptionRejected({kind: "bibliographyImport", cause: "现有正文使用了需要规范化的引用键。请通过项目导入同时迁移正文；本次资源未导入。"});
+      return {kind: "bibliographyAdoption", decision: {kind: "resourceSource", text}};
+    } catch { return adoptionRejected({kind: "invalidBibtexEntry"}); }
+  }
   return adoptionRejected({kind: "invalidBibtexEntry"});
 }
 function rekeyRejected(reason: object): Decision {return {kind: "bibliographyRekey", decision: {kind: "rejected", reason}} as Decision;}
@@ -742,9 +911,22 @@ function rekeyDecision(input: RekeyInput): Decision {
 }
 function entriesRejected(reason: object): Decision {return {kind: "bibliographyEntries", decision: {kind: "rejected", reason}} as Decision;}
 function entriesDecision(input: EntryInput): Decision {
-  if (input.kind === "prepareImported") return entriesRejected({kind: "bibliographyImport", cause: "BibTeX parser 尚未接入宿主"});
+  if (input.kind === "prepareImported") {
+    try {
+      const parsed = parseBibtex(`${input.support}\n${input.rows.map(row => row.bibtexEntry).join("\n")}`);
+      const byKey = new Map(parsed.map(draft => [draft.bibtexKey, draft]));
+      return {kind: "bibliographyEntries", decision: {kind: "importedPrepared", entries: input.rows.map(row => ({manuscriptId: input.manuscriptId, record: row, current: (byKey.get(row.citationKey) ? {some: {...byKey.get(row.citationKey), bibtexKey: row.citationKey} as unknown as JsonValue} : null)}))}};
+    } catch (cause) { return entriesRejected({kind: "bibliographyImport", cause: cause instanceof Error ? cause.message : String(cause)}); }
+  }
   if (input.kind === "finishImported") {if (input.entry.current === null) return entriesRejected({kind: "invalidBibtexEntry"}); const record = input.entry.record; return {kind: "bibliographyEntries", decision: {kind: "entry", entry: {id: record.id, manuscriptId: input.entry.manuscriptId, citationKey: record.citationKey, baseKey: input.baseKey, originalKey: record.originalKey, originalBibtex: record.originalBibtex, bibtexEntry: record.bibtexEntry, imported: input.imported, current: input.entry.current, libraryItemId: record.libraryItemId, libraryItem: input.libraryItem, paths: input.paths}}};}
-  if (input.kind === "prepareAutomatic") {if (input.occupiedKeys.includes(input.binding.citationKey)) return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: null}}; if (!input.binding.bibtexEntry.trim().startsWith("@")) return entriesRejected({kind: "invalidBibtexEntry"}); return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: {manuscriptId: input.manuscriptId, referenceId: `binding:${input.binding.literatureItemId}`, binding: input.binding, metadata: {rawBibtex: input.binding.bibtexEntry}, readLibrary: input.binding.state === "active"}}};}
+  if (input.kind === "prepareAutomatic") {
+    if (input.occupiedKeys.includes(input.binding.citationKey)) return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: null}};
+    try {
+      const draft = parseBibtex(input.binding.bibtexEntry)[0];
+      if (draft === undefined) throw new Error("invalid BibTeX entry");
+      return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: {manuscriptId: input.manuscriptId, referenceId: `binding:${input.binding.literatureItemId}`, binding: input.binding, metadata: {...draft, bibtexKey: input.binding.citationKey, rawBibtex: input.binding.bibtexEntry} as unknown as JsonValue, readLibrary: input.binding.state === "active"}}};
+    } catch { return entriesRejected({kind: "invalidBibtexEntry"}); }
+  }
   const entry = input.entry; const libraryItem = entry.readLibrary ? input.libraryItem : null; return {kind: "bibliographyEntries", decision: {kind: "entry", entry: {id: entry.referenceId, manuscriptId: entry.manuscriptId, citationKey: entry.binding.citationKey, baseKey: input.baseKey, originalKey: entry.binding.citationKey, originalBibtex: entry.binding.bibtexEntry, bibtexEntry: entry.binding.bibtexEntry, imported: entry.metadata, current: entry.metadata, libraryItemId: entry.binding.literatureItemId, libraryItem, paths: ["references.bib"]}}};
 }
 

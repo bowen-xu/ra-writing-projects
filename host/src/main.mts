@@ -42,7 +42,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -61,6 +61,8 @@ class WritingProjectHost {
         ? projectDecision(input.rows, input.manuscriptId)
       : input.kind === "prepareAgentFileChanges"
         ? {kind: "agentFileChangesPrepared" as const, policies: input.relativePaths.map(relativePath => ({relativePath, fileKind: fileKindPolicyKind(FILE_KIND_POLICY, relativePath), editable: !relativePath.trim().toLowerCase().endsWith(".bib")}))}
+      : input.kind === "prepareFileChange"
+        ? fileChangeDecision(input.request)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -101,6 +103,13 @@ function projectDecision(rows: DataRows, manuscriptId: string): {readonly kind: 
   if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
   const row = rows.rows[0];
   return row === undefined ? {kind: "rejected", reason: "manuscriptNotFound"} : {kind: "project", manuscript: projectFromRow(row, 0, manuscriptId)};
+}
+
+function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):
+  {readonly kind: "fileChangePrepared"; readonly request: typeof request} | {readonly kind: "rejected"; readonly reason: {readonly managedBibliography: string}} {
+  const paths = request.kind === "rename" ? [request.fromPath, request.toPath] : [request.relativePath];
+  const managed = paths.find(pathValue => pathValue.trim().toLowerCase().endsWith(".bib"));
+  return managed === undefined ? {kind: "fileChangePrepared", request} : {kind: "rejected", reason: {managedBibliography: managed}};
 }
 
 const FILE_KIND_POLICY = {

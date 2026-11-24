@@ -22,6 +22,8 @@ import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, ty
 import type {CatalogInput, PreparationScope, ItemEffect} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog.js";
 import type {ContextInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
 import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
+import type {QueryInput, QueryPlan} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog-query.js";
+import type {PageCatalogQuery} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-catalog-query.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -53,7 +55,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -120,6 +122,8 @@ class WritingProjectHost {
         ? catalogDecision(input.input)
       : input.kind === "context"
         ? contextDecision(input.input)
+      : input.kind === "catalogQuery"
+        ? catalogQueryDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -589,6 +593,35 @@ function contextDecision(input: ContextInput): Decision {
   const revision = `sha256:${createHash("sha256").update(fullText).digest("hex")}`, sourceId = `writing:${createHash("sha256").update(`${input.manuscriptId}/${file.relativePath}`).digest("hex")}`;
   const source: ContextText = {sourceId, kind: "manuscript", resourceId: file.relativePath, revision, anchor: JSON.stringify({manuscriptId: input.manuscriptId, diskSha256: input.diskHash, bufferRevision: file.buffer?.revision ?? null, startUtf16: file.selection?.startUtf16 ?? null, endUtf16: file.selection?.endUtf16 ?? null}), text};
   return {kind: "context", decision: {phase: "materialized", source, usedBytes}};
+}
+
+function queryPrepare(query: PageCatalogQuery): {readonly plan: QueryPlan} | {readonly problem: {readonly kind: "invalidInput"; readonly cause: string}} {
+  if (!["all", "independent", "dependent"].includes(query.category) || !["recent", "favorites", "archive", "trash"].includes(query.view) || query.limit !== null && (query.limit < 1n || query.limit > 200n) || query.cursor !== null && query.cursor.length > 8192) return {problem: {kind: "invalidInput", cause: "writing_note_catalog_query_invalid：写作笔记查询范围或分页无效。"}};
+  const terms = (query.search ?? "").trim().split(/\s+/u).filter(Boolean), sort = query.sort;
+  const field = sort?.field ?? "updatedAt", direction = sort?.direction ?? "descending";
+  if (!["ascending", "descending"].includes(direction) || !["title", "source", "category", "updatedAt"].includes(field)) return {problem: {kind: "invalidInput", cause: "writing_note_catalog_sort_invalid：排序字段或方向无效。"}};
+  const order = `${field === "updatedAt" ? "time" : field}-${field === "category" ? "up" : direction === "ascending" ? "up" : "down"}` as QueryPlan["order"];
+  const scope = createHash("sha256").update(JSON.stringify([query.category, query.view, sort, terms])).digest("hex");
+  let cursor: QueryPlan["cursor"] = {kind: "absent"};
+  if (query.cursor !== null) {try {const parsed = JSON.parse(query.cursor) as {schema?: number; revision?: bigint; scope?: string; id?: string}; if (parsed.schema !== 1 || parsed.scope !== scope || typeof parsed.id !== "string" || typeof parsed.revision !== "bigint") cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_scope：写作笔记游标不属于当前查询。"}}; else cursor = {kind: "ready", cursor: parsed as QueryPlan["cursor"] extends {kind: "ready"; cursor: infer C} ? C : never};} catch {cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_invalid：写作笔记游标无效。"}};}}
+  return {plan: {query, terms: terms.map(raw => ({raw, parameter: raw.length < 3 || raw.includes("\u0000") ? raw : `"${raw.replaceAll('"', '""')}"`, scan: raw.length < 3 || raw.includes("\u0000")})), order, scope, cursor, includes: query.view !== "trash" && (terms.length > 0 || query.category !== "independent" && query.view !== "favorites"), status: query.view === "archive" ? "archived" : "active", limit: query.limit ?? 20n, versions: ["writing-note-text/v1", "note-collation/v1", "rfc3339-utc-ms-floor-v1"]}};
+}
+function catalogQueryDecision(input: QueryInput): Decision {
+  if (input.phase === "prepare") {const prepared = queryPrepare(input.query); return {kind: "catalogQuery", decision: "plan" in prepared ? {phase: "prepared", plan: prepared.plan} : {phase: "rejected", problem: prepared.problem}};}
+  const prepared = queryPrepare(input.plan.query); if (!("plan" in prepared) || !isDeepStrictEqual(prepared.plan, input.plan)) throw new Error("writing_host_input_invalid: catalog query plan mismatch");
+  if (input.plan.cursor.kind === "rejected") return {kind: "catalogQuery", decision: {phase: "rejected", problem: input.plan.cursor.problem}};
+  const read = input.snapshot.read;
+  if (input.plan.cursor.kind === "ready" && input.plan.cursor.cursor.revision !== input.snapshot.revision) return {kind: "catalogQuery", decision: {phase: "rejected", problem: {kind: "catalogChanged", currentRevision: input.snapshot.revision}}};
+  if (!input.plan.includes) return read.stage === "excluded" ? {kind: "catalogQuery", decision: {phase: "page", page: {items: [], revision: input.snapshot.revision, nextCursor: null, pendingCount: 0n, errorCount: 0n, issues: []}}} : (() => {throw new Error("writing_host_input_invalid: excluded catalog snapshot mismatch");})();
+  if (read.stage === "versionMismatch") return {kind: "catalogQuery", decision: {phase: "rejected", problem: {kind: "indexFailed", cause: "writing_note_catalog_version：写作笔记查询投影版本不匹配。"}}};
+  if (read.stage === "timestampInvalid") return {kind: "catalogQuery", decision: {phase: "rejected", problem: {kind: "indexFailed", cause: `writing_note_catalog_timestamp_invalid：写作笔记编辑时间无效（manuscriptId=${read.manuscriptId}，path=${read.path}）。`}}};
+  if (read.stage === "cursorMissing") return {kind: "catalogQuery", decision: {phase: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_missing：写作笔记游标对象不存在。"}}};
+  if (read.stage !== "ready") throw new Error("writing_host_input_invalid: catalog query snapshot stage mismatch");
+  const items = read.items.rows.map((row, index) => {if (row.length !== 8) throw new Error(`writing_host_input_invalid: catalog item row ${index} has invalid columns`); const manuscriptId = rowText(row, 5, "catalog item", index); return {id: rowText(row, 0, "catalog item", index), title: rowText(row, 1, "catalog item", index), snippet: rowText(row, 7, "catalog item", index), category: "dependent", owner: {kind: "manuscript", id: manuscriptId, label: rowText(row, 2, "catalog item", index)}, updatedAt: rowText(row, 3, "catalog item", index), status: rowText(row, 4, "catalog item", index), isFavorite: false, target: {kind: "writing", manuscriptId, path: rowText(row, 6, "catalog item", index)}};});
+  const page = {items: items.slice(0, Number(input.plan.limit)), revision: input.snapshot.revision, nextCursor: null as string | null, pendingCount: 0n, errorCount: 0n, issues: read.issues.rows.slice(0, 5).map((row, index) => {if (row.length !== 3) throw new Error(`writing_host_input_invalid: catalog issue row ${index} has invalid columns`); return {manuscriptId: rowText(row, 0, "catalog issue", index), path: rowText(row, 1, "catalog issue", index), cause: rowText(row, 2, "catalog issue", index)};})};
+  for (const row of read.counts.rows) {if (row.length !== 2) throw new Error("writing_host_input_invalid: catalog count row shape"); const state = rowText(row, 0, "catalog count", 0), count = rowInteger(row, 1, "catalog count", 0); if (state === "pending") page.pendingCount = count; else page.errorCount = count;}
+  if (items.length > Number(input.plan.limit)) {const last = page.items.at(-1); if (last !== undefined) page.nextCursor = JSON.stringify({schema: 1, revision: page.revision, scope: input.plan.scope, id: last.id});}
+  return {kind: "catalogQuery", decision: {phase: "page", page}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

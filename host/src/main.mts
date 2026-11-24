@@ -16,7 +16,7 @@ import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backen
 import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
 import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-document.js";
 import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest, DirectoryStage, DirectoryPathChange} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-directory.js";
-import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
+import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
@@ -47,7 +47,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -102,6 +102,10 @@ class WritingProjectHost {
         ? fileSaveDecision(input.preparation, input.manuscript, input.noteAnalysis)
       : input.kind === "directory"
         ? directoryDecision(input.input)
+      : input.kind === "hostFiles"
+        ? hostFilesDecision(input.manuscriptId, input.rows)
+      : input.kind === "citationMetadata"
+        ? citationMetadataDecision(input.metadataKind, input.manuscriptId, input.manuscript, input.data)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -395,6 +399,30 @@ function directoryDecision(input: DirectoryInput): Decision {
   }
   const plan: DirectoryPlan = {paths, manuscript, files, drafts, session, metadata, onUnindexedFile: "fileNotFound"};
   return {kind: "directory", decision: {phase: "relations", plan}};
+}
+
+function citationBindings(rows: DataRows, manuscriptId: string): readonly CitationBinding[] {
+  return rows.rows.map((row, index) => {
+    if (row.length !== 7) throw new Error(`writing_host_input_invalid: citation binding row ${index} has invalid columns`);
+    const id = rowText(row, 0, "citation binding", index);
+    if (id !== manuscriptId) throw new Error("writing_host_input_invalid: citation binding has another manuscript identity");
+    return {manuscriptId: id, literatureItemId: rowText(row, 1, "citation binding", index), citationKey: rowText(row, 2, "citation binding", index), bibtexEntry: rowText(row, 3, "citation binding", index), state: rowText(row, 4, "citation binding", index), pinnedAt: rowText(row, 5, "citation binding", index), updatedAt: rowText(row, 6, "citation binding", index)};
+  });
+}
+function bibliographyStatus(rows: DataRows): BibliographyStatus {
+  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: bibliography status has multiple rows");
+  const row = rows.rows[0];
+  if (row === undefined) return {relativePath: "references.bib", contentHash: null, generatedAt: null, status: "ready", warnings: []};
+  if (row.length !== 4) throw new Error("writing_host_input_invalid: bibliography status row has invalid columns");
+  return {relativePath: rowText(row, 0, "bibliography status", 0), contentHash: rowOptionalText(row, 1, "bibliography status", 0), generatedAt: rowOptionalText(row, 2, "bibliography status", 0), status: rowText(row, 3, "bibliography status", 0), warnings: []};
+}
+function hostFilesDecision(manuscriptId: string, rows: DataRows): Decision {
+  return {kind: "hostFiles", items: rowsFiles(rows, manuscriptId).map(file => ({relativePath: file.relativePath, kind: file.kind, sha256: file.sha256}))};
+}
+function citationMetadataDecision(kind: CitationMetadataKind, manuscriptId: string, manuscriptRows: DataRows, data: DataRows | null): Decision {
+  if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
+  if (data === null) throw new Error("writing_host_input_invalid: citation metadata snapshot missing");
+  return kind === "bindings" ? {kind: "citationBindings", items: citationBindings(data, manuscriptId)} : {kind: "bibliographyStatus", status: bibliographyStatus(data)};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

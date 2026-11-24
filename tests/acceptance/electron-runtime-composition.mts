@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import {createServer, type Server} from "node:net";
+import {execFileSync} from "node:child_process";
+import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import path from "node:path";
+import {fileURLToPath, pathToFileURL} from "node:url";
+import {startElectronDevelopment, type DevelopmentEvent} from "../../../../ra-workbench/scripts/electron-development.mts";
+
+const root = path.resolve(import.meta.dirname, "../../../..");
+const workbench = path.join(root, "ra-workbench");
+const pluginRoots = {
+  literature_library: path.join(root, "plugins/ra-literature-library"),
+  note_manager: path.join(root, "plugins/ra-note-manager"),
+  writing_projects: path.join(root, "plugins/ra-writing-projects"),
+} as const;
+
+async function latestPackage(pluginRoot: string): Promise<string> {
+  const latest = JSON.parse(await readFile(path.join(pluginRoot, "artifacts/plugin/latest.json"), "utf8")) as {package: string};
+  assert.match(latest.package, /^[0-9a-f]{64}\/package$/u);
+  return path.join(pluginRoot, "artifacts/plugin", latest.package);
+}
+
+async function freePort(): Promise<number> {
+  const server: Server = createServer();
+  await new Promise<void>((resolve, reject) => {server.once("error", reject); server.listen(0, "127.0.0.1", () => resolve());});
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const port = address.port;
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+await rm(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition"), {recursive: true, force: true});
+await mkdir(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition"), {recursive: true});
+execFileSync(process.execPath, ["scripts/build-core-runtime.mts"], {cwd: workbench, stdio: "inherit"});
+
+const profile = await mkdtemp(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/profile-"));
+const pluginDirectory = path.join(profile, "plugins");
+await mkdir(pluginDirectory, {recursive: true});
+const initialization = {
+  identifier: "com.bowenxu.research-assistant.dev", version: "0.8.0", isDebugBuild: false, usesDevelopmentData: true,
+  paths: {data: path.join(profile, "data"), configuration: path.join(profile, "configuration"), cache: path.join(profile, "cache"), home: path.join(profile, "home"), resources: workbench, development: profile},
+};
+await writeFile(path.join(profile, "core-initialization.json"), JSON.stringify(initialization));
+const preparation = path.join(profile, "prepare.mjs");
+await writeFile(preparation, `
+  import {readFile} from 'node:fs/promises';
+  import {BootstrapResources} from ${JSON.stringify(pathToFileURL(path.join(workbench, "services/core/lib/src/app/bootstrap-resources.mjs")).href)};
+  import {sources} from ${JSON.stringify(pathToFileURL(path.join(workbench, "services/core/lib/src/app/core-sources.mjs")).href)};
+  import {RuntimeEvents} from ${JSON.stringify(pathToFileURL(path.join(workbench, "services/core/lib/src/runtime-events.mjs")).href)};
+  const options=JSON.parse(await readFile(${JSON.stringify(path.join(profile, "core-initialization.json"))},'utf8'));
+  const application={...options,appDataDirectory:()=>options.paths.data,appConfigurationDirectory:()=>options.paths.configuration,runtimeEvents:new RuntimeEvents(()=>undefined)};
+  await using resources=new BootstrapResources();const store=await resources.openStore(application,sources()),database=await store.connection();
+  try{await database.raw.run('update docling_settings set enabled=0 where id=1');}finally{await database.close();}
+`);
+execFileSync(process.execPath, ["--no-experimental-strip-types", preparation], {cwd: workbench, stdio: "inherit", env: {...process.env, RESEARCH_ASSISTANT_DEVELOPMENT_DATA_DIRECTORY: initialization.paths.data, RESEARCH_ASSISTANT_RUNTIME_PLUGIN_DIRECTORY: pluginDirectory}});
+
+const events: DevelopmentEvent[] = [];
+const owner = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => events.push(event)});
+let closed = false;
+try {
+  const deadline = performance.now() + 90_000;
+  while (events.every(event => event.kind !== "ready") && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
+  assert.ok(events.some(event => event.kind === "ready"), "Electron development process did not report ready");
+  const status = await owner.verify("status");
+  assert.equal((status as {mode: string}).mode, "desktop");
+  for (const [id, pluginRoot] of Object.entries(pluginRoots)) await cp(await latestPackage(pluginRoot), path.join(pluginDirectory, id), {recursive: true});
+  const probes = await owner.verify("probe-runtime-plugin") as {id: string; status?: number; imported?: boolean; error?: string}[];
+  assert.equal(probes.length, 3);
+  assert.ok(probes.every(probe => probe.status === 200 && probe.imported === true), JSON.stringify(probes));
+  await owner.verify("load-runtime-plugins");
+  const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
+  assert.ok(runtime.labels.includes("文献"));
+  assert.ok(runtime.labels.includes("笔记"));
+  assert.ok(runtime.labels.includes("写作"));
+  assert.equal(runtime.runtimePluginStyles, 3);
+  const note = await owner.verify("create-note") as {pageId: string};
+  assert.match(note.pageId, /^[a-f0-9-]{36}$/u);
+  await owner.verify("deactivate-runtime-plugins");
+  const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
+    coreCommandAfterActivation: true, reverseDependencyDeactivation: true, readyEvents: events.filter(event => event.kind === "ready").length};
+  await writeFile(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/result.json"), JSON.stringify(result, null, 2) + "\n");
+  console.log(JSON.stringify(result));
+} finally {
+  await owner.close(); closed = true;
+}
+assert.equal(closed, true);

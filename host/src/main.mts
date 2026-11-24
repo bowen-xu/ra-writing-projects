@@ -1,7 +1,7 @@
 import {createInterface} from "node:readline";
 import {isDeepStrictEqual} from "node:util";
 import {stdin, stdout} from "node:process";
-import {closeSync, constants, fchmodSync, fsyncSync, openSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
+import {closeSync, constants, fchmodSync, fsyncSync, lstatSync, openSync, readFileSync, readdirSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
 import {realpathSync} from "node:fs";
 import {readdir, stat} from "node:fs/promises";
 import path from "node:path";
@@ -16,6 +16,7 @@ import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backen
 import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
 import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-document.js";
 import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest, DirectoryStage, DirectoryPathChange} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-directory.js";
+import type {Input as TransferInput, SourceInspection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-transfer.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -47,7 +48,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -106,6 +107,8 @@ class WritingProjectHost {
         ? hostFilesDecision(input.manuscriptId, input.rows)
       : input.kind === "citationMetadata"
         ? citationMetadataDecision(input.metadataKind, input.manuscriptId, input.manuscript, input.data)
+      : input.kind === "transfer"
+        ? transferDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -423,6 +426,54 @@ function citationMetadataDecision(kind: CitationMetadataKind, manuscriptId: stri
   if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
   if (data === null) throw new Error("writing_host_input_invalid: citation metadata snapshot missing");
   return kind === "bindings" ? {kind: "citationBindings", items: citationBindings(data, manuscriptId)} : {kind: "bibliographyStatus", status: bibliographyStatus(data)};
+}
+
+function transferRejected(code: "invalid_input" | "file_too_large" | "unsafe_path" | "storage_error", message: string): Decision {
+  return {kind: "transfer", decision: {kind: "rejected", code, message}};
+}
+function transferRelativeFiles(root: string): readonly string[] {
+  const files: string[] = [];
+  const visit = (directory: string): void => {
+    for (const entry of readdirSync(directory, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(directory, entry.name), relative = path.relative(root, full).split(path.sep).join("/");
+      const metadata = lstatSync(full);
+      if (metadata.isSymbolicLink()) throw new Error("unsafe_path");
+      if (entry.isDirectory()) visit(full);
+      else if (entry.isFile()) {validateRelativePath(relative); files.push(relative);}
+    }
+  };
+  visit(root); return files;
+}
+function transferInspection(root: string): SourceInspection {
+  const files = transferRelativeFiles(root);
+  const byteSize = files.reduce((sum, relative) => sum + BigInt(statSync(path.join(root, relative)).size), 0n);
+  if (files.length > 10_000 || byteSize > 512n * 1024n * 1024n) throw new Error("file_too_large");
+  const rootCandidates = files.filter(relative => relative.toLowerCase().endsWith(".tex") && readFileSync(path.join(root, relative)).subarray(0, 8 * 1024 * 1024).toString("utf8").includes("\\documentclass")).sort((a, b) => (a === "main.tex" ? -1 : b === "main.tex" ? 1 : a.localeCompare(b)));
+  return {files, byteSize, rootCandidates};
+}
+function transferDecision(input: TransferInput): Decision {
+  if (input.kind === "selectRoot") {
+    if (input.candidates.length === 0) return transferRejected("invalid_input", "稿件根文件候选为空");
+    if (input.requested !== null) {
+      const requested = input.requested.trim();
+      try {validateRelativePath(requested);} catch {return transferRejected("invalid_input", "稿件根文件路径无效");}
+      return input.candidates.includes(requested) ? {kind: "transfer", decision: {kind: "root", relativePath: requested}} : transferRejected("invalid_input", "稿件根文件不存在");
+    }
+    return {kind: "transfer", decision: {kind: "root", relativePath: input.candidates.includes("main.tex") ? "main.tex" : input.candidates[0]!}};
+  }
+  if (input.kind === "duplicateTitle") return {kind: "transfer", decision: {kind: "title", title: `${[...input.title].slice(0, 175).join("")}（副本）`}};
+  if (input.kind === "discoverRoots") {
+    try {for (const relative of input.files) validateRelativePath(relative); const candidates = input.files.filter(relative => relative.toLowerCase().endsWith(".tex") && readFileSync(path.join(input.directory, relative)).subarray(0, 8 * 1024 * 1024).toString("utf8").includes("\\documentclass")).sort((a, b) => (a === "main.tex" ? -1 : b === "main.tex" ? 1 : a.localeCompare(b))); return {kind: "transfer", decision: {kind: "roots", candidates}};} catch {return transferRejected("invalid_input", "稿件根文件发现失败");}
+  }
+  const source = input.kind === "inspectExport" ? input.directory : input.sourcePath.trim();
+  if (!path.isAbsolute(source)) return transferRejected("invalid_input", "稿件路径必须是绝对路径");
+  try {
+    const metadata = lstatSync(source);
+    if (metadata.isSymbolicLink()) return transferRejected("unsafe_path", "稿件路径不能是符号链接");
+    if (metadata.isDirectory()) return {kind: "transfer", decision: {kind: "directory", inspection: transferInspection(source)}};
+    if (input.kind === "inspectExport") return transferRejected("invalid_input", "导出路径不是目录");
+    return transferRejected("storage_error", "ZIP 归档检查器尚未接入 TypeScript 宿主");
+  } catch (cause) {return transferRejected("storage_error", `稿件路径读取失败：${String(cause)}`);}
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

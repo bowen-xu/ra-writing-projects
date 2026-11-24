@@ -10,6 +10,8 @@ import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/
 import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
 import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import {fileKindPolicyKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-file.js";
+import type {DataRows} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
+import type {Manuscript} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
@@ -40,7 +42,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (body.operation !== "prepareStatus" && body.operation !== "checkRootKind") {
+    if (body.operation !== "prepareStatus" && body.operation !== "finishStatus" && body.operation !== "checkRootKind") {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -49,6 +51,10 @@ class WritingProjectHost {
     if (inputOperation(input) !== body.operation) throw new Error("writing_host_protocol_invalid");
     const decision = input.kind === "prepareStatus"
       ? {kind: "statusPrepared" as const, manuscriptId: input.manuscriptId}
+      : input.kind === "finishStatus" && input.affectedRows === 0n
+        ? {kind: "rejected" as const, reason: "manuscriptNotFound" as const}
+        : input.kind === "finishStatus" && input.manuscript !== null
+          ? {kind: "project" as const, manuscript: projectFromRows(input.manuscript, input.manuscriptId)}
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -61,6 +67,22 @@ class WritingProjectHost {
     return {protocolVersion: request.protocolVersion, pluginId: request.pluginId, packageKey: request.packageKey,
       instanceId: request.instanceId, requestId: request.requestId, body};
   }
+}
+
+function projectFromRows(rows: DataRows, manuscriptId: string): Manuscript {
+  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
+  const row = rows.rows[0];
+  if (row === undefined) throw new Error("writing_host_input_invalid: status readback is missing");
+  if (row.length !== 7) throw new Error("writing_host_input_invalid: manuscript row has invalid columns");
+  const values = row.map((value, column) => {
+    if (value.kind !== "text") throw new Error(`writing_host_input_invalid: manuscript row column ${column} requires text`);
+    return value.value;
+  });
+  const [id, projectId, title, rootPath, status, createdAt, updatedAt] = values;
+  if (id !== manuscriptId || projectId === undefined || title === undefined || rootPath === undefined || status === undefined || createdAt === undefined || updatedAt === undefined) {
+    throw new Error("writing_host_input_invalid: manuscript has another identity");
+  }
+  return {id, projectId, title, rootPath, status, createdAt, updatedAt};
 }
 
 const FILE_KIND_POLICY = {

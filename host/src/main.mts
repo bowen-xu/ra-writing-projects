@@ -28,6 +28,8 @@ import type {PageCatalogQuery} from "../../.dependencies/sdk/web/workbench-backe
 import type {Input as CompileInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-compile/decisions.js";
 import {MAX_BYTES as NOTE_ASSET_MAX_BYTES, type ImportInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-note-asset.js";
 import type {PublicationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {Input as MutationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/mutation.js";
+import type {JsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -59,7 +61,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -134,6 +136,8 @@ class WritingProjectHost {
         ? noteAssetDecision(input.input)
       : input.kind === "bibliographyPublication"
         ? publicationDecision(input.input)
+      : input.kind === "bibliographyMutation"
+        ? mutationDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -695,6 +699,19 @@ function publicationDecision(input: PublicationInput): Decision {
   if (input.kind === "compare") return {kind: "bibliographyPublication", decision: {kind: "compared", result: input.actualSha256 === input.targetSha256 ? {kind: "current"} : input.actualSha256 !== (input.previous || null) ? {kind: "conflict"} : {kind: "write", expected: input.previous || null}}};
   if (input.kind === "content") {const file = input.file; let entries = [...file.entries], support = file.support; if (file.path === file.target) {if (file.automatic === null) return {kind: "bibliographyPublication", decision: {kind: "needAutomatic"}}; const imported = new Set(file.automatic.importedKeys), retained = new Set(file.automatic.retainedKeys); entries = entries.concat(file.supplementalEntries, file.automatic.bindings.filter(binding => !imported.has(binding.citationKey) && retained.has(binding.citationKey)).map(binding => binding.bibtexEntry)); support = `${file.support}\n${file.supplementalSupport}`;} const content = `% Managed by Research Assistant. Edit entries in the bibliography manager.\n${support.trim()}\n${entries.join("\n\n")}\n`, sha256 = createHash("sha256").update(content).digest("hex"); return {kind: "bibliographyPublication", decision: {kind: "content", content: {content, sha256}}};}
   return publicationRejected({kind: "invalidBibtexEntry"});
+}
+function mutationRejected(reason: object): Decision { return {kind: "bibliographyMutation", decision: {kind: "rejected", reason}} as Decision; }
+function mutationValidKey(value: string): boolean {return value.length <= 128 && /^[A-Za-z][A-Za-z0-9_:+.-]*$/u.test(value);}
+function mutationDecision(input: MutationInput): Decision {
+  if (input.phase === "prepareSearch") return input.scope !== "project" && input.scope !== "library" ? mutationRejected({kind: "invalidManuscript"}) : !input.libraryAvailable ? mutationRejected({kind: "literatureUnavailable"}) : {kind: "bibliographyMutation", decision: {kind: "searchScope", projectOnly: input.scope === "project"}};
+  if (input.phase === "projectSearch") return {kind: "bibliographyMutation", decision: {kind: "candidates", items: input.hits.map(hit => ({...hit, warnings: [hit.firstAuthor.trim() === "" ? "缺少作者" : null, hit.issuedYear === null ? "缺少年份" : null, hit.title.trim() === "" ? "缺少标题" : null].filter((value): value is string => value !== null)}))}};
+  if (input.phase === "validateDraft") {const draft = input.draft as {title?: unknown}; return typeof draft.title === "string" && draft.title.trim() !== "" ? {kind: "bibliographyMutation", decision: {kind: "accepted"}} : mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});}
+  if (input.phase === "selectLink") {const source = input.entryId.startsWith("binding:") ? input.entryId.slice("binding:".length) : null; return source !== null && source !== input.itemId ? mutationRejected({kind: "citationSourceNotFound"}) : {kind: "bibliographyMutation", decision: {kind: "link", source}};}
+  if (input.phase === "bindKey") {const requested = input.requested !== null && mutationValidKey(input.requested) ? input.requested.toLowerCase() : null, imported = input.imported !== null && mutationValidKey(input.imported) ? input.imported.toLowerCase() : null, occupied = new Set(input.occupied.map(value => value.toLowerCase())); let key = input.pinned ?? requested ?? imported ?? "reference"; key = key.toLowerCase(); if (occupied.has(key)) {for (let suffix = 2; ; suffix++) {const candidate = `${key.slice(0, Math.max(1, 128 - String(suffix).length))}${suffix}`; if (!occupied.has(candidate)) {key = candidate; break;}}} return {kind: "bibliographyMutation", decision: {kind: "key", key}};}
+  if (input.phase === "removeKeys") {const used = new Set(input.used); return {kind: "bibliographyMutation", decision: {kind: "remove", keys: input.keys.filter(key => !used.has(key))}};}
+  if (input.phase === "selectUpdate") {const selected = input.entries.find(entry => entry.id === input.entryId); if (selected === undefined) return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}}); if (selected.libraryItemId !== null && !input.libraryAvailable) return mutationRejected({kind: "literatureUnavailable"}); const fields = ["itemType", "title", "abstractText", "issuedYear", "containerTitle", "conferenceName", "proceedingsTitle", "place", "volume", "issue", "pages", "doi", "url", "language", "creators"], patch: Record<string, JsonValue> = {}; const draft = input.draft as Record<string, JsonValue>, current = selected.current as Record<string, JsonValue>; for (const field of fields) if (!isDeepStrictEqual(draft[field] ?? null, current[field] ?? null)) patch[field] = draft[field] ?? null; return {kind: "bibliographyMutation", decision: {kind: "updateSelection", selected: selected.current, patch}};}
+  if (input.phase === "update") {if (input.linked !== null) return mutationRejected({kind: "managedBibliography", cause: "文献库条目请在对照中更新"}); if (input.current !== input.expected) return mutationRejected({kind: "fileConflict"}); return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});}
+  return mutationRejected({kind: "bibliography", cause: {kind: "invalidBibtexEntry"}});
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

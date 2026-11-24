@@ -25,6 +25,7 @@ import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sd
 import type {QueryInput, QueryPlan} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog-query.js";
 import type {PageCatalogQuery} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-catalog-query.js";
 import type {Input as CompileInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-compile/decisions.js";
+import {MAX_BYTES as NOTE_ASSET_MAX_BYTES, type ImportInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-note-asset.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -56,7 +57,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -127,6 +128,8 @@ class WritingProjectHost {
         ? catalogQueryDecision(input.input)
       : input.kind === "compile"
         ? compileDecision(input.input)
+      : input.kind === "noteAsset"
+        ? noteAssetDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -647,6 +650,12 @@ function compileDecision(input: CompileInput): Decision {
   if (input.phase === "inverseCandidates") {const items: {input: string; line: number; column: number | null}[] = []; let current: {input: string; line?: number; column: number | null} | null = null, generatedInput = false; for (const line of input.rawOutput.split(/\r?\n/u)) {const [key, raw] = line.split(/:(.*)/u).map(value => value?.trim()); if (key === "Input") {if (current?.line !== undefined) items.push({input: current.input, line: current.line, column: current.column}); current = {input: raw ?? "", column: null}; generatedInput ||= /\.(?:aux|bbl|bcf|blg|fdb_latexmk|fls|log|out|toc)$/u.test(raw ?? "");} else if (current && key === "Line") current.line = Number(raw); else if (current && key === "Column") current.column = Number(raw);} if (current?.line !== undefined) items.push({input: current.input, line: current.line, column: current.column}); return {kind: "compile", decision: {kind: "inverseCandidates", candidates: {items, generatedInput}}};}
   if (input.phase === "inverseResolved") return input.locations.length > 0 ? {kind: "compile", decision: {kind: "inverseLocations", locations: input.locations}} : {kind: "compile", decision: {kind: "rejected", reason: input.invalidInput && !input.generatedInput ? "invalidPath" : "synctexNoResult"}};
   const status = input.state === "cancelled" ? "cancelled" : input.state === "timedOut" ? "timedOut" : input.successful ? "succeeded" : "failed"; const diagnostics = [...compileDiagnostics(input.rawOutput), ...(status === "failed" && !compileDiagnostics(input.rawOutput).some(item => item.severity === "error") ? [{severity: "error", message: "LaTeX 编译失败，请查看原始日志", file: null, line: null, column: null}] : [])]; return {kind: "compile", decision: {kind: "completion", status, diagnostics}};
+}
+function noteAssetDecision(input: ImportInput): Decision {
+  if (input.byteSize > BigInt(NOTE_ASSET_MAX_BYTES)) return {kind: "noteAsset", decision: {kind: "rejected", reason: "tooLarge"}};
+  if (input.displayName.length === 0 || Buffer.byteLength(input.displayName, "utf8") > 1024 || /[/\\\u0000]/u.test(input.displayName)) return {kind: "noteAsset", decision: {kind: "rejected", reason: "invalidPath"}};
+  const allowed = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf", "text/plain", "application/octet-stream"]);
+  return allowed.has(input.mimeType) ? {kind: "noteAsset", decision: {kind: "validated"}} : {kind: "noteAsset", decision: {kind: "rejected", reason: "invalidManuscript"}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

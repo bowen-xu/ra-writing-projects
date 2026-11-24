@@ -31,6 +31,7 @@ import type {PublicationInput, ProjectBibliographyEntry} from "../../.dependenci
 import type {Input as MutationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/mutation.js";
 import type {AdoptionInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/adoption.js";
 import type {Input as RekeyInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/rekey.js";
+import type {EntryInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
 import type {JsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
@@ -63,7 +64,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation", "bibliographyAdoption", "bibliographyRekey"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation", "bibliographyAdoption", "bibliographyRekey", "bibliographyEntries"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -144,6 +145,8 @@ class WritingProjectHost {
         ? adoptionDecision(input.input)
       : input.kind === "bibliographyRekey"
         ? rekeyDecision(input.input)
+      : input.kind === "bibliographyEntries"
+        ? entriesDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -741,6 +744,13 @@ function rekeyDecision(input: RekeyInput): Decision {
   if (input.phase === "canonical") return {kind: "bibliographyRekey", decision: {kind: "canonical", key: input.mapping[input.key] ?? input.key, text: rekeySource(input.source, input.mapping)}};
   if (input.record === null) return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint: null}};
   const invalid = checkpointInvalid(input.record.checkpoint); if (invalid !== null || input.record.checkpoint.manuscriptId !== input.manuscriptId || input.record.checkpoint.relativePath !== input.relativePath) return rekeyRejected({kind: "project", cause: invalid ?? "invalidCheckpoint"}); if (input.record.checkpoint.saveIntent !== null || input.record.checkpoint.savedSha256 !== input.actualSha256 || input.record.checkpoint.content !== input.text) return rekeyRejected({kind: "project", cause: "checkpointConflict"}); const nextContent = rekeySource(input.next, input.mapping), nextBaseline = rekeySource(input.record.checkpoint.reviewBaseline, input.mapping), changed = nextContent !== input.record.checkpoint.content || nextBaseline !== input.record.checkpoint.reviewBaseline; if (!changed) return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint: null}}; const checkpoint = {...input.record.checkpoint, version: input.record.checkpoint.version + 1n, savedVersion: input.record.checkpoint.version + 1n, content: nextContent, reviewBaseline: nextBaseline, savedSha256: createHash("sha256").update(nextContent).digest("hex")}; return {kind: "bibliographyRekey", decision: {kind: "checkpoint", checkpoint}};
+}
+function entriesRejected(reason: object): Decision {return {kind: "bibliographyEntries", decision: {kind: "rejected", reason}} as Decision;}
+function entriesDecision(input: EntryInput): Decision {
+  if (input.kind === "prepareImported") return entriesRejected({kind: "bibliographyImport", cause: "BibTeX parser 尚未接入宿主"});
+  if (input.kind === "finishImported") {if (input.entry.current === null) return entriesRejected({kind: "invalidBibtexEntry"}); const record = input.entry.record; return {kind: "bibliographyEntries", decision: {kind: "entry", entry: {id: record.id, manuscriptId: input.entry.manuscriptId, citationKey: record.citationKey, baseKey: input.baseKey, originalKey: record.originalKey, originalBibtex: record.originalBibtex, bibtexEntry: record.bibtexEntry, imported: input.imported, current: input.entry.current, libraryItemId: record.libraryItemId, libraryItem: input.libraryItem, paths: input.paths}}};}
+  if (input.kind === "prepareAutomatic") {if (input.occupiedKeys.includes(input.binding.citationKey)) return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: null}}; if (!input.binding.bibtexEntry.trim().startsWith("@")) return entriesRejected({kind: "invalidBibtexEntry"}); return {kind: "bibliographyEntries", decision: {kind: "automaticPrepared", entry: {manuscriptId: input.manuscriptId, referenceId: `binding:${input.binding.literatureItemId}`, binding: input.binding, metadata: {rawBibtex: input.binding.bibtexEntry}, readLibrary: input.binding.state === "active"}}};}
+  const entry = input.entry; const libraryItem = entry.readLibrary ? input.libraryItem : null; return {kind: "bibliographyEntries", decision: {kind: "entry", entry: {id: entry.referenceId, manuscriptId: entry.manuscriptId, citationKey: entry.binding.citationKey, baseKey: input.baseKey, originalKey: entry.binding.citationKey, originalBibtex: entry.binding.bibtexEntry, bibtexEntry: entry.binding.bibtexEntry, imported: entry.metadata, current: entry.metadata, libraryItemId: entry.binding.literatureItemId, libraryItem, paths: ["references.bib"]}}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

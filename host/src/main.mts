@@ -1,4 +1,5 @@
 import {createInterface} from "node:readline";
+import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {stdin, stdout} from "node:process";
 import {closeSync, constants, fchmodSync, fsyncSync, lstatSync, openSync, readFileSync, readdirSync, readSync, statSync, unlinkSync, writeSync} from "node:fs";
@@ -17,6 +18,7 @@ import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-ba
 import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-document.js";
 import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest, DirectoryStage, DirectoryPathChange} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-directory.js";
 import type {Input as TransferInput, SourceInspection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-transfer.js";
+import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, type CheckpointWrite, type DocumentCheckpoint} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-checkpoint.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -48,7 +50,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -109,6 +111,8 @@ class WritingProjectHost {
         ? citationMetadataDecision(input.metadataKind, input.manuscriptId, input.manuscript, input.data)
       : input.kind === "transfer"
         ? transferDecision(input.input)
+      : input.kind === "checkpoint"
+        ? checkpointDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -474,6 +478,57 @@ function transferDecision(input: TransferInput): Decision {
     if (input.kind === "inspectExport") return transferRejected("invalid_input", "导出路径不是目录");
     return transferRejected("storage_error", "ZIP 归档检查器尚未接入 TypeScript 宿主");
   } catch (cause) {return transferRejected("storage_error", `稿件路径读取失败：${String(cause)}`);}
+}
+
+const MAX_CHECKPOINT_VERSION = 9_007_199_254_740_991n;
+function checkpointIdentity(value: string): boolean { return value.length > 0 && [...value].length <= 128 && ![...value].some(char => char <= "\u001f"); }
+function checkpointHash(value: string): boolean { return /^[0-9a-f]{64}$/u.test(value); }
+function checkpointInvalid(checkpoint: DocumentCheckpoint): Rejection | null {
+  try {validateRelativePath(checkpoint.relativePath);} catch {return "invalidPath";}
+  if (!checkpointIdentity(checkpoint.manuscriptId) || checkpoint.schemaVersion !== 1 || checkpoint.version > MAX_CHECKPOINT_VERSION || checkpoint.savedVersion > checkpoint.version || !checkpointHash(checkpoint.savedSha256)) return "invalidCheckpoint";
+  if (Buffer.byteLength(checkpoint.content, "utf8") > 8 * 1024 * 1024 || Buffer.byteLength(checkpoint.reviewBaseline, "utf8") > 8 * 1024 * 1024) return "fileTooLarge";
+  const operations = new Set<string>();
+  for (const operation of checkpoint.operations) if (!checkpointIdentity(operation.operationId) || !checkpointIdentity(operation.conversationId) || !checkpointIdentity(operation.requestId) || !checkpointHash(operation.resultSha256) || operations.has(operation.operationId)) return "invalidCheckpoint"; else operations.add(operation.operationId);
+  const receipt = checkpoint.editorReceipt;
+  if (receipt !== null) {
+    if (Buffer.byteLength(receipt.text, "utf8") > 8 * 1024 * 1024 || (receipt.stateVersion !== null && receipt.stateVersion > checkpoint.version) || !checkpointIdentity(receipt.sessionId) || !checkpointIdentity(receipt.revision)) return "invalidCheckpoint";
+    const digest = createHash("sha256").update(receipt.text).digest("hex");
+    if (!checkpoint.operations.some(operation => operation.operationId === receipt.operationId && operation.resultSha256 === digest)) return "invalidCheckpoint";
+  }
+  const intent = checkpoint.saveIntent;
+  if (intent !== null && (!checkpointIdentity(intent.operationId) || intent.version > checkpoint.version || intent.version < checkpoint.savedVersion || !checkpointHash(intent.expectedSha256) || !checkpointHash(intent.targetSha256))) return "invalidCheckpoint";
+  return null;
+}
+function checkpointWriteInvalid(write: CheckpointWrite): Rejection | null {
+  const invalid = checkpointInvalid(write.checkpoint); if (invalid !== null) return invalid;
+  if (write.expectedRevision !== null && (write.expectedRevision === 0n || write.expectedRevision > MAX_CHECKPOINT_VERSION)) return "invalidCheckpoint";
+  return null;
+}
+function checkpointPlan(write: CheckpointWrite, current: CheckpointRecord | null): {readonly kind: "save"; readonly plan: {readonly write: CheckpointWrite; readonly record: CheckpointRecord; readonly writeRequired: boolean}} | {readonly kind: "rejected"; readonly reason: Rejection} {
+  const invalid = checkpointWriteInvalid(write); if (invalid !== null) return {kind: "rejected", reason: invalid};
+  const next = write.checkpoint;
+  if (current !== null) {
+    const currentInvalid = checkpointInvalid(current.checkpoint); if (currentInvalid !== null) return {kind: "rejected", reason: currentInvalid};
+    if (current.checkpoint.manuscriptId !== next.manuscriptId || current.checkpoint.relativePath !== next.relativePath) return {kind: "rejected", reason: "invalidCheckpoint"};
+    if (isDeepStrictEqual(current.checkpoint, next)) return {kind: "save", plan: {write, record: current, writeRequired: false}};
+    const prefix = next.operations.length >= current.checkpoint.operations.length && current.checkpoint.operations.every((operation, index) => isDeepStrictEqual(operation, next.operations[index]));
+    const receiptAdvances = current.checkpoint.editorReceipt === null || isDeepStrictEqual(current.checkpoint.editorReceipt, next.editorReceipt) || next.editorReceipt !== null && next.operations.slice(current.checkpoint.operations.length).some(operation => operation.operationId === next.editorReceipt?.operationId);
+    if (next.version < current.checkpoint.version || next.savedVersion < current.checkpoint.savedVersion || !prefix || !receiptAdvances || next.version === current.checkpoint.version && (next.content !== current.checkpoint.content || next.reviewBaseline !== current.checkpoint.reviewBaseline)) return {kind: "rejected", reason: "checkpointConflict"};
+  }
+  if (current?.revision !== write.expectedRevision) return {kind: "rejected", reason: "checkpointConflict"};
+  const revision = current === null ? 1n : current.revision + 1n;
+  return revision > MAX_CHECKPOINT_VERSION ? {kind: "rejected", reason: "checkpointConflict"} : {kind: "save", plan: {write, record: {revision, checkpoint: next}, writeRequired: true}};
+}
+function checkpointDecision(input: CheckpointInput): Decision {
+  if (input.phase === "validate") {const invalid = checkpointWriteInvalid(input.write); return {kind: "checkpoint", decision: invalid === null ? {phase: "validated", write: input.write} : {phase: "rejected", reason: invalid}};}
+  if (input.phase === "save") {const result = checkpointPlan(input.write, input.current); return {kind: "checkpoint", decision: result.kind === "save" ? {phase: "save", plan: result.plan} : {phase: "rejected", reason: result.reason}};}
+  if (input.rows.rows.length > 1) throw new Error("writing_host_input_invalid: writing checkpoint has multiple rows");
+  const row = input.rows.rows[0];
+  if (row === undefined) return {kind: "checkpoint", decision: input.required ? {phase: "rejected", reason: "checkpointConflict"} : {phase: "read", record: null}};
+  if (row.length !== 2) throw new Error("writing_host_input_invalid: writing checkpoint row has invalid columns");
+  if (row[0]?.kind !== "integer" || row[0].value < 0n || row[1]?.kind !== "text") throw new Error("writing_host_input_invalid: writing checkpoint row types");
+  try {const checkpoint = DocumentCheckpointSerde.decode(new TextEncoder().encode(row[1].value)); const invalid = checkpointInvalid(checkpoint); if (invalid !== null || checkpoint.manuscriptId !== input.manuscriptId || checkpoint.relativePath !== input.relativePath) return {kind: "checkpoint", decision: {phase: "rejected", reason: invalid ?? "invalidCheckpoint"}}; return {kind: "checkpoint", decision: {phase: "read", record: {revision: row[0].value, checkpoint}}};}
+  catch (cause) {throw new Error(`writing_host_input_invalid: writing checkpoint JSON: ${String(cause)}`, {cause});}
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

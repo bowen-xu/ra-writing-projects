@@ -20,6 +20,8 @@ import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest,
 import type {Input as TransferInput, SourceInspection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-transfer.js";
 import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, type CheckpointWrite, type DocumentCheckpoint} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-checkpoint.js";
 import type {CatalogInput, PreparationScope, ItemEffect} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog.js";
+import type {ContextInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
+import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -51,7 +53,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -116,6 +118,8 @@ class WritingProjectHost {
         ? checkpointDecision(input.input)
       : input.kind === "catalogPreparation"
         ? catalogDecision(input.input)
+      : input.kind === "context"
+        ? contextDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -562,6 +566,29 @@ function catalogDecision(input: CatalogInput): Decision {
   else if (read.kind === "failed" && input.analysis === null) effect = {kind: "error", cause: `writing_note_catalog_read_failed：${read.cause}`};
   else throw new Error("writing_host_input_invalid: catalog item analysis mismatch");
   return {kind: "catalogPreparation", decision: {phase: "finishItem", plan: {preparation: input.preparation, effect, duplicateIdentityCause: "writing_note_identity_duplicate：同一写作项目中存在重复的笔记标识，请核对文件。"}}};
+}
+
+const MAX_CONTEXT_BYTES = 8n * 1024n * 1024n;
+function contextRejected(reason: "invalidInput" | "conflict" | "unavailable" | "budget"): Decision { return {kind: "context", decision: {phase: "rejected", reason}}; }
+function contextValidate(request: {readonly manuscriptId: string; readonly files: readonly {readonly relativePath: string; readonly expectedDiskSha256: string; readonly buffer: {readonly revision: string; readonly text: string} | null; readonly selection: {readonly startUtf16: bigint; readonly endUtf16: bigint} | null}[]}): "invalidInput" | "budget" | null {
+  if (request.files.length === 0 || request.files.length > 256) return "invalidInput";
+  const paths = new Set<string>(); let bytes = 0n;
+  for (const file of request.files) {try {validateRelativePath(file.relativePath);} catch {return "invalidInput";} if (paths.has(file.relativePath) || !/^[0-9a-f]{64}$/iu.test(file.expectedDiskSha256)) return "invalidInput"; paths.add(file.relativePath); if (file.buffer !== null) bytes += BigInt(Buffer.byteLength(file.buffer.text, "utf8")); if (bytes > MAX_CONTEXT_BYTES) return "budget";}
+  return null;
+}
+function utf16Offset(text: string, target: bigint): number | null {let units = 0n; for (let index = 0; index < text.length;) {if (units === target) return index; const code = text.codePointAt(index)!; const width = code > 0xffff ? 2n : 1n; units += width; index += code > 0xffff ? 2 : 1; if (units > target) return null;} return units === target ? text.length : null;}
+function contextDecision(input: ContextInput): Decision {
+  if (input.phase === "validate") {const reason = contextValidate(input.request); return reason === null ? {kind: "context", decision: {phase: "validated"}} : contextRejected(reason);}
+  if (input.phase === "currentFile") {const row = input.rows.rows[0]; if (row?.length !== 1 || row[0]?.kind !== "text") return contextRejected("unavailable"); return {kind: "context", decision: {phase: "currentFile", request: {manuscriptId: input.manuscriptId, files: [{relativePath: input.relativePath, expectedDiskSha256: row[0].value, buffer: null, selection: null}]}}};}
+  if (input.phase === "project") {const project = readProject(input.rows, input.manuscriptId); return project?.status === "active" ? {kind: "context", decision: {phase: "projectAccepted"}} : contextRejected("unavailable");}
+  if (input.phase === "registered") return input.files.some(file => file.relativePath === input.relativePath && file.kind !== "image") ? {kind: "context", decision: {phase: "registered"}} : contextRejected("unavailable");
+  const file = input.file; if (input.diskHash.toLowerCase() !== file.expectedDiskSha256.toLowerCase()) return contextRejected("conflict");
+  const fullText = file.buffer?.text ?? input.disk; const materializedBytes = Math.max(Buffer.byteLength(input.disk, "utf8"), file.buffer === null ? 0 : Buffer.byteLength(file.buffer.text, "utf8")); let start = 0, end = fullText.length;
+  if (file.selection !== null) {if (file.selection.startUtf16 >= file.selection.endUtf16) return contextRejected("invalidInput"); const left = utf16Offset(fullText, file.selection.startUtf16), right = utf16Offset(fullText, file.selection.endUtf16); if (left === null || right === null || left >= right) return contextRejected("invalidInput"); start = left; end = right;}
+  const text = fullText.slice(start, end), usedBytes = input.usedBytes + BigInt(materializedBytes); if (usedBytes > MAX_CONTEXT_BYTES) return contextRejected("budget");
+  const revision = `sha256:${createHash("sha256").update(fullText).digest("hex")}`, sourceId = `writing:${createHash("sha256").update(`${input.manuscriptId}/${file.relativePath}`).digest("hex")}`;
+  const source: ContextText = {sourceId, kind: "manuscript", resourceId: file.relativePath, revision, anchor: JSON.stringify({manuscriptId: input.manuscriptId, diskSha256: input.diskHash, bufferRevision: file.buffer?.revision ?? null, startUtf16: file.selection?.startUtf16 ?? null, endUtf16: file.selection?.endUtf16 ?? null}), text};
+  return {kind: "context", decision: {phase: "materialized", source, usedBytes}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

@@ -10,28 +10,18 @@
 ```sh
 pnpm sdk:install /absolute/path/to/sdk-package
 pnpm install --frozen-lockfile
-cargo fetch --locked --manifest-path native/Cargo.toml
 pnpm build
 pnpm typecheck
 ```
 
 SDK 安装在本工程 `.dependencies/sdk/`。`pnpm build` 生成包含 manifest、前端
-资源和完整 v2 Native 能力的写作插件包，执行原有源码闭包、兼容、共享实例、资源
-和许可证校验。Native 构建使用锁定依赖的离线编译，首次 `cargo fetch` 用于准备
-其依赖缓存。已准备好全部依赖缓存时，可运行 `pnpm build --offline` 要求前端
-安装阶段也离线执行。
-
-只生成与完整写作插件相同的 Native profile 时执行以下命令。
-
-```sh
-pnpm build:native --project-files
-```
+资源和完整 TypeScript 能力的写作插件包，执行源码闭包、兼容、共享实例、资源和许可证
+校验。已准备好全部依赖缓存时，可运行 `pnpm build --offline` 要求前端安装阶段也离线执行。
 
 ## 测试
 
 ```sh
 RA_WORKBENCH_SDK_DIRECTORY=/absolute/path/to/workbench/apps/web/dist pnpm test
-pnpm test:native
 pnpm test:build
 ```
 
@@ -39,8 +29,8 @@ UI 测试消费 Workbench 已构建的 `/sdk/v1/`，沿用生产包相同的 ext
 纯领域测试使用本工程夹具，单插件协作测试位于 `preview/tests/`。Core 实现测试
 留在 Workbench，完整产品组合验收由父仓库协调。
 
-Native 依赖 SDK 的有限协议与 `agent-api`。真实包集成通过指定的预构建 Native
-包及公开协议执行。
+写作运行时通过 Core 的 TypeScript 能力与公开协议执行。Core 实现测试留在 Workbench，
+完整产品组合验收由父仓库协调。
 
 ## 独立预览
 
@@ -71,10 +61,7 @@ pnpm test:preview
 | 路径 | 内容 |
 |---|---|
 | `artifacts/plugin/latest.json` | 当前完整写作插件包与回执 |
-| `artifacts/native/latest.json` | 当前独立 Native 领域包 |
 | `artifacts/preview/latest.json` | 当前公开预览包 |
-| `.cache/cargo/native/` | Native 包构建的持久 Cargo 缓存 |
-| `native/target/` | 直接执行 Native 检查与测试产生的 Cargo 缓存 |
 | `.cache/build/` | 构建输入到已有包的索引 |
 | `.cache/logs/` | 按次保存的构建日志 |
 | `.cache/work/` | 隔离构建工作目录 |

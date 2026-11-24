@@ -78,28 +78,10 @@ importers:
         version: link:.dependencies/workbench-preview
       '@research-assistant/workbench-sdk':
         specifier: file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz
-        version: file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)(sonner@2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
+        version: file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)(sonner@2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
       '@research-assistant/writing':
         specifier: file:../.dependencies/sdk/web/writing-0.1.0.tgz
         version: file:../.dependencies/sdk/web/writing-0.1.0.tgz
-      '@tauri-apps/api':
-        specifier: 2.11.1
-        version: 2.11.1
-      '@tauri-apps/plugin-clipboard-manager':
-        specifier: 2.3.2
-        version: 2.3.2
-      '@tauri-apps/plugin-dialog':
-        specifier: 2.7.2
-        version: 2.7.2
-      '@tauri-apps/plugin-opener':
-        specifier: 2.5.4
-        version: 2.5.4
-      '@tauri-apps/plugin-process':
-        specifier: 2.3.1
-        version: 2.3.1
-      '@tauri-apps/plugin-updater':
-        specifier: 2.10.1
-        version: 2.10.1
       '@tiptap/core':
         specifier: 3.29.2
         version: 3.29.2(@tiptap/pm@3.29.2)
@@ -490,30 +472,50 @@ packages:
     hasBin: true
 
   '@research-assistant/core@file:../.dependencies/sdk/web/core-0.1.0.tgz':
-    resolution: {integrity: sha512-DWaFa5JIupz8UhKgXs6AIEtwHkOjlRmBlReKRxgTivhJBwbUGf4W9aJ6U7KY5difVS8h6ojvCftb22sOzbm76Q==, tarball: file:../.dependencies/sdk/web/core-0.1.0.tgz}
+    resolution: {integrity: sha512-6Bau1M55kLIC8uVvr44mFJy09R0Wvmf1/jvNcAJhHHdeOYEZ7G9r3XQY6l66kWnN2i7UqFh3tN89ptUofa1W7Q==, tarball: file:../.dependencies/sdk/web/core-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/data@file:../.dependencies/sdk/web/data-0.1.0.tgz':
-    resolution: {integrity: sha512-FBb5VxcSwIwtRgrc16xdp+kHnGVwjFbPGVPs7q5c4jN79a4PwPBq9Vs2Tm+FnRstkPviyfSyMLd6X6+FG7RNBw==, tarball: file:../.dependencies/sdk/web/data-0.1.0.tgz}
+    resolution: {integrity: sha512-qmBrfrf2R9rCDRanIRhzvxW5yTidyfkb5Y+PvpEwGoREkluMq+LOoIFkO6xw4XYU86QfspSpUDj9Fg9Os0pnoQ==, tarball: file:../.dependencies/sdk/web/data-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-8GFqr7Lp2lx12nLalFYZtFZ64J+81zfJcZCrA6FOYcdE5azHBFx0MEJW1KxTHr5+4aOaLgBdcOy9stBVSWx0mQ==, tarball: file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-Owxxc+69+HJRVPIFjEYJ7ptyDHThTBnadO6h1+nFS3h96vmmQUrxEAnux+aHLliDr4zI5Wjd4OggudI4MRas8Q==, tarball: file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35
       '@blocknote/core': 0.52.1
       '@blocknote/react': 0.52.1
       '@codemirror/autocomplete': 6.20.3
+      '@codemirror/legacy-modes': 6.5.3
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.7
       '@tiptap/pm': 3.29.2
       '@types/react': 19.2.14
       react: 19.2.8
       sonner: 2.0.7
+    peerDependenciesMeta:
+      '@ariakit/react':
+        optional: true
+      '@blocknote/core':
+        optional: true
+      '@blocknote/react':
+        optional: true
+      '@codemirror/autocomplete':
+        optional: true
+      '@codemirror/legacy-modes':
+        optional: true
+      '@codemirror/state':
+        optional: true
+      '@codemirror/view':
+        optional: true
+      '@tiptap/pm':
+        optional: true
+      sonner:
+        optional: true
 
   '@research-assistant/writing@file:../.dependencies/sdk/web/writing-0.1.0.tgz':
-    resolution: {integrity: sha512-ve4+ecwH6Sc1efbwdwAPsCEoCMrV1eiMQOAF/Gc5gMkELFHksN2zpr0yLog/+wXZZdgDo5ydGgAwNadxy0sSPw==, tarball: file:../.dependencies/sdk/web/writing-0.1.0.tgz}
+    resolution: {integrity: sha512-eu+6tZIKGzn+meiXYcoEEjaaxZdUjlq9v7AndYf0rlL2wBnzUoj4HxDwAOejTuqeQCks0qiXoFAjSVSZ0lnEmw==, tarball: file:../.dependencies/sdk/web/writing-0.1.0.tgz}
     version: 0.1.0
 
   '@rolldown/binding-android-arm64@1.2.1':
@@ -634,24 +636,6 @@ packages:
 
   '@tanstack/store@0.7.7':
     resolution: {integrity: sha512-xa6pTan1bcaqYDS9BDpSiS63qa6EoDkPN9RsRaxHuDdVDNntzq3xNwR5YKTU/V3SkSyC9T4YVOPh2zRQN0nhIQ==}
-
-  '@tauri-apps/api@2.11.1':
-    resolution: {integrity: sha512-M2FPuYND2m+wh5hfW9ZpSdxMPdEJovPBWwoHJmwUpysTYNHaOkVFN419m/K0LIgjb/7KU2vBgsUepJWugQCvAA==}
-
-  '@tauri-apps/plugin-clipboard-manager@2.3.2':
-    resolution: {integrity: sha512-CUlb5Hqi2oZbcZf4VUyUH53XWPPdtpw43EUpCza5HWZJwxEoDowFzNUDt1tRUXA8Uq+XPn17Ysfptip33sG4eQ==}
-
-  '@tauri-apps/plugin-dialog@2.7.2':
-    resolution: {integrity: sha512-pX0IGm1I3I6wc+zeKYcq1GSqogK6okCNX5fOdaNU5ab1AjGS6l1E5wFNjEb7meg7ZFSp0JUs+0jQGQNyOvLrsg==}
-
-  '@tauri-apps/plugin-opener@2.5.4':
-    resolution: {integrity: sha512-1HnPkb+AmgO29HBazm4uPLKB+r7zzcTBW1d0fyYp1uP+jwtpoiNDGKMMzz58SFp49nOIrxdE3aUJtT57lfO9CQ==}
-
-  '@tauri-apps/plugin-process@2.3.1':
-    resolution: {integrity: sha512-nCa4fGVaDL/B9ai03VyPOjfAHRHSBz5v6F/ObsB73r/dA3MHHhZtldaDMIc0V/pnUw9ehzr2iEG+XkSEyC0JJA==}
-
-  '@tauri-apps/plugin-updater@2.10.1':
-    resolution: {integrity: sha512-NFYMg+tWOZPJdzE/PpFj2qfqwAWwNS3kXrb1tm1gnBJ9mYzZ4WDRrwy8udzWoAnfGCHLuePNLY1WVCNHnh3eRA==}
 
   '@tiptap/core@3.29.2':
     resolution: {integrity: sha512-oKUkiPUB7noilVYxI9lNzUD4rX17sHub+PYjMfHMWHG9A3nvIy+FdePIVIIhThKWF7ijhr3eIqHY51Bn+GAFtw==}
@@ -2083,20 +2067,22 @@ snapshots:
       '@research-assistant/core': file:../.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/writing': file:../.dependencies/sdk/web/writing-0.1.0.tgz
 
-  '@research-assistant/workbench-sdk@file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)(sonner@2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
+  '@research-assistant/workbench-sdk@file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)(sonner@2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
     dependencies:
+      '@research-assistant/core': file:../.dependencies/sdk/web/core-0.1.0.tgz
+      '@research-assistant/data': file:../.dependencies/sdk/web/data-0.1.0.tgz
+      '@research-assistant/writing': file:../.dependencies/sdk/web/writing-0.1.0.tgz
+      '@types/react': 19.2.14
+      react: 19.2.8
+    optionalDependencies:
       '@ariakit/react': 0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@blocknote/core': 0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)
       '@blocknote/react': 0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@codemirror/autocomplete': 6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd)
+      '@codemirror/legacy-modes': 6.5.3
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.7
-      '@research-assistant/core': file:../.dependencies/sdk/web/core-0.1.0.tgz
-      '@research-assistant/data': file:../.dependencies/sdk/web/data-0.1.0.tgz
-      '@research-assistant/writing': file:../.dependencies/sdk/web/writing-0.1.0.tgz
       '@tiptap/pm': 3.29.2
-      '@types/react': 19.2.14
-      react: 19.2.8
       sonner: 2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
   '@research-assistant/writing@file:../.dependencies/sdk/web/writing-0.1.0.tgz':
@@ -2173,28 +2159,6 @@ snapshots:
       use-sync-external-store: 1.6.0(react@19.2.8)
 
   '@tanstack/store@0.7.7': {}
-
-  '@tauri-apps/api@2.11.1': {}
-
-  '@tauri-apps/plugin-clipboard-manager@2.3.2':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-
-  '@tauri-apps/plugin-dialog@2.7.2':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-
-  '@tauri-apps/plugin-opener@2.5.4':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-
-  '@tauri-apps/plugin-process@2.3.1':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-
-  '@tauri-apps/plugin-updater@2.10.1':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
 
   '@tiptap/core@3.29.2(@tiptap/pm@3.29.2)':
     dependencies:

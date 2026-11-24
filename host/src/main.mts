@@ -15,7 +15,8 @@ import type {FileSavePreparation, WritingNotePreparation} from "../../.dependenc
 import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/resource-path.js";
 import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
 import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-document.js";
-import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
+import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest, DirectoryStage, DirectoryPathChange} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-directory.js";
+import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
@@ -46,7 +47,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -99,6 +100,8 @@ class WritingProjectHost {
         ? fileSavePreparationDecision(input.request, input.noteTitle)
       : input.kind === "finishFileSave"
         ? fileSaveDecision(input.preparation, input.manuscript, input.noteAnalysis)
+      : input.kind === "directory"
+        ? directoryDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -314,6 +317,84 @@ function fileSaveDecision(preparation: FileSavePreparation, manuscriptRows: Data
     catalog = analysis.result.kind === "ready" ? {kind: "ready", noteId: preparation.note.note.noteId, text: analysis.result.text, foldedText: analysis.result.foldedText} : {kind: "invalid", cause: `writing_note_blocks_invalid：${analysis.result.cause}`};
   } else throw new Error("writing_host_input_invalid: Core note analysis does not match the prepared document");
   return {kind: "fileSave", plan: {preparation, catalog, duplicateIdentityCause: "writing_note_identity_duplicate：同一写作项目中存在重复的笔记标识，请核对文件。"}};
+}
+
+function directoryReady<T>(value: T): DirectoryStage<T> { return {state: "ready", value}; }
+function directoryUnavailable<T>(): DirectoryStage<T> { return {state: "unavailable"}; }
+function directoryRejected<T>(reason: Rejection): DirectoryStage<T> {
+  return {state: "rejected", reason: {kind: "domain", reason}};
+}
+function pathWithin(pathValue: string, directory: string): boolean { return pathValue === directory || pathValue.startsWith(`${directory}/`); }
+function relocatePath(pathValue: string, fromPath: string, toPath: string): string {
+  if (pathValue === fromPath) return toPath;
+  return pathValue.startsWith(`${fromPath}/`) ? `${toPath}/${pathValue.slice(fromPath.length + 1)}` : pathValue;
+}
+function directoryPathChanges(request: DirectoryRequest, paths: readonly string[], drafts: boolean): readonly DirectoryPathChange[] {
+  return paths.filter(pathValue => pathWithin(pathValue, request.kind === "rename" ? request.fromPath : request.relativePath)).map(pathValue => {
+    if (request.kind === "rename") return {path: pathValue, target: relocatePath(pathValue, request.fromPath, request.toPath), rejection: null};
+    return {path: pathValue, target: null, rejection: drafts ? (() => {try {validateRelativePath(pathValue); return null;} catch {return "invalidPath" as const;}})() : null};
+  });
+}
+function directorySession(request: DirectoryRequest, rows: DataRows | null): DirectoryStage<WritingSessionDraft | null> {
+  if (rows === null) return directoryUnavailable();
+  const current = rowsSession(rows, request.manuscriptId.trim());
+  if (current === null) return directoryReady(null);
+  let draft = {manuscriptId: request.manuscriptId.trim(), openPaths: [...current.openPaths] as string[], activePath: current.activePath, cursorState: current.cursorState, layoutState: current.layoutState} as {manuscriptId: string; openPaths: string[]; activePath: string | null; cursorState: unknown; layoutState: unknown};
+  if (request.kind === "rename") {
+    draft.openPaths = draft.openPaths.map(pathValue => relocatePath(pathValue, request.fromPath, request.toPath));
+    draft.activePath = draft.activePath === null ? null : relocatePath(draft.activePath, request.fromPath, request.toPath);
+    draft.cursorState = relocateJsonKeys(draft.cursorState, request.fromPath, request.toPath);
+  } else {
+    draft.openPaths = draft.openPaths.filter(pathValue => !pathWithin(pathValue, request.relativePath));
+    if (draft.activePath !== null && pathWithin(draft.activePath, request.relativePath)) draft.activePath = null;
+    draft.cursorState = removeJsonKeys(draft.cursorState, request.relativePath);
+  }
+  return sessionPreparationDecision(draft as WritingSessionDraft).kind === "sessionPrepared" ? directoryReady(draft as WritingSessionDraft) : directoryRejected("invalidPath");
+}
+function relocateJsonKeys(value: unknown, fromPath: string, toPath: string): unknown {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([key, nested]) => [relocatePath(key, fromPath, toPath), nested]));
+}
+function removeJsonKeys(value: unknown, relativePath: string): unknown {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !pathWithin(key, relativePath)).map(([key, nested]) => [key, nested]));
+}
+function directoryManuscript(request: DirectoryRequest, rows: DataRows | null): DirectoryStage<Manuscript> {
+  if (rows === null) return directoryUnavailable();
+  const current = readProject(rows, request.manuscriptId.trim());
+  if (current === undefined) return directoryRejected("manuscriptNotFound");
+  if (request.kind === "delete" && pathWithin(current.rootPath, request.relativePath)) return directoryRejected("invalidPath");
+  return directoryReady(current);
+}
+function directoryDecision(input: DirectoryInput): Decision {
+  const request = input.request;
+  if (input.phase === "preflight") {
+    const manuscript = request.kind === "rename" ? directoryReady(null) : (() => {
+      const stage = directoryManuscript(request, input.manuscript);
+      return stage.state === "ready" ? directoryReady(null) : stage as DirectoryStage<null>;
+    })();
+    let files: DirectoryStage<null>;
+    if (input.files === null) files = directoryUnavailable();
+    else {
+      try {for (const file of rowsFiles(input.files, request.manuscriptId.trim())) if (pathWithin(file.relativePath, request.kind === "rename" ? request.fromPath : request.relativePath) && file.relativePath.trim().toLowerCase().endsWith(".bib")) throw {managedBibliography: file.relativePath}; files = directoryReady(null);}
+      catch (reason) {files = directoryRejected(typeof reason === "object" && reason !== null && "managedBibliography" in reason ? {managedBibliography: String(reason.managedBibliography)} : "invalidPath");}
+    }
+    return {kind: "directory", decision: {phase: "preflight", manuscript, files}};
+  }
+  const paths = (() => {try {validateRelativePath(request.kind === "rename" ? request.fromPath : request.relativePath); if (request.kind === "rename") validateRelativePath(request.toPath); return directoryReady(null) as DirectoryStage<null>;} catch {return directoryRejected<null>("invalidPath");}})();
+  const manuscript = directoryManuscript(request, input.manuscript);
+  const files: DirectoryStage<readonly DirectoryPathChange[]> = input.files === null ? directoryUnavailable<readonly DirectoryPathChange[]>() : directoryReady(directoryPathChanges(request, rowsFiles(input.files, request.manuscriptId.trim()).map(file => file.relativePath), false));
+  const drafts: DirectoryStage<readonly DirectoryPathChange[]> = input.drafts === null ? directoryUnavailable<readonly DirectoryPathChange[]>() : directoryReady(directoryPathChanges(request, rowsRecoveryDrafts(input.drafts, request.manuscriptId.trim()).map(draft => draft.relativePath), true));
+  const session = directorySession(request, input.session);
+  let metadata: DirectoryStage<{readonly title: string; readonly rootPath: string} | null>;
+  if (request.kind === "delete") metadata = directoryReady(null);
+  else if (manuscript.state !== "ready") metadata = directoryUnavailable();
+  else {
+    const decision = metadataDecision(manuscript.value.title, relocatePath(manuscript.value.rootPath, request.fromPath, request.toPath));
+    metadata = decision.kind === "ready" ? directoryReady(decision.metadata) : directoryRejected(decision.reason);
+  }
+  const plan: DirectoryPlan = {paths, manuscript, files, drafts, session, metadata, onUnindexedFile: "fileNotFound"};
+  return {kind: "directory", decision: {phase: "relations", plan}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

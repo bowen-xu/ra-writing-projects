@@ -10,6 +10,7 @@ import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/
 import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
 import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import {fileKindPolicyKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-file.js";
+import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/resource-path.js";
 import type {DataRows} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
 import type {Manuscript} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
@@ -42,7 +43,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -65,6 +66,8 @@ class WritingProjectHost {
         ? fileChangeDecision(input.request)
       : input.kind === "planFileChange"
         ? fileChangePlanDecision(input.request, input.manuscript)
+      : input.kind === "prepareRecoveryClear"
+        ? recoveryClearDecision(input.manuscriptId, input.relativePath)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -129,6 +132,11 @@ function fileChangePlanDecision(request: {readonly kind: "rename"; readonly manu
   }
   if (project.rootPath === request.relativePath.trim() || request.relativePath.trim() === "references.bib") return {kind: "rejected", reason: "invalidPath"};
   return {kind: "fileChange", plan: {request, manuscript: project, action: {kind: "delete"}}};
+}
+
+function recoveryClearDecision(manuscriptId: string, relativePath: string): {readonly kind: "recoveryClearPrepared"; readonly manuscriptId: string; readonly relativePath: string} | {readonly kind: "rejected"; readonly reason: "invalidPath"} {
+  try {validateRelativePath(relativePath); return {kind: "recoveryClearPrepared", manuscriptId, relativePath};}
+  catch {return {kind: "rejected", reason: "invalidPath"};}
 }
 
 const FILE_KIND_POLICY = {

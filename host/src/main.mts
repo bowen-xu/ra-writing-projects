@@ -19,6 +19,7 @@ import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/
 import type {DirectoryInput, DirectoryDecision, DirectoryPlan, DirectoryRequest, DirectoryStage, DirectoryPathChange} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-directory.js";
 import type {Input as TransferInput, SourceInspection} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-transfer.js";
 import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, type CheckpointWrite, type DocumentCheckpoint} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-checkpoint.js";
+import type {CatalogInput, PreparationScope, ItemEffect} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog.js";
 import type {Manuscript, ManuscriptFile, WritingSession, RecoveryDraft, WritingSessionDraft, RecoveryDraftInput, UpdateManuscriptRequest, Decision, CreationPlan, MetadataDecision, SaveFileRequest, Rejection, CitationBinding, BibliographyStatus, CitationMetadataKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
@@ -50,7 +51,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -113,6 +114,8 @@ class WritingProjectHost {
         ? transferDecision(input.input)
       : input.kind === "checkpoint"
         ? checkpointDecision(input.input)
+      : input.kind === "catalogPreparation"
+        ? catalogDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -529,6 +532,36 @@ function checkpointDecision(input: CheckpointInput): Decision {
   if (row[0]?.kind !== "integer" || row[0].value < 0n || row[1]?.kind !== "text") throw new Error("writing_host_input_invalid: writing checkpoint row types");
   try {const checkpoint = DocumentCheckpointSerde.decode(new TextEncoder().encode(row[1].value)); const invalid = checkpointInvalid(checkpoint); if (invalid !== null || checkpoint.manuscriptId !== input.manuscriptId || checkpoint.relativePath !== input.relativePath) return {kind: "checkpoint", decision: {phase: "rejected", reason: invalid ?? "invalidCheckpoint"}}; return {kind: "checkpoint", decision: {phase: "read", record: {revision: row[0].value, checkpoint}}};}
   catch (cause) {throw new Error(`writing_host_input_invalid: writing checkpoint JSON: ${String(cause)}`, {cause});}
+}
+
+function catalogStatuses(scope: PreparationScope): readonly [string, string] { return scope === "active" ? ["active", "active"] : scope === "archived" ? ["archived", "archived"] : ["active", "archived"]; }
+function catalogPending(rows: DataRows): readonly {readonly manuscriptId: string; readonly path: string; readonly hash: string}[] {
+  return rows.rows.map((row, index) => {if (row.length !== 3) throw new Error(`writing_host_input_invalid: pending writing note row ${index} has invalid columns`); return {manuscriptId: rowText(row, 0, "pending writing note", index), path: rowText(row, 1, "pending writing note", index), hash: rowText(row, 2, "pending writing note", index)};});
+}
+function catalogPrepareItem(item: {readonly file: {readonly manuscriptId: string; readonly path: string; readonly hash: string}; readonly read: {readonly kind: "read"; readonly content: string; readonly hash: string} | {readonly kind: "failed"; readonly cause: string}; readonly noteTitle: string}): {readonly input: typeof item; readonly note: WritingNotePreparation | null} {
+  const note = item.read.kind === "read" && item.read.hash === item.file.hash ? prepareWritingNote(item.read.content) : null;
+  return {input: item, note};
+}
+function catalogDecision(input: CatalogInput): Decision {
+  if (input.phase === "batch") return {kind: "catalogPreparation", decision: {phase: "batch", statuses: catalogStatuses(input.scope)}};
+  if (input.phase === "pending") return {kind: "catalogPreparation", decision: {phase: "pending", files: catalogPending(input.rows)}};
+  if (input.phase === "prepareItem") return {kind: "catalogPreparation", decision: {phase: "prepareItem", preparation: catalogPrepareItem(input.item)}};
+  if (input.phase === "finish") {
+    if (input.rows.rows.length !== 1 || input.rows.rows[0]?.length !== 2) throw new Error("writing_host_input_invalid: writing note counts snapshot shape");
+    return {kind: "catalogPreparation", decision: {phase: "finish", result: {processedCount: input.processedCount, pendingCount: rowInteger(input.rows.rows[0]!, 0, "writing note counts", 0), errorCount: rowInteger(input.rows.rows[0]!, 1, "writing note counts", 0)}}};
+  }
+  const expected = catalogPrepareItem(input.preparation.input);
+  if (!isDeepStrictEqual(expected, input.preparation)) throw new Error("writing_host_input_invalid: Core note analysis does not match catalog preparation");
+  let effect: ItemEffect;
+  const read = input.preparation.input.read;
+  if (input.preparation.note !== null) {
+    const note = input.preparation.note;
+    if (input.analysis === null || !isDeepStrictEqual(note.kind === "document" ? note.note.document : null, input.analysis.document)) throw new Error("writing_host_input_invalid: Core note analysis does not match catalog note");
+    effect = input.analysis.result.kind === "ready" ? {kind: "record", projection: {kind: "ready", noteId: note.kind === "document" ? note.note.noteId : "", text: input.analysis.result.text, foldedText: input.analysis.result.foldedText}} : {kind: "record", projection: {kind: "invalid", cause: `writing_note_blocks_invalid：${input.analysis.result.cause}`}};
+  } else if (read.kind === "read" && input.analysis === null) effect = {kind: "externalChange"};
+  else if (read.kind === "failed" && input.analysis === null) effect = {kind: "error", cause: `writing_note_catalog_read_failed：${read.cause}`};
+  else throw new Error("writing_host_input_invalid: catalog item analysis mismatch");
+  return {kind: "catalogPreparation", decision: {phase: "finishItem", plan: {preparation: input.preparation, effect, duplicateIdentityCause: "writing_note_identity_duplicate：同一写作项目中存在重复的笔记标识，请核对文件。"}}};
 }
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):

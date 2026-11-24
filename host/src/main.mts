@@ -9,6 +9,7 @@ import * as projects from "../../.dependencies/sdk/web/workbench-backend-sdk/lib
 import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/protocol.js";
 import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
 import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
+import {fileKindPolicyKind} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-file.js";
 import type {SnapshotRef} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/native-snapshot.js";
 
 interface Identity {readonly packageKey: string; readonly instanceId: string}
@@ -39,14 +40,19 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (body.operation !== "prepareStatus") {
+    if (body.operation !== "prepareStatus" && body.operation !== "checkRootKind") {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
     }
     const input = readSnapshot(body.snapshot, inputRoot);
-    if (inputOperation(input) !== body.operation || input.kind !== "prepareStatus") throw new Error("writing_host_protocol_invalid");
-    const output: Output = {input, decision: {kind: "statusPrepared", manuscriptId: input.manuscriptId}};
+    if (inputOperation(input) !== body.operation) throw new Error("writing_host_protocol_invalid");
+    const decision = input.kind === "prepareStatus"
+      ? {kind: "statusPrepared" as const, manuscriptId: input.manuscriptId}
+      : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
+        ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
+        : {kind: "rejected" as const, reason: "invalidPath" as const};
+    const output: Output = {input, decision};
     const payload = writeSnapshot(request, output, inputRoot);
     return {kind: "projectResult", payload};
   }
@@ -56,6 +62,13 @@ class WritingProjectHost {
       instanceId: request.instanceId, requestId: request.requestId, body};
   }
 }
+
+const FILE_KIND_POLICY = {
+  formatVersion: 1,
+  kinds: {tex: "tex", bib: "bib", png: "image", jpg: "image", jpeg: "image", pdf: "image", eps: "image", svg: "image",
+    sty: "style", cls: "style", bst: "style", bbx: "style", cbx: "style"},
+  textKinds: ["tex", "bib", "style"], fallbackKind: "other",
+} as const;
 
 function snapshotPath(inputRoot: string, relativeHandle: string): string {
   const root = path.resolve(inputRoot), candidate = path.resolve(root, relativeHandle);

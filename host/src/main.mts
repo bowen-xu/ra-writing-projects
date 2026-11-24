@@ -1,0 +1,90 @@
+import {createInterface} from "node:readline";
+import {stdin, stdout} from "node:process";
+import {realpathSync} from "node:fs";
+import {readdir, stat} from "node:fs/promises";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
+import * as projects from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-projects-protocol.js";
+import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/protocol.js";
+
+interface Identity {readonly packageKey: string; readonly instanceId: string}
+
+class WritingProjectHost {
+  #identity: Identity | undefined;
+  #closed = false;
+
+  async handle(request: projects.Request, inputRoot: string): Promise<projects.Response> {
+    if (this.#closed) throw new Error("writing_host_lifecycle_invalid");
+    if (this.#identity === undefined) {
+      if (request.body.kind !== "initialize") throw new Error("writing_host_lifecycle_invalid");
+      this.#identity = {packageKey: request.packageKey, instanceId: request.instanceId};
+      return this.response(request, {kind: "initialized", capability: projects.CAPABILITY_ID, version: projects.CAPABILITY_VERSION});
+    }
+    if (this.#identity.packageKey !== request.packageKey || this.#identity.instanceId !== request.instanceId) {
+      throw new Error("writing_host_identity_mismatch");
+    }
+    switch (request.body.kind) {
+      case "initialize": throw new Error("writing_host_lifecycle_invalid");
+      case "shutdown": this.#closed = true; return this.response(request, {kind: "shutdownComplete"});
+      case "projects":
+        // Project decisions are being migrated operation by operation. Returning the
+        // authored failure keeps Core from treating an absent implementation as success.
+        return this.response(request, {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${request.body.operation}`});
+      case "previewImport":
+        return this.response(request, {kind: "previewImportResult", outcome: await previewImport(request.body.sourcePath, inputRoot)});
+    }
+  }
+
+  private response(request: projects.Request, body: projects.ResponseBody): projects.Response {
+    return {protocolVersion: request.protocolVersion, pluginId: request.pluginId, packageKey: request.packageKey,
+      instanceId: request.instanceId, requestId: request.requestId, body};
+  }
+}
+
+async function previewImport(sourcePath: string, inputRoot: string): Promise<preview.PreviewOutcome> {
+  const source = sourcePath.trim();
+  if (source === "" || source.includes("\u0000")) return {status: "failure", error: {code: "invalid_input", message: "稿件路径无效"}};
+  let real: string;
+  try {real = realpathSync(source);} catch {return {status: "failure", error: {code: "storage_error", message: "稿件路径无法读取"}};}
+  const root = path.resolve(inputRoot), resolved = path.resolve(real);
+  if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`) && !path.isAbsolute(source)) {
+    return {status: "failure", error: {code: "unsafe_path", message: "稿件路径不在允许范围内"}};
+  }
+  try {
+    const info = await stat(resolved);
+    if (info.isFile()) return {status: "success", preview: {fileCount: 1n, byteSize: BigInt(info.size), rootCandidates: [path.basename(resolved)]}};
+    if (!info.isDirectory()) return {status: "failure", error: {code: "invalid_input", message: "稿件路径不是文件或目录"}};
+    const files: {readonly relativePath: string; readonly size: number}[] = [];
+    await collect(resolved, resolved, files);
+    const bytes = files.reduce((sum, file) => sum + BigInt(file.size), 0n);
+    const candidates = files.map(file => file.relativePath).filter(file => /\.(?:tex|bib|bst|sty|cls)$/iu.test(file)).slice(0, 128);
+    return {status: "success", preview: {fileCount: BigInt(files.length), byteSize: bytes, rootCandidates: candidates}};
+  } catch {return {status: "failure", error: {code: "storage_error", message: "稿件目录读取失败"}};}
+}
+
+async function collect(root: string, current: string, files: {readonly relativePath: string; readonly size: number}[]): Promise<void> {
+  if (files.length > 10_000) throw new Error("file_limit");
+  for (const entry of (await readdir(current, {withFileTypes: true})).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (entry.name === "." || entry.name === ".." || entry.name.startsWith(".")) continue;
+    const full = path.join(current, entry.name), relativePath = path.relative(root, full).split(path.sep).join("/");
+    if (entry.isSymbolicLink()) throw new Error("symlink");
+    if (entry.isDirectory()) await collect(root, full, files);
+    else if (entry.isFile()) files.push({relativePath, size: (await stat(full)).size});
+  }
+}
+
+export async function run(inputRoot = process.env.RESEARCH_ASSISTANT_PLUGIN_HOST_ROOT ?? process.cwd()): Promise<void> {
+  const host = new WritingProjectHost();
+  const lines = createInterface({input: stdin, crlfDelay: Infinity});
+  for await (const line of lines) {
+    if (line.length === 0) throw new Error("writing_host_protocol_invalid");
+    const request = projects.decodeRequest(new TextEncoder().encode(line));
+    const response = await host.handle(request, inputRoot);
+    stdout.write(`${new TextDecoder().decode(projects.encodeResponse(response))}\n`);
+    if (response.body.kind === "shutdownComplete") {lines.close(); break;}
+  }
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  run().catch(cause => {console.error(cause instanceof Error ? cause.message : String(cause)); process.exitCode = 2;});
+}

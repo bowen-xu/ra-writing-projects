@@ -42,7 +42,7 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject"]).has(body.operation)) {
+    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges"]).has(body.operation)) {
       // Project decisions are being migrated operation by operation. Returning the
       // authored failure keeps Core from treating an absent implementation as success.
       return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
@@ -59,6 +59,8 @@ class WritingProjectHost {
         ? {kind: "projects" as const, items: input.rows.rows.map((row, index) => projectFromRow(row, index))}
       : input.kind === "getProject"
         ? projectDecision(input.rows, input.manuscriptId)
+      : input.kind === "prepareAgentFileChanges"
+        ? {kind: "agentFileChangesPrepared" as const, policies: input.relativePaths.map(relativePath => ({relativePath, fileKind: fileKindPolicyKind(FILE_KIND_POLICY, relativePath), editable: !relativePath.trim().toLowerCase().endsWith(".bib")}))}
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};

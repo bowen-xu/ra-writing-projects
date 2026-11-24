@@ -64,11 +64,6 @@ class WritingProjectHost {
   private async projectResponse(request: projects.Request, inputRoot: string): Promise<projects.ResponseBody> {
     if (request.body.kind !== "projects") throw new Error("writing_host_protocol_invalid");
     const body = request.body;
-    if (!new Set(["prepareStatus", "finishStatus", "checkRootKind", "listProjects", "getProject", "prepareAgentFileChanges", "prepareFileChange", "planFileChange", "prepareRecoveryClear", "prepareCreation", "verifyCreation", "prepareUpdate", "prepareDeletion", "verifyDeletion", "listFiles", "getSession", "prepareSession", "listRecoveryDrafts", "prepareRecoveryDraft", "projectRecoveryDraft", "prepareFileRecovery", "prepareFileSave", "finishFileSave", "directory", "citationMetadata", "hostFiles", "transfer", "checkpoint", "catalogPreparation", "context", "catalogQuery", "compile", "noteAsset", "bibliographyPublication", "bibliographyMutation", "bibliographyAdoption", "bibliographyRekey", "bibliographyEntries"]).has(body.operation)) {
-      // Project decisions are being migrated operation by operation. Returning the
-      // authored failure keeps Core from treating an absent implementation as success.
-      return {kind: "projectFailure", failure: "inputInvalid", message: `writing_project_operation_not_migrated:${body.operation}`};
-    }
     const input = readSnapshot(body.snapshot, inputRoot);
     if (inputOperation(input) !== body.operation) throw new Error("writing_host_protocol_invalid");
     const decision = input.kind === "prepareStatus"

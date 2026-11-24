@@ -643,7 +643,16 @@ function queryPrepare(query: PageCatalogQuery): {readonly plan: QueryPlan} | {re
   const order = `${field === "updatedAt" ? "time" : field}-${field === "category" ? "up" : direction === "ascending" ? "up" : "down"}` as QueryPlan["order"];
   const scope = createHash("sha256").update(JSON.stringify([query.category, query.view, sort, terms])).digest("hex");
   let cursor: QueryPlan["cursor"] = {kind: "absent"};
-  if (query.cursor !== null) {try {const parsed = JSON.parse(query.cursor) as {schema?: number; revision?: bigint; scope?: string; id?: string}; if (parsed.schema !== 1 || parsed.scope !== scope || typeof parsed.id !== "string" || typeof parsed.revision !== "bigint") cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_scope：写作笔记游标不属于当前查询。"}}; else cursor = {kind: "ready", cursor: parsed as QueryPlan["cursor"] extends {kind: "ready"; cursor: infer C} ? C : never};} catch {cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_invalid：写作笔记游标无效。"}};}}
+  if (query.cursor !== null) {
+    try {
+      const parsed = JSON.parse(query.cursor) as {schema?: unknown; revision?: unknown; scope?: unknown; id?: unknown};
+      const revision = typeof parsed.revision === "number" && Number.isSafeInteger(parsed.revision) && parsed.revision >= 0
+        ? BigInt(parsed.revision)
+        : typeof parsed.revision === "string" && /^\d+$/u.test(parsed.revision) ? BigInt(parsed.revision) : null;
+      if (parsed.schema !== 1 || parsed.scope !== scope || typeof parsed.id !== "string" || revision === null) cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_scope：写作笔记游标不属于当前查询。"}};
+      else cursor = {kind: "ready", cursor: {schema: 1, revision, scope, id: parsed.id}};
+    } catch {cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_invalid：写作笔记游标无效。"}};}
+  }
   return {plan: {query, terms: terms.map(raw => ({raw, parameter: raw.length < 3 || raw.includes("\u0000") ? raw : `"${raw.replaceAll('"', '""')}"`, scan: raw.length < 3 || raw.includes("\u0000")})), order, scope, cursor, includes: query.view !== "trash" && (terms.length > 0 || query.category !== "independent" && query.view !== "favorites"), status: query.view === "archive" ? "archived" : "active", limit: query.limit ?? 20n, versions: ["writing-note-text/v1", "note-collation/v1", "rfc3339-utc-ms-floor-v1"]}};
 }
 function catalogQueryDecision(input: QueryInput): Decision {
@@ -660,7 +669,7 @@ function catalogQueryDecision(input: QueryInput): Decision {
   const items = read.items.rows.map((row, index) => {if (row.length !== 8) throw new Error(`writing_host_input_invalid: catalog item row ${index} has invalid columns`); const manuscriptId = rowText(row, 5, "catalog item", index); return {id: rowText(row, 0, "catalog item", index), title: rowText(row, 1, "catalog item", index), snippet: rowText(row, 7, "catalog item", index), category: "dependent", owner: {kind: "manuscript", id: manuscriptId, label: rowText(row, 2, "catalog item", index)}, updatedAt: rowText(row, 3, "catalog item", index), status: rowText(row, 4, "catalog item", index), isFavorite: false, target: {kind: "writing", manuscriptId, path: rowText(row, 6, "catalog item", index)}};});
   const page = {items: items.slice(0, Number(input.plan.limit)), revision: input.snapshot.revision, nextCursor: null as string | null, pendingCount: 0n, errorCount: 0n, issues: read.issues.rows.slice(0, 5).map((row, index) => {if (row.length !== 3) throw new Error(`writing_host_input_invalid: catalog issue row ${index} has invalid columns`); return {manuscriptId: rowText(row, 0, "catalog issue", index), path: rowText(row, 1, "catalog issue", index), cause: rowText(row, 2, "catalog issue", index)};})};
   for (const row of read.counts.rows) {if (row.length !== 2) throw new Error("writing_host_input_invalid: catalog count row shape"); const state = rowText(row, 0, "catalog count", 0), count = rowInteger(row, 1, "catalog count", 0); if (state === "pending") page.pendingCount = count; else page.errorCount = count;}
-  if (items.length > Number(input.plan.limit)) {const last = page.items.at(-1); if (last !== undefined) page.nextCursor = JSON.stringify({schema: 1, revision: page.revision, scope: input.plan.scope, id: last.id});}
+  if (items.length > Number(input.plan.limit)) {const last = page.items.at(-1); if (last !== undefined) {const revision = page.revision <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(page.revision) : page.revision.toString(); page.nextCursor = JSON.stringify({schema: 1, revision, scope: input.plan.scope, id: last.id});}}
   return {kind: "catalogQuery", decision: {phase: "page", page}};
 }
 

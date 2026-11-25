@@ -67,7 +67,7 @@
     "typescript": "5.9.3",
     "vitest": "4.1.10",
     "happy-dom": "20.11.1",
-    "@types/node": "25.0.3"
+    "@types/node": "24.19.2"
   },
   "scripts": {
     "sdk:install": "node scripts/install-sdk.mjs",

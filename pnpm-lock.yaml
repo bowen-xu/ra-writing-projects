@@ -18,6 +18,9 @@ importers:
 
   .:
     dependencies:
+      '@ariakit/react':
+        specifier: 0.4.35
+        version: 0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@blocknote/react':
         specifier: 0.52.1
         version: 0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -74,7 +77,7 @@ importers:
         version: file:.dependencies/sdk/web/data-0.1.0.tgz
       '@research-assistant/workbench-sdk':
         specifier: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz
-        version: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)
+        version: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)
       '@research-assistant/writing':
         specifier: file:.dependencies/sdk/web/writing-0.1.0.tgz
         version: file:.dependencies/sdk/web/writing-0.1.0.tgz
@@ -144,6 +147,37 @@ importers:
         version: 4.1.10(@types/node@25.0.3)(happy-dom@20.11.1)(vite@8.2.0(@types/node@25.0.3))
 
 packages:
+
+  '@ariakit/components@0.1.8':
+    resolution: {integrity: sha512-Lwqh7wCjgQxNPYP8fU4mAXXtEVoN6Zv5jwd+sRYlPf61l7SUbFCEnrXy3+M2FJYOx/3QWUOp/co/OQrDVPid4w==}
+
+  '@ariakit/react-components@0.3.4':
+    resolution: {integrity: sha512-jEfVkDQi99Zdv9SGnTRWGxfvhLXMHHuKXRw57D/uCA8ziKzMNH0+0ZhNDNKnskfPxBsZjbhtSsBXsCeMp1W1ag==}
+    peerDependencies:
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@ariakit/react-store@0.1.8':
+    resolution: {integrity: sha512-VYZ1LTUVMrNUi4jP37Npvhe3mcAzKdznqnBSVeh1Jjsbcgw0JlN88oy6UpdoJPvLKWOZHVYr62Sqn7xE0GrsqQ==}
+    peerDependencies:
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@ariakit/react-utils@0.2.3':
+    resolution: {integrity: sha512-fDaheb/7QEusanZb2oRT7mO55GTpQUyBOdjvQF5RPh3/CM15lm0TejLKN5bl1obmU5HRuByvckQmQvSyr8n/dw==}
+    peerDependencies:
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@ariakit/react@0.4.35':
+    resolution: {integrity: sha512-f/bCg+kw7YgBM5sElc5eHeACb8OxP54mN5w3igu6vg/JBFstDUBnhMeTWZU6NhOqMPUrZIgJYhry9i0Gl9TrVg==}
+    peerDependencies:
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@ariakit/store@0.1.7':
+    resolution: {integrity: sha512-/GcxscA9QTo2F+IFbFPvoyj1N8hzXBnaYsQt9UxRiJgCFPQ2jIe4i6QgPXdOZEZUuqYdyuvjcQrg7MDm9vpvCA==}
+
+  '@ariakit/utils@0.1.5':
+    resolution: {integrity: sha512-BQebYH9nV1VZttZwoq/fsxcxIJjc8oW2bNV6yJDHLZ8OF8UtM15drFN0JOL8Jwn7jeeD7Ev+tIC8pUijJEditQ==}
 
   '@blocknote/core@0.52.1':
     resolution: {integrity: sha512-a4MgyzS+1Xc6ikEiUgaK1hxUlW9aJFKfyJVQ89OL5kbcnJIRRhIDTIr5ffY7f22wFMT6gjq/Aj+omNof8C1j/A==}
@@ -1099,6 +1133,48 @@ packages:
 
 snapshots:
 
+  '@ariakit/components@0.1.8':
+    dependencies:
+      '@ariakit/store': 0.1.7
+      '@ariakit/utils': 0.1.5
+
+  '@ariakit/react-components@0.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      '@ariakit/components': 0.1.8
+      '@ariakit/react-store': 0.1.8(react@19.2.8)
+      '@ariakit/react-utils': 0.2.3(react@19.2.8)
+      '@ariakit/store': 0.1.7
+      '@ariakit/utils': 0.1.5
+      '@floating-ui/dom': 1.8.0
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+
+  '@ariakit/react-store@0.1.8(react@19.2.8)':
+    dependencies:
+      '@ariakit/react-utils': 0.2.3(react@19.2.8)
+      '@ariakit/store': 0.1.7
+      '@ariakit/utils': 0.1.5
+      react: 19.2.8
+      use-sync-external-store: 1.6.0(react@19.2.8)
+
+  '@ariakit/react-utils@0.2.3(react@19.2.8)':
+    dependencies:
+      '@ariakit/store': 0.1.7
+      '@ariakit/utils': 0.1.5
+      react: 19.2.8
+
+  '@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      '@ariakit/react-components': 0.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+
+  '@ariakit/store@0.1.7':
+    dependencies:
+      '@ariakit/utils': 0.1.5
+
+  '@ariakit/utils@0.1.5': {}
+
   '@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)':
     dependencies:
       '@emoji-mart/data': 1.2.1
@@ -1341,7 +1417,7 @@ snapshots:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/writing': file:.dependencies/sdk/web/writing-0.1.0.tgz
 
-  '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)':
+  '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/data': file:.dependencies/sdk/web/data-0.1.0.tgz
@@ -1349,6 +1425,7 @@ snapshots:
       '@types/react': 19.2.14
       react: 19.2.8
     optionalDependencies:
+      '@ariakit/react': 0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@blocknote/core': 0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)
       '@blocknote/react': 0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@codemirror/autocomplete': 6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd)

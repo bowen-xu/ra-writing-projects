@@ -22,6 +22,7 @@
     "./contracts/citationKeyMigration": "./src/public/contracts/citationKeyMigration.ts"
   },
   "dependencies": {
+    "@ariakit/react": "0.4.35",
     "@blocknote/react": "0.52.1",
     "@codemirror/autocomplete": "6.20.3",
     "@codemirror/commands": "6.10.4",

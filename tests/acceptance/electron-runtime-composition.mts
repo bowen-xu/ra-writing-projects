@@ -32,6 +32,8 @@ async function freePort(): Promise<number> {
 }
 
 const compositionDirectory = await mkdtemp(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition-"));
+const noteExportDirectory = path.join(compositionDirectory, "note-export-target");
+await mkdir(noteExportDirectory, {recursive: true});
 execFileSync(process.execPath, ["scripts/build-core-runtime.mts"], {cwd: workbench, stdio: "inherit"});
 
 const profile = await mkdtemp(path.join(compositionDirectory, "profile-"));
@@ -78,8 +80,10 @@ try {
   assert.ok(runtime.labels.includes("笔记"));
   assert.ok(runtime.labels.includes("写作"));
   assert.equal(runtime.runtimePluginStyles, 3);
-  const note = await owner.verify("create-note") as {pageId: string};
+  const note = await owner.verify("note-transfer", undefined, {targetDirectory: noteExportDirectory}) as {pageId: string; favorite: boolean; exported: {folderName: string; fileCount: number; assetCount: number}};
   assert.match(note.pageId, /^[a-f0-9-]{36}$/u);
+  assert.equal(note.favorite, true);
+  assert.deepEqual(note.exported, {folderName: "synthetic-note-export", fileCount: 2, assetCount: 0});
   await owner.verify("deactivate-runtime-plugins");
   const managed = await owner.verify("manage-runtime-plugins", undefined, {sources: managedSources, swapSource}) as {
     installed: readonly {id: string; packageKey: string}[];
@@ -124,7 +128,7 @@ try {
     await reopenedOwner.close();
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
-    coreCommandAfterActivation: true, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
+    coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
     reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};
   await writeFile(path.join(compositionDirectory, "result.json"), JSON.stringify(result, null, 2) + "\n");

@@ -82,6 +82,11 @@ try {
   const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
   assert.equal(writingFailure.status, "failed");
   assert.ok(writingFailure.diagnosticCount > 0);
+  const literature = await owner.verify("literature-catalog") as {packageKey: string; itemId: string; listed: boolean; fetched: boolean; trashed: boolean; restored: boolean};
+  assert.match(literature.packageKey, /^[a-f0-9]{64}$/u);
+  assert.match(literature.itemId, /^[a-f0-9-]{36}$/u);
+  assert.deepEqual({listed: literature.listed, fetched: literature.fetched, trashed: literature.trashed, restored: literature.restored},
+    {listed: true, fetched: true, trashed: true, restored: true});
   await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));

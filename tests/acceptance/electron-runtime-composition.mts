@@ -5,6 +5,7 @@ import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {startElectronDevelopment, type DevelopmentEvent} from "../../../../ra-workbench/scripts/electron-development.mts";
+import {RuntimePluginCatalog} from "../../../../ra-workbench/services/core/src/runtime-plugins/index.mts";
 
 const root = path.resolve(import.meta.dirname, "../../../..");
 const workbench = path.join(root, "ra-workbench");
@@ -37,6 +38,10 @@ execFileSync(process.execPath, ["scripts/build-core-runtime.mts"], {cwd: workben
 const profile = await mkdtemp(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/profile-"));
 const pluginDirectory = path.join(profile, "plugins");
 await mkdir(pluginDirectory, {recursive: true});
+const managedSources = Object.fromEntries(await Promise.all(Object.entries(pluginRoots).map(async ([id, pluginRoot]) => [id, await latestPackage(pluginRoot)]))) as Record<string, string>;
+const swapSource = path.join(profile, "writing-projects-swap");
+await cp(managedSources.writing_projects!, swapSource, {recursive: true});
+await writeFile(path.join(swapSource, "entry.js"), `${await readFile(path.join(swapSource, "entry.js"), "utf8")}\n`);
 const initialization = {
   identifier: "com.bowenxu.research-assistant.dev", version: "0.8.0", isDebugBuild: false, usesDevelopmentData: true,
   paths: {data: path.join(profile, "data"), configuration: path.join(profile, "configuration"), cache: path.join(profile, "cache"), home: path.join(profile, "home"), resources: workbench, development: profile},
@@ -56,7 +61,7 @@ await writeFile(preparation, `
 execFileSync(process.execPath, ["--no-experimental-strip-types", preparation], {cwd: workbench, stdio: "inherit", env: {...process.env, RESEARCH_ASSISTANT_DEVELOPMENT_DATA_DIRECTORY: initialization.paths.data, RESEARCH_ASSISTANT_RUNTIME_PLUGIN_DIRECTORY: pluginDirectory}});
 
 const events: DevelopmentEvent[] = [];
-const owner = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => events.push(event)});
+let owner = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => events.push(event)});
 let closed = false;
 try {
   const deadline = performance.now() + 90_000;
@@ -77,8 +82,25 @@ try {
   const note = await owner.verify("create-note") as {pageId: string};
   assert.match(note.pageId, /^[a-f0-9-]{36}$/u);
   await owner.verify("deactivate-runtime-plugins");
+  const managed = await owner.verify("manage-runtime-plugins", undefined, {sources: managedSources, swapSource}) as {
+    installed: readonly {id: string; packageKey: string}[];
+    snapshots: readonly {stage: string; [key: string]: unknown}[];
+  };
+  assert.deepEqual(managed.installed.map(item => item.id).sort(), ["literature_library", "note_manager", "writing_projects"]);
+  assert.deepEqual(managed.snapshots.map(item => item.stage), ["empty", "installed", "disabled", "enabled", "swapped", "uninstalled", "restored", "activated"]);
+  await owner.close();
+  const freshCatalog = new RuntimePluginCatalog(pluginDirectory);
+  await freshCatalog.attachManagedRoot(path.join(profile, "data/plugins"));
+  const freshListing = await freshCatalog.discover();
+  await freshCatalog[Symbol.asyncDispose]();
+  const freshIds = freshListing.packages.map(item => (item.manifest as {id?: unknown}).id).sort();
+  assert.deepEqual(freshIds, ["literature_library", "note_manager", "writing_projects"]);
+  const freshWriting = freshListing.packages.find(item => (item.manifest as {id?: unknown}).id === "writing_projects");
+  const swapped = managed.snapshots.find(item => item.stage === "swapped");
+  assert.equal(freshWriting?.packageKey, swapped?.current);
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
-    coreCommandAfterActivation: true, reverseDependencyDeactivation: true, readyEvents: events.filter(event => event.kind === "ready").length};
+    coreCommandAfterActivation: true, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
+    reverseDependencyDeactivation: true, readyEvents: events.filter(event => event.kind === "ready").length};
   await writeFile(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/result.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result));
 } finally {

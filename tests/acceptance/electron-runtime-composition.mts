@@ -74,6 +74,11 @@ try {
   const probes = await owner.verify("probe-runtime-plugin") as {id: string; status?: number; imported?: boolean; error?: string}[];
   assert.equal(probes.length, 3);
   assert.ok(probes.every(probe => probe.status === 200 && probe.imported === true), JSON.stringify(probes));
+  const writingCompile = await owner.verify("writing-compile") as {status: string; pdfBytes: number; forwardPage: number; inversePath: string; inverseLine: number};
+  assert.equal(writingCompile.status, "succeeded");
+  assert.ok(writingCompile.pdfBytes > 5);
+  assert.equal(writingCompile.inversePath, "sections/introduction.tex");
+  assert.equal(writingCompile.inverseLine, 1);
   await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));
@@ -128,6 +133,8 @@ try {
     await reopenedOwner.close();
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
+    writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
+      inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
     reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};

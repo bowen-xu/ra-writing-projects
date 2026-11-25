@@ -89,6 +89,7 @@ try {
   assert.deepEqual(managed.installed.map(item => item.id).sort(), ["literature_library", "note_manager", "writing_projects"]);
   assert.deepEqual(managed.snapshots.map(item => item.stage), ["empty", "installed", "disabled", "enabled", "swapped", "uninstalled", "restored", "activated"]);
   await owner.close();
+  closed = true;
   const freshCatalog = new RuntimePluginCatalog(pluginDirectory);
   await freshCatalog.attachManagedRoot(path.join(profile, "data/plugins"));
   const freshListing = await freshCatalog.discover();
@@ -98,12 +99,38 @@ try {
   const freshWriting = freshListing.packages.find(item => (item.manifest as {id?: unknown}).id === "writing_projects");
   const swapped = managed.snapshots.find(item => item.stage === "swapped");
   assert.equal(freshWriting?.packageKey, swapped?.current);
+  // macOS releases Electron's per-profile single-instance lock just after the
+  // child exit event; allow that OS handoff before reopening the same profile.
+  await new Promise(resolve => setTimeout(resolve, 500));
+  const reopenedEvents: DevelopmentEvent[] = [];
+  const reopenedOwner = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true,
+    onEvent: event => reopenedEvents.push(event)});
+  try {
+    const deadline = performance.now() + 90_000;
+    while (reopenedEvents.every(event => event.kind !== "ready") && performance.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 50));
+    assert.ok(reopenedEvents.some(event => event.kind === "ready"), "Electron cold-reopen process did not report ready");
+    const reopenedStatus = await reopenedOwner.verify("status");
+    assert.equal((reopenedStatus as {mode: string}).mode, "desktop");
+    const reopenedRuntime = await reopenedOwner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
+    assert.ok(reopenedRuntime.labels.includes("文献"));
+    assert.ok(reopenedRuntime.labels.includes("笔记"));
+    assert.ok(reopenedRuntime.labels.includes("写作"));
+    assert.equal(reopenedRuntime.runtimePluginStyles, 3);
+    await reopenedOwner.verify("load-runtime-plugins");
+    const reopenedNote = await reopenedOwner.verify("read-note", String(note.pageId)) as {pageId: string; title: string};
+    assert.equal(reopenedNote.pageId, note.pageId);
+    assert.equal(reopenedNote.title, "Synthetic development restart note");
+  } finally {
+    await reopenedOwner.close();
+  }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
     coreCommandAfterActivation: true, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
-    reverseDependencyDeactivation: true, readyEvents: events.filter(event => event.kind === "ready").length};
+    reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true},
+    readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};
   await writeFile(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/result.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result));
 } finally {
-  await owner.close(); closed = true;
+  if (!closed) {await owner.close(); closed = true;}
 }
 assert.equal(closed, true);

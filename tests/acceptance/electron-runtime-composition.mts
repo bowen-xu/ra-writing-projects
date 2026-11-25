@@ -79,6 +79,9 @@ try {
   assert.ok(writingCompile.pdfBytes > 5);
   assert.equal(writingCompile.inversePath, "sections/introduction.tex");
   assert.equal(writingCompile.inverseLine, 1);
+  const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
+  assert.equal(writingFailure.status, "failed");
+  assert.ok(writingFailure.diagnosticCount > 0);
   await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));

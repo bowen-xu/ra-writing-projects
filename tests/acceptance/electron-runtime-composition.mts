@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createServer, type Server} from "node:net";
 import {execFileSync} from "node:child_process";
-import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import {cp, mkdir, mkdtemp, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {startElectronDevelopment, type DevelopmentEvent} from "../../../../ra-workbench/scripts/electron-development.mts";
@@ -31,11 +31,10 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-await rm(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition"), {recursive: true, force: true});
-await mkdir(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition"), {recursive: true});
+const compositionDirectory = await mkdtemp(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition-"));
 execFileSync(process.execPath, ["scripts/build-core-runtime.mts"], {cwd: workbench, stdio: "inherit"});
 
-const profile = await mkdtemp(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/profile-"));
+const profile = await mkdtemp(path.join(compositionDirectory, "profile-"));
 const pluginDirectory = path.join(profile, "plugins");
 await mkdir(pluginDirectory, {recursive: true});
 const managedSources = Object.fromEntries(await Promise.all(Object.entries(pluginRoots).map(async ([id, pluginRoot]) => [id, await latestPackage(pluginRoot)]))) as Record<string, string>;
@@ -128,7 +127,7 @@ try {
     coreCommandAfterActivation: true, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
     reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};
-  await writeFile(path.join(workbench, ".tmp/stages-4-7-electron-plugin-composition/result.json"), JSON.stringify(result, null, 2) + "\n");
+  await writeFile(path.join(compositionDirectory, "result.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result));
 } finally {
   if (!closed) {await owner.close(); closed = true;}

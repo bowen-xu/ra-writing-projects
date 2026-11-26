@@ -87,6 +87,21 @@ try {
   assert.match(literature.itemId, /^[a-f0-9-]{36}$/u);
   assert.deepEqual({listed: literature.listed, fetched: literature.fetched, trashed: literature.trashed, restored: literature.restored},
     {listed: true, fetched: true, trashed: true, restored: true});
+  const literatureChain = await owner.verify("literature-runtime-chain") as {
+    agent: {conversationId: string; watermark: number; eventCount: number};
+    docling: {state: string};
+    semantic: {available: boolean; spaceCount: number; runningJobCount: number; reconciliationRequired: boolean};
+    browser: {available: boolean; endpoint: string};
+  };
+  assert.match(literatureChain.agent.conversationId, /^[a-f0-9-]{36}$/u);
+  assert.equal(literatureChain.agent.watermark, 0);
+  assert.equal(literatureChain.agent.eventCount, 0);
+  assert.equal(typeof literatureChain.docling.state, "string");
+  assert.equal(typeof literatureChain.semantic.available, "boolean");
+  assert.ok(Number.isInteger(literatureChain.semantic.spaceCount));
+  assert.ok(Number.isInteger(literatureChain.semantic.runningJobCount));
+  assert.equal(typeof literatureChain.semantic.reconciliationRequired, "boolean");
+  assert.match(literatureChain.browser.endpoint, /^http:\/\/127\.0\.0\.1:/u);
   await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));
@@ -149,6 +164,7 @@ try {
     await reopenedOwner.close();
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
+    literatureRuntimeChain: {agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,

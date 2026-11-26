@@ -41,6 +41,30 @@ try {
   assert.ok(resolution.bindings.some(binding => binding.pluginId === "writing_projects" && binding.capabilityId === "literature.citations"));
   assert.ok(resolution.bindings.some(binding => binding.pluginId === "note_manager" && binding.capabilityId === "writing.note-catalog"));
 
+  // The writing plugin must remain usable when the optional literature
+  // provider is absent. Exercise the same production resolver/loader path
+  // with a catalog containing only the writing package; the missing provider
+  // becomes an explicit diagnostic and never blocks Core capabilities or
+  // module loading.
+  const writingOnly = {packages: discovered.packages.filter(item => item.manifest.id === "writing_projects")};
+  const writingOnlyResolution = resolveRuntimePluginDiscovery(writingOnly, coreCapabilities);
+  assert.deepEqual(writingOnlyResolution.packages.map(({manifest}) => manifest.id), ["writing_projects"]);
+  assert.ok(writingOnlyResolution.unavailableOptional.some(diagnostic =>
+    diagnostic.code === "plugin_dependency_missing" && diagnostic.pluginId === "writing_projects" && diagnostic.dependencyId === "literature_library"));
+  assert.ok(writingOnlyResolution.unavailableOptional.some(diagnostic =>
+    diagnostic.code === "plugin_capability_missing" && diagnostic.pluginId === "writing_projects" && diagnostic.capabilityId === "literature.citations"));
+  const writingOnlyImports: string[] = [];
+  const writingOnlyLoader = createRuntimePluginLoader({
+    gateway: {discover: async () => writingOnly},
+    coreCapabilities,
+    importModule: async entryUrl => {writingOnlyImports.push(entryUrl); return {activate() {}, deactivate() {}};},
+  });
+  const writingOnlyLoaded = await writingOnlyLoader.load();
+  assert.deepEqual(writingOnlyLoaded.plugins.map(plugin => plugin.manifest.id), ["writing_projects"]);
+  assert.equal(writingOnlyImports.length, 1);
+  assert.ok(writingOnlyLoaded.unavailableOptional.some(diagnostic =>
+    diagnostic.code === "plugin_capability_missing" && diagnostic.capabilityId === "literature.citations"));
+
   const imports: string[] = [];
   const loader = createRuntimePluginLoader({
     gateway: {discover: async () => discovered},
@@ -52,8 +76,8 @@ try {
   assert.equal(imports.length, 3);
   for (const plugin of loaded.plugins) {
     const parsed = new URL(plugin.entryUrl);
-    assert.equal(parsed.protocol, "ra-workbench-core:");
-    assert.equal(parsed.hostname, "localhost");
+    assert.equal(parsed.protocol, "ra-workbench:");
+    assert.equal(parsed.hostname, "app");
     const prefix = `/plugins/${plugin.packageKey}/`;
     assert.ok(parsed.pathname.startsWith(prefix));
     const relative = parsed.pathname.slice(prefix.length);
@@ -61,14 +85,14 @@ try {
     assert.ok(resource.bytes.byteLength > 0);
     for (const style of plugin.styles) {
       const styleUrl = new URL(style);
-      assert.equal(styleUrl.protocol, "ra-workbench-core:");
+      assert.equal(styleUrl.protocol, "ra-workbench:");
       assert.ok(styleUrl.pathname.startsWith(prefix));
       assert.ok((await catalog.resource(plugin.packageKey!, styleUrl.pathname.slice(prefix.length))).bytes.byteLength > 0);
     }
   }
   console.log(JSON.stringify({status: "passed", packages: loaded.plugins.map(({manifest, packageKey}) => ({id: manifest.id, packageKey})),
     activationOrder: loaded.plugins.map(({manifest}) => manifest.id), bindings: loaded.bindings.length, unavailableOptional: loaded.unavailableOptional.length,
-    coreResourceOrigin: "ra-workbench-core://localhost"}));
+    coreResourceOrigin: "ra-workbench://app"}));
 } finally {
   await catalog[Symbol.asyncDispose]();
 }

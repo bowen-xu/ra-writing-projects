@@ -93,6 +93,10 @@ try {
   assert.ok(runtime.labels.includes("笔记"));
   assert.ok(runtime.labels.includes("写作"));
   assert.equal(runtime.runtimePluginStyles, 3);
+  const liveLiterature = await owner.verify("literature-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+  assert.equal(liveLiterature.packageKey, literature.packageKey);
+  assert.equal(liveLiterature.itemId, literature.itemId);
+  assert.equal(liveLiterature.title, "Synthetic Electron Literature");
   const note = await owner.verify("note-transfer", undefined, {targetDirectory: noteExportDirectory}) as {pageId: string; favorite: boolean; exported: {folderName: string; fileCount: number; assetCount: number}};
   assert.match(note.pageId, /^[a-f0-9-]{36}$/u);
   assert.equal(note.favorite, true);
@@ -133,6 +137,10 @@ try {
     assert.ok(reopenedRuntime.labels.includes("笔记"));
     assert.ok(reopenedRuntime.labels.includes("写作"));
     assert.equal(reopenedRuntime.runtimePluginStyles, 3);
+    const reopenedLiterature = await reopenedOwner.verify("literature-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+    assert.equal(reopenedLiterature.packageKey, literature.packageKey);
+    assert.equal(reopenedLiterature.itemId, literature.itemId);
+    assert.equal(reopenedLiterature.title, "Synthetic Electron Literature");
     await reopenedOwner.verify("load-runtime-plugins");
     const reopenedNote = await reopenedOwner.verify("read-note", String(note.pageId)) as {pageId: string; title: string};
     assert.equal(reopenedNote.pageId, note.pageId);
@@ -144,7 +152,7 @@ try {
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
-    reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true},
+    reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true, literatureRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};
   await writeFile(path.join(compositionDirectory, "result.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result));

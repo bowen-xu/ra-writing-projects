@@ -8,6 +8,10 @@ overrides:
   '@research-assistant/data': file:../.dependencies/sdk/web/data-0.1.0.tgz
   '@research-assistant/writing': file:../.dependencies/sdk/web/writing-0.1.0.tgz
   '@research-assistant/workbench-sdk': file:../.dependencies/sdk/web/workbench-sdk-0.1.0.tgz
+  prosemirror-model: 1.25.13
+  prosemirror-state: 1.4.4
+  prosemirror-transform: 1.12.6
+  prosemirror-view: 1.42.9
 patchedDependencies:
   '@codemirror/autocomplete@6.20.3': .dependencies/workbench-preview/patches/@codemirror__autocomplete@6.20.3.patch
   pdfjs-dist@6.1.200: .dependencies/workbench-preview/patches/pdfjs-dist@6.1.200.patch

@@ -40,6 +40,9 @@ const profile = await mkdtemp(path.join(compositionDirectory, "profile-"));
 const pluginDirectory = path.join(profile, "plugins");
 await mkdir(pluginDirectory, {recursive: true});
 const managedSources = Object.fromEntries(await Promise.all(Object.entries(pluginRoots).map(async ([id, pluginRoot]) => [id, await latestPackage(pluginRoot)]))) as Record<string, string>;
+// Seed the literature package before Core starts so the normal production
+// attachNoteTrace path owns semantic-index and browser-capture capabilities.
+await cp(managedSources.literature_library!, path.join(pluginDirectory, "literature_library"), {recursive: true});
 const swapSource = path.join(profile, "writing-projects-swap");
 await cp(managedSources.writing_projects!, swapSource, {recursive: true});
 await writeFile(path.join(swapSource, "entry.js"), `${await readFile(path.join(swapSource, "entry.js"), "utf8")}\n`);
@@ -102,6 +105,8 @@ try {
   assert.ok(Number.isInteger(literatureChain.semantic.runningJobCount));
   assert.equal(typeof literatureChain.semantic.reconciliationRequired, "boolean");
   assert.match(literatureChain.browser.endpoint, /^http:\/\/127\.0\.0\.1:/u);
+  assert.equal(literatureChain.browser.available, true);
+  assert.equal(literatureChain.semantic.available, true);
   await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));
@@ -164,7 +169,7 @@ try {
     await reopenedOwner.close();
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
-    literatureRuntimeChain: {agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
+    literatureRuntimeChain: {preinstalledLiterature: true, agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,

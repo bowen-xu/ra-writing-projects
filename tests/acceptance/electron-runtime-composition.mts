@@ -82,6 +82,11 @@ try {
   assert.ok(writingCompile.pdfBytes > 5);
   assert.equal(writingCompile.inversePath, "sections/introduction.tex");
   assert.equal(writingCompile.inverseLine, 1);
+  const writingAgent = await owner.verify("writing-agent-bound") as {conversationId: string; proof: string; status: string; metadata: string};
+  assert.match(writingAgent.conversationId, /^[a-f0-9-]{36}$/u);
+  assert.equal(writingAgent.proof, "agent.conversation.create_bound");
+  assert.equal(writingAgent.status, "committed");
+  assert.equal(writingAgent.metadata, writingAgent.conversationId);
   const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
   assert.equal(writingFailure.status, "failed");
   assert.ok(writingFailure.diagnosticCount > 0);

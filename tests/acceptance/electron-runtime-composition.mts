@@ -95,6 +95,12 @@ try {
   assert.match(literature.itemId, /^[a-f0-9-]{36}$/u);
   assert.deepEqual({listed: literature.listed, fetched: literature.fetched, trashed: literature.trashed, restored: literature.restored},
     {listed: true, fetched: true, trashed: true, restored: true});
+  const writingBibliography = await owner.verify("writing-bibliography-link", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {manuscriptId: string; literatureItemId: string; citationKey: string; linked: boolean; entryCount: number};
+  assert.match(writingBibliography.manuscriptId, /^[a-f0-9-]{36}$/u);
+  assert.equal(writingBibliography.literatureItemId, literature.itemId);
+  assert.ok(writingBibliography.citationKey.length > 0);
+  assert.equal(writingBibliography.linked, true);
+  assert.ok(writingBibliography.entryCount >= 1);
   const literatureChain = await owner.verify("literature-runtime-chain") as {
     agent: {conversationId: string; watermark: number; eventCount: number};
     docling: {state: string};

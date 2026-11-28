@@ -87,6 +87,10 @@ try {
   assert.equal(writingAgent.proof, "agent.conversation.create_bound");
   assert.equal(writingAgent.status, "committed");
   assert.equal(writingAgent.metadata, writingAgent.conversationId);
+  const writingHbs = await owner.verify("writing-hbs-commit") as {pageId: string; versionBefore: number; versionAfter: number; receipt: boolean};
+  assert.match(writingHbs.pageId, /^[a-f0-9-]{36}$/u);
+  assert.equal(writingHbs.versionAfter, writingHbs.versionBefore + 1);
+  assert.equal(writingHbs.receipt, true);
   const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
   assert.equal(writingFailure.status, "failed");
   assert.ok(writingFailure.diagnosticCount > 0);

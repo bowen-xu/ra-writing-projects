@@ -87,6 +87,11 @@ try {
   assert.equal(writingAgent.proof, "agent.conversation.create_bound");
   assert.equal(writingAgent.status, "committed");
   assert.equal(writingAgent.metadata, writingAgent.conversationId);
+  const writingAgentCancellation = await owner.verify("writing-agent-history-cancel") as {conversationId: string; resourceId: number; cancelled: boolean; watermark: number};
+  assert.match(writingAgentCancellation.conversationId, /^[a-f0-9-]{36}$/u);
+  assert.ok(Number.isInteger(writingAgentCancellation.resourceId) && writingAgentCancellation.resourceId >= 0);
+  assert.equal(writingAgentCancellation.cancelled, true);
+  assert.equal(writingAgentCancellation.watermark, 0);
   const writingHbs = await owner.verify("writing-hbs-commit") as {pageId: string; versionBefore: number; versionAfter: number; receipt: boolean};
   assert.match(writingHbs.pageId, /^[a-f0-9-]{36}$/u);
   assert.equal(writingHbs.versionAfter, writingHbs.versionBefore + 1);

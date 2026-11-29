@@ -23,7 +23,7 @@ import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, ty
 import type {CatalogInput, PreparationScope, ItemEffect} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog.js";
 import type {ContextInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
 import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
-import type {QueryInput, QueryPlan} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog-query.js";
+import {NOTE_CATALOG_COLLATION_VERSION, NOTE_CATALOG_TEXT_VERSION, NOTE_CATALOG_TIME_VERSION, type QueryInput, type QueryPlan} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-catalog-query.js";
 import type {PageCatalogQuery} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/note-catalog-query.js";
 import type {Input as CompileInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-compile/decisions.js";
 import {MAX_BYTES as NOTE_ASSET_MAX_BYTES, type ImportInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-note-asset.js";
@@ -656,7 +656,7 @@ function queryPrepare(query: PageCatalogQuery): {readonly plan: QueryPlan} | {re
       else cursor = {kind: "ready", cursor: {schema: 1, revision, scope, id: parsed.id}};
     } catch {cursor = {kind: "rejected", problem: {kind: "invalidInput", cause: "writing_note_catalog_cursor_invalid：写作笔记游标无效。"}};}
   }
-  return {plan: {query, terms: terms.map(raw => ({raw, parameter: raw.length < 3 || raw.includes("\u0000") ? raw : `"${raw.replaceAll('"', '""')}"`, scan: raw.length < 3 || raw.includes("\u0000")})), order, scope, cursor, includes: query.view !== "trash" && (terms.length > 0 || query.category !== "independent" && query.view !== "favorites"), status: query.view === "archive" ? "archived" : "active", limit: query.limit ?? 20n, versions: ["writing-note-text/v1", "note-collation/v1", "rfc3339-utc-ms-floor-v1"]}};
+  return {plan: {query, terms: terms.map(raw => ({raw, parameter: raw.length < 3 || raw.includes("\u0000") ? raw : `"${raw.replaceAll('"', '""')}"`, scan: raw.length < 3 || raw.includes("\u0000")})), order, scope, cursor, includes: query.view !== "trash" && (terms.length > 0 || query.category !== "independent" && query.view !== "favorites"), status: query.view === "archive" ? "archived" : "active", limit: query.limit ?? 20n, versions: [NOTE_CATALOG_TEXT_VERSION, NOTE_CATALOG_COLLATION_VERSION, NOTE_CATALOG_TIME_VERSION]}};
 }
 function catalogQueryDecision(input: QueryInput): Decision {
   if (input.phase === "prepare") {const prepared = queryPrepare(input.query); return {kind: "catalogQuery", decision: "plan" in prepared ? {phase: "prepared", plan: prepared.plan} : {phase: "rejected", problem: prepared.problem}};}

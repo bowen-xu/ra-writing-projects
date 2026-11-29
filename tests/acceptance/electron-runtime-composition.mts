@@ -110,6 +110,14 @@ try {
   assert.ok(writingBibliography.citationKey.length > 0);
   assert.equal(writingBibliography.linked, true);
   assert.ok(writingBibliography.entryCount >= 1);
+  const writingNoteCatalog = await owner.verify("writing-note-catalog") as {manuscriptId: string; noteId: string; processedCount: number; pendingCount: number; errorCount: number; itemId: string; title: string; snippet: string; linked: boolean};
+  assert.match(writingNoteCatalog.manuscriptId, /^[a-f0-9-]{36}$/u);
+  assert.match(writingNoteCatalog.noteId, /^[a-f0-9-]{36}$/u);
+  assert.ok(writingNoteCatalog.processedCount >= 0);
+  assert.equal(writingNoteCatalog.pendingCount, 0);
+  assert.equal(writingNoteCatalog.errorCount, 0);
+  assert.equal(writingNoteCatalog.linked, true);
+  assert.ok(writingNoteCatalog.title.length > 0);
   const literatureChain = await owner.verify("literature-runtime-chain") as {
     agent: {conversationId: string; watermark: number; eventCount: number};
     docling: {state: string};

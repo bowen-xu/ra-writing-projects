@@ -78,6 +78,12 @@ try {
   assert.equal(probes.length, 3);
   assert.ok(probes.every(probe => probe.status === 200 && probe.imported === true), JSON.stringify(probes));
   await owner.verify("load-runtime-plugins");
+  const notePreferences = await owner.verify("note-preferences", undefined, {mode: "set"}) as {
+    mode: string; scope: string; explorerOpen: unknown; fullIndex: unknown; persisted: boolean;
+  };
+  assert.equal(notePreferences.mode, "independent");
+  assert.equal(notePreferences.scope, "favorites");
+  assert.equal(notePreferences.persisted, true);
   const writingCompile = await owner.verify("writing-compile") as {status: string; pdfBytes: number; forwardPage: number; inversePath: string; inverseLine: number};
   assert.equal(writingCompile.status, "succeeded");
   assert.ok(writingCompile.pdfBytes > 5);
@@ -207,6 +213,12 @@ try {
     assert.ok(reopenedRuntime.labels.includes("笔记"));
     assert.ok(reopenedRuntime.labels.includes("写作"));
     assert.equal(reopenedRuntime.runtimePluginStyles, 3);
+    const reopenedNotePreferences = await reopenedOwner.verify("note-preferences") as {
+      mode: string; scope: string; explorerOpen: unknown; fullIndex: unknown; persisted: boolean;
+    };
+    assert.equal(reopenedNotePreferences.mode, "independent");
+    assert.equal(reopenedNotePreferences.scope, "favorites");
+    assert.equal(reopenedNotePreferences.persisted, true);
     const reopenedLiterature = await reopenedOwner.verify("literature-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
     assert.equal(reopenedLiterature.packageKey, literature.packageKey);
     assert.equal(reopenedLiterature.itemId, literature.itemId);
@@ -232,6 +244,7 @@ try {
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
     literatureRuntimeChain: {preinstalledLiterature: true, agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
+    notePreferences: {mode: notePreferences.mode, scope: notePreferences.scope, coldReopenRestored: true},
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, noteMissingWriting: {coreNoteRetained: noteMissingWriting.coreNoteRetained, diagnostic: true, writingRestored: noteMissingWriting.writingRestored}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,

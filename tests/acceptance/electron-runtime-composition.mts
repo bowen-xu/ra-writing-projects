@@ -119,6 +119,9 @@ try {
   assert.equal(writingNoteCatalog.errorCount, 0);
   assert.equal(writingNoteCatalog.linked, true);
   assert.ok(writingNoteCatalog.title.length > 0);
+  // Let the note workspace finish its first effect subscription before the
+  // lifecycle probe publishes the optional-provider removal event.
+  await new Promise(resolve => setTimeout(resolve, 250));
   const noteMissingWriting = await owner.verify("note-missing-writing") as {
     pageId: string; coreNoteRetained: boolean; coreNoteVisible: boolean;
     writingMissingDiagnostic: string; writingRestored: boolean;

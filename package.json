@@ -75,7 +75,7 @@
     "build:frontend": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:build": "node --test scripts/*.test.mjs",
+    "test:build": "node --test scripts/build-writing-projects-plugin.test.mjs",
     "test:acceptance": "node --experimental-transform-types tests/acceptance/runtime-composition.mts",
     "test:acceptance:electron": "node --experimental-transform-types tests/acceptance/electron-runtime-composition.mts",
     "check": "pnpm typecheck && pnpm test && pnpm test:build",

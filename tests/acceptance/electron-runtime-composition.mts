@@ -118,6 +118,16 @@ try {
   assert.equal(writingNoteCatalog.errorCount, 0);
   assert.equal(writingNoteCatalog.linked, true);
   assert.ok(writingNoteCatalog.title.length > 0);
+  await owner.verify("load-runtime-plugins");
+  const noteMissingWriting = await owner.verify("note-missing-writing") as {
+    pageId: string; coreNoteRetained: boolean; coreNoteVisible: boolean;
+    writingMissingDiagnostic: string; writingRestored: boolean;
+  };
+  assert.match(noteMissingWriting.pageId, /^[a-f0-9-]{36}$/u);
+  assert.equal(noteMissingWriting.coreNoteRetained, true);
+  assert.equal(noteMissingWriting.coreNoteVisible, true);
+  assert.match(noteMissingWriting.writingMissingDiagnostic, /writing_note_catalog_unavailable/u);
+  assert.equal(noteMissingWriting.writingRestored, true);
   const literatureChain = await owner.verify("literature-runtime-chain") as {
     agent: {conversationId: string; watermark: number; eventCount: number};
     docling: {state: string};
@@ -222,7 +232,7 @@ try {
     literatureRuntimeChain: {preinstalledLiterature: true, agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
-    coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
+    coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, noteMissingWriting: {coreNoteRetained: noteMissingWriting.coreNoteRetained, diagnostic: true, writingRestored: noteMissingWriting.writingRestored}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
     reverseDependencyDeactivation: true, writingRecords: {sessionRestored: true, assetRestored: true, recoveryRestored: true},
     coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true, literatureRestored: true, writingRecordsRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};

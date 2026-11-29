@@ -77,7 +77,7 @@ importers:
         version: file:.dependencies/sdk/web/data-0.1.0.tgz
       '@research-assistant/workbench-sdk':
         specifier: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz
-        version: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)
+        version: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/commands@6.10.4)(@codemirror/language@6.12.4)(@codemirror/legacy-modes@6.5.3)(@codemirror/merge@6.12.2)(@codemirror/search@6.7.1)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)
       '@research-assistant/writing':
         specifier: file:.dependencies/sdk/web/writing-0.1.0.tgz
         version: file:.dependencies/sdk/web/writing-0.1.0.tgz
@@ -339,14 +339,18 @@ packages:
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-Owxxc+69+HJRVPIFjEYJ7ptyDHThTBnadO6h1+nFS3h96vmmQUrxEAnux+aHLliDr4zI5Wjd4OggudI4MRas8Q==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-nC7sMhVgCdQUTwEdlAhY84FL3hdZG0Pfpdq2cEIj+XdimkLsxu5kczA0358BVdHlvpsGqzb++RuddzHMydxpOg==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35
       '@blocknote/core': 0.52.1
       '@blocknote/react': 0.52.1
       '@codemirror/autocomplete': 6.20.3
+      '@codemirror/commands': 6.10.4
+      '@codemirror/language': 6.12.4
       '@codemirror/legacy-modes': 6.5.3
+      '@codemirror/merge': 6.12.2
+      '@codemirror/search': 6.7.1
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.7
       '@tiptap/pm': 3.29.2
@@ -362,7 +366,15 @@ packages:
         optional: true
       '@codemirror/autocomplete':
         optional: true
+      '@codemirror/commands':
+        optional: true
+      '@codemirror/language':
+        optional: true
       '@codemirror/legacy-modes':
+        optional: true
+      '@codemirror/merge':
+        optional: true
+      '@codemirror/search':
         optional: true
       '@codemirror/state':
         optional: true
@@ -1423,7 +1435,7 @@ snapshots:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/writing': file:.dependencies/sdk/web/writing-0.1.0.tgz
 
-  '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/legacy-modes@6.5.3)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)':
+  '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/commands@6.10.4)(@codemirror/language@6.12.4)(@codemirror/legacy-modes@6.5.3)(@codemirror/merge@6.12.2)(@codemirror/search@6.7.1)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/data': file:.dependencies/sdk/web/data-0.1.0.tgz
@@ -1435,7 +1447,11 @@ snapshots:
       '@blocknote/core': 0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)
       '@blocknote/react': 0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@codemirror/autocomplete': 6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd)
+      '@codemirror/commands': 6.10.4
+      '@codemirror/language': 6.12.4
       '@codemirror/legacy-modes': 6.5.3
+      '@codemirror/merge': 6.12.2
+      '@codemirror/search': 6.7.1
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.7
       '@tiptap/pm': 3.29.2
@@ -2011,7 +2027,7 @@ snapshots:
       rolldown: 1.2.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 25.0.3
+      '@types/node': 24.19.2
       fsevents: 2.3.3
 
   vitest@4.1.10(@types/node@24.19.2)(happy-dom@20.11.1)(vite@8.2.0(@types/node@24.19.2)):
@@ -2037,7 +2053,7 @@ snapshots:
       vite: 8.2.0(@types/node@24.19.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 25.0.3
+      '@types/node': 24.19.2
       happy-dom: 20.11.1
     transitivePeerDependencies:
       - msw

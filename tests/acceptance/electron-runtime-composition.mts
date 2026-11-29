@@ -73,7 +73,14 @@ try {
   assert.ok(events.some(event => event.kind === "ready"), "Electron development process did not report ready");
   const status = await owner.verify("status");
   assert.equal((status as {mode: string}).mode, "desktop");
-  for (const [id, pluginRoot] of Object.entries(pluginRoots)) await cp(await latestPackage(pluginRoot), path.join(pluginDirectory, id), {recursive: true});
+  // Literature is seeded before Core starts so its semantic-index capability
+  // owns the first attach. Re-copying the same package after ready only
+  // changes its directory metadata and makes the runtime watcher request a
+  // restart, masking the independent note/writing probes below.
+  for (const [id, pluginRoot] of Object.entries(pluginRoots)) {
+    if (id === "literature_library") continue;
+    await cp(await latestPackage(pluginRoot), path.join(pluginDirectory, id), {recursive: true});
+  }
   const probes = await owner.verify("probe-runtime-plugin") as {id: string; status?: number; imported?: boolean; error?: string}[];
   assert.equal(probes.length, 3);
   assert.ok(probes.every(probe => probe.status === 200 && probe.imported === true), JSON.stringify(probes));

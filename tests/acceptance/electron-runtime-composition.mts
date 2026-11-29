@@ -156,6 +156,16 @@ try {
   };
   assert.deepEqual(managed.installed.map(item => item.id).sort(), ["literature_library", "note_manager", "writing_projects"]);
   assert.deepEqual(managed.snapshots.map(item => item.stage), ["empty", "installed", "disabled", "enabled", "swapped", "uninstalled", "restored", "activated"]);
+  const writingRecords = await owner.verify("writing-records-create") as {
+    packageKey: string; manuscriptId: string; assetId: string; baseSha256: string;
+    sessionPath: string; recoveryPath: string;
+  };
+  assert.match(writingRecords.packageKey, /^[a-f0-9]{64}$/u);
+  assert.match(writingRecords.manuscriptId, /^[a-f0-9-]{36}$/u);
+  assert.match(writingRecords.assetId, /^[a-f0-9-]{36}$/u);
+  assert.match(writingRecords.baseSha256, /^[a-f0-9]{64}$/u);
+  assert.equal(writingRecords.sessionPath, "main.tex");
+  assert.equal(writingRecords.recoveryPath, "main.tex");
   await owner.close();
   closed = true;
   const freshCatalog = new RuntimePluginCatalog(pluginDirectory);
@@ -193,6 +203,18 @@ try {
     const reopenedNote = await reopenedOwner.verify("read-note", String(note.pageId)) as {pageId: string; title: string};
     assert.equal(reopenedNote.pageId, note.pageId);
     assert.equal(reopenedNote.title, "Synthetic development restart note");
+    const reopenedRecords = await reopenedOwner.verify("writing-records-read", undefined, writingRecords) as {
+      packageKey: string; requestedPackageKey: string; manuscriptId: string; sessionRestored: boolean;
+      assetRestored: boolean; recoveryRestored: boolean; assetBytes: number; recoveryPath: string;
+    };
+    assert.equal(reopenedRecords.manuscriptId, writingRecords.manuscriptId);
+    assert.equal(reopenedRecords.requestedPackageKey, writingRecords.packageKey);
+    assert.match(reopenedRecords.packageKey, /^[a-f0-9]{64}$/u);
+    assert.equal(reopenedRecords.sessionRestored, true);
+    assert.equal(reopenedRecords.assetRestored, true);
+    assert.equal(reopenedRecords.recoveryRestored, true);
+    assert.equal(reopenedRecords.assetBytes, 4);
+    assert.equal(reopenedRecords.recoveryPath, "main.tex");
   } finally {
     await reopenedOwner.close();
   }
@@ -201,7 +223,8 @@ try {
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},
     coreCommandAfterActivation: true, noteTransfer: {listed: true, favorite: note.favorite, exported: note.exported}, managedPluginLifecycle: managed.snapshots.map(item => item.stage), managedSelectionAfterRestart: true,
-    reverseDependencyDeactivation: true, coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true, literatureRestored: true},
+    reverseDependencyDeactivation: true, writingRecords: {sessionRestored: true, assetRestored: true, recoveryRestored: true},
+    coldReopen: {runtimePluginViews: true, runtimePluginStyles: 3, noteRestored: true, literatureRestored: true, writingRecordsRestored: true},
     readyEvents: events.filter(event => event.kind === "ready").length + reopenedEvents.filter(event => event.kind === "ready").length};
   await writeFile(path.join(compositionDirectory, "result.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result));

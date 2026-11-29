@@ -77,6 +77,7 @@ try {
   const probes = await owner.verify("probe-runtime-plugin") as {id: string; status?: number; imported?: boolean; error?: string}[];
   assert.equal(probes.length, 3);
   assert.ok(probes.every(probe => probe.status === 200 && probe.imported === true), JSON.stringify(probes));
+  await owner.verify("load-runtime-plugins");
   const writingCompile = await owner.verify("writing-compile") as {status: string; pdfBytes: number; forwardPage: number; inversePath: string; inverseLine: number};
   assert.equal(writingCompile.status, "succeeded");
   assert.ok(writingCompile.pdfBytes > 5);
@@ -118,7 +119,6 @@ try {
   assert.equal(writingNoteCatalog.errorCount, 0);
   assert.equal(writingNoteCatalog.linked, true);
   assert.ok(writingNoteCatalog.title.length > 0);
-  await owner.verify("load-runtime-plugins");
   const noteMissingWriting = await owner.verify("note-missing-writing") as {
     pageId: string; coreNoteRetained: boolean; coreNoteVisible: boolean;
     writingMissingDiagnostic: string; writingRestored: boolean;
@@ -145,7 +145,6 @@ try {
   assert.match(literatureChain.browser.endpoint, /^http:\/\/127\.0\.0\.1:/u);
   assert.equal(literatureChain.browser.available, true);
   assert.equal(literatureChain.semantic.available, true);
-  await owner.verify("load-runtime-plugins");
   const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));
   assert.ok(runtime.labels.includes("笔记"));

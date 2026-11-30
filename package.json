@@ -78,6 +78,7 @@
     "test:build": "node --test scripts/build-writing-projects-plugin.test.mjs",
     "test:acceptance": "node --experimental-transform-types tests/acceptance/runtime-composition.mts",
     "test:acceptance:electron": "node --experimental-transform-types tests/acceptance/electron-runtime-composition.mts",
+    "test:acceptance:electron:old-note": "node --experimental-transform-types tests/acceptance/electron-old-note-database.mts",
     "check": "pnpm typecheck && pnpm test && pnpm test:build",
     "typecheck:preview": "pnpm --dir preview typecheck",
     "dev:preview": "pnpm --dir preview dev",

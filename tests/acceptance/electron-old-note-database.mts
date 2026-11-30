@@ -32,6 +32,7 @@ async function waitReady(events: readonly DevelopmentEvent[]): Promise<void> {
   assert.ok(events.some(event => event.kind === 'ready'), `Electron did not become ready: ${JSON.stringify(events)}`);
 }
 
+await mkdir(path.join(workbench, '.tmp'), {recursive: true});
 const profile = await mkdtemp(path.join(workbench, '.tmp/stages-4-7-electron-old-note-'));
 let active: Awaited<ReturnType<typeof startElectronDevelopment>> | undefined;
 try {

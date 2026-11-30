@@ -68,7 +68,17 @@ try {
   const second = await active.verify('read-note', pageId) as {pageId: string; title: string};
   assert.deepEqual(second, first);
   await active.close(); active = undefined;
-  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, pageId, first, second, coldReopen: true}));
+  await new Promise(resolve => setTimeout(resolve, 500));
+  const reopened = await sqlite3.open(databasePath);
+  try {
+    const version = await reopened.get('select max(version) as version from schema_migrations') as {version?: number | bigint} | undefined;
+    const body = await reopened.get('select content_json from note_blocks where page_id=?1 and id=?2', [pageId, 'legacy-block']) as {content_json?: string} | undefined;
+    const baseline = await reopened.get('select baseline_json from hbs_note_baselines where page_id=?1', [pageId]) as {baseline_json?: string} | undefined;
+    assert.equal(Number(version?.version), 234);
+    assert.match(body?.content_json ?? '', /Legacy v218 body/u);
+    assert.match(baseline?.baseline_json ?? '', /Legacy v218 body/u);
+  } finally {await reopened.close();}
+  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 234, pageId, first, second, coldReopen: true, hbsRestored: true}));
 } finally {
   if (active !== undefined) await active.close().catch(() => undefined);
   await rm(profile, {recursive: true, force: true});

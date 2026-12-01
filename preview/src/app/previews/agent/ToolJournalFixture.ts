@@ -1,3 +1,4 @@
+import {LITERATURE_HOST_PORTS, type LiteratureGateway} from "@research-assistant/literature-library-preview";
 import type {AgentEvent, AgentEventPayload} from "@research-assistant/core/agent";
 import type {StructuredResource} from "@research-assistant/core/structured-resources";
 import {getAppRuntime} from "@research-assistant/workbench-preview/app-runtime";
@@ -134,7 +135,7 @@ export async function configureToolResources(data: ToolJournalFixture): Promise<
     current.set(request.resourceId, resource);
     return resource;
   };
-  const literature = runtime.gateways.getLiteratureGateway!;
+  const literature = runtime.hostPorts![LITERATURE_HOST_PORTS.items] as LiteratureGateway;
   const templatePaper = (await literature.list())[0]!;
   const getPaper = literature.get.bind(literature);
   literature.get = async id => resources.some(resource => resource.paperId === id) || id === data.sourceTitles?.paperId

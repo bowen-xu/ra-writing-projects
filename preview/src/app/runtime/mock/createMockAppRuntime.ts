@@ -8,6 +8,7 @@ import {createMockCodexCatalogVersions} from "./mockCodexCatalogVersions";
 import {systemDocumentPreviewResponse} from "./systemDocumentPreviewResponse";
 import { importMockStartupContexts } from "./importMockStartupContexts";
 import { createMockStructuredResources } from "@research-assistant/literature-library-preview";
+import { LITERATURE_HOST_PORTS } from "@research-assistant/literature-library-preview";
 import { getNalQueryGateway } from "@research-assistant/literature-library-preview";
 import { getNalGateway } from "@research-assistant/literature-library-preview";
 import { mockContextGrants } from "./mockContextGrants";
@@ -73,6 +74,7 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
   const writingSource = createMockWritingGateway(storage,options.bibliographyPreview);
   const writing = monitorMockGateway(writingSource, controls);
   const agents = new MockWritingAgents(storage, writing, checkpoints, controls, createMockBoundResourceReader(writing, getLiteratureGateway()));
+  const literaturePort = monitorMockGateway(createMockLiteratureGateway(getLiteratureGateway(), storage), controls);
   const research = new MockResearchAgents(storage, agents, controls);
   const textPatch = createMockTextPatchGateway(options.textPatch, storage);
   const notes = getNotesGateway();
@@ -117,11 +119,21 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
     mode: "preview", storage, preview: controls, events,
     ...(options.textPatch ? { notePreview: noteScenarios.scenarios } : {}),
     ...(recovery ? {noteRecovery: recovery.preview} : {}),
+    // Core and other plugins read the same selected literature owner.
+    hostPorts: {
+      [LITERATURE_HOST_PORTS.items]: literaturePort, [LITERATURE_HOST_PORTS.citations]: literaturePort,
+      [LITERATURE_HOST_PORTS.nalQueries]: monitorMockGateway(getNalQueryGateway(), controls),
+      [LITERATURE_HOST_PORTS.nal]: monitorMockGateway(getNalGateway(), controls),
+      [LITERATURE_HOST_PORTS.derivedViews]: monitorMockGateway(getDerivedResearchViewGateway(), controls),
+      [LITERATURE_HOST_PORTS.collections]: monitorMockGateway(getCollectionGateway(), controls),
+      [LITERATURE_HOST_PORTS.knowledge]: monitorMockGateway(getResearchKnowledgeGateway(), controls),
+      [LITERATURE_HOST_PORTS.evidence]: monitorMockGateway(getEvidenceGateway(), controls),
+      [LITERATURE_HOST_PORTS.evidenceMatrix]: monitorMockGateway(getEvidenceMatrixGateway(), controls),
+      [LITERATURE_HOST_PORTS.referenceRecords]: monitorMockGateway(getReferenceRecordGateway(), controls),
+    },
     gateways: {
       codexCatalogVersionGateway: monitorMockGateway(createMockCodexCatalogVersions(storage), controls),
       getStructuredResourceGateway: structuredResources,
-      getNalQueryGateway: monitorMockGateway(getNalQueryGateway(), controls),
-      getNalGateway: monitorMockGateway(getNalGateway(), controls),
       textPatchGateway: textPatch,
       ...(options.textPatch ? { noteTextSessionGateway: textSession } : {}),
       getWordExplanationStore: monitorMockGateway(createBrowserWordExplanationStore(), controls),
@@ -150,11 +162,9 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
           return independent.gateway.prepare(request);
         },
       },
-      getDerivedResearchViewGateway: monitorMockGateway(getDerivedResearchViewGateway(), controls),
       ...createMockGitGateways(storage, writing),
       agentCommandGateway: commands,
-      getLiteratureGateway: monitorMockGateway(createMockLiteratureGateway(getLiteratureGateway(), storage), controls),
-      getProjectGateway: monitorMockGateway(getProjectGateway(), controls), getCollectionGateway: monitorMockGateway(getCollectionGateway(), controls),
+      getProjectGateway: monitorMockGateway(getProjectGateway(), controls),
       getNotesGateway: monitorMockGateway({ ...notes,
         commitNavigation: async request => {
           const writesFixture = request.documents.some(save => save.document.pageId === TEXT_PATCH_PREVIEW_PAGE);
@@ -184,9 +194,8 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
           if (options.textPatch && request.document.pageId === TEXT_PATCH_PREVIEW_PAGE) textPatch.edit(saved.document);
           return saved;
         },
-        exportNotes: async request => ({ folderName: request.folderName, fileCount: request.files.length, assetCount: request.assets.length }), cancelNoteExport: async () => true }, controls), getResearchKnowledgeGateway: monitorMockGateway(getResearchKnowledgeGateway(), controls),
-      getEvidenceGateway: monitorMockGateway(getEvidenceGateway(), controls), getEvidenceMatrixGateway: monitorMockGateway(getEvidenceMatrixGateway(), controls),
-      getReferenceRecordGateway: monitorMockGateway(getReferenceRecordGateway(), controls), getSemanticIndexGateway: monitorMockGateway(getSemanticIndexGateway(), controls),
+        exportNotes: async request => ({ folderName: request.folderName, fileCount: request.files.length, assetCount: request.assets.length }), cancelNoteExport: async () => true }, controls),
+      getSemanticIndexGateway: monitorMockGateway(getSemanticIndexGateway(), controls),
       getContentStorageGateway: monitorMockGateway(getContentStorageGateway(), controls), getDoclingGateway: docling,
       getAiAssistanceGateway: monitorMockGateway(ai, controls), getWritingGateway: writing, getWritingCheckpointGateway: checkpoints,
       ...writingPorts, ...researchPorts, ...createMockResearchQueues(agents, researchPorts, research.paperReceipts), ...unified,

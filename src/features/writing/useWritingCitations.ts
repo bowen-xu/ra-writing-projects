@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { exportLiterature } from "@research-assistant/core/citation";
 import { isWritingNotePath, createStableCitationKey, type BibliographyStatus, type CitationBinding, type CitationCandidate, type CitationScope, type ManuscriptFile } from "@research-assistant/writing";
-import type {LiteratureGateway} from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 import type { WritingGateway } from "./gateway";
 import { errorMessage } from "./workspaceState";
 
@@ -11,7 +11,7 @@ interface Options {
   readonly activeManuscriptId: string | undefined;
   readonly activePath: string | undefined;
   readonly gateway: WritingGateway;
-  readonly literatureGateway: Pick<LiteratureGateway, "get"> | undefined;
+  readonly literatureGateway: Pick<LiteratureInteroperability, "get"> | undefined;
   readonly citationBindings: readonly CitationBinding[];
   readonly compiler: { readonly markSourceChanged: () => void };
   readonly setCitationBindings: Setter<readonly CitationBinding[]>;

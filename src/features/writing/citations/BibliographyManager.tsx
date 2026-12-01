@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import type { LiteratureDraft, LiteratureMetadataPatch } from "@research-assistant/core/literature";
 import type { ProjectBibliographyEntry } from "@research-assistant/writing";
-import type { LiteratureGateway } from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import type { WritingGateway } from "../gateway";
 import { errorMessage } from "../workspaceState";
@@ -24,7 +24,7 @@ function display(draft: LiteratureDraft, field: Field): string {
 interface Props {
   readonly manuscriptId: string;
   readonly gateway: WritingGateway;
-  readonly literature: Pick<LiteratureGateway, "get" | "list" | "save" | "updateMetadataField"> | undefined;
+  readonly literature: Pick<LiteratureInteroperability, "get" | "list" | "save" | "updateMetadataField"> | undefined;
   readonly onClose: () => void;
   readonly onChanged: () => Promise<void>;
   readonly onInsert: (key: string) => void;

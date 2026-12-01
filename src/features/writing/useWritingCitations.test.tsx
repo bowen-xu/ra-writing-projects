@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { parseBibtex } from "@research-assistant/core/citation";
 import type { LiteratureItem } from "@research-assistant/core/literature";
 import type { CitationCandidate } from "@research-assistant/writing";
-import type { LiteratureGateway } from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 import type { WritingGateway } from "./gateway";
 import { useWritingCitations } from "./useWritingCitations";
 
@@ -25,7 +25,7 @@ async function harness() {
   let citations!: ReturnType<typeof useWritingCitations>;
   function Host({path}: {path: string}) {
     citations = useWritingCitations({activeManuscriptId: "m", activePath: path, gateway: gateway as unknown as WritingGateway,
-      literatureGateway: {get: vi.fn().mockResolvedValue(item)} as unknown as LiteratureGateway, citationBindings: [], compiler: {markSourceChanged: mark},
+      literatureGateway: {get: vi.fn().mockResolvedValue(item)} as unknown as LiteratureInteroperability, citationBindings: [], compiler: {markSourceChanged: mark},
       setCitationBindings: vi.fn(), setBibliographyStatus: vi.fn(), setFiles: vi.fn(), setInsertionRequest: insert, setError: vi.fn()});
     return null;
   }

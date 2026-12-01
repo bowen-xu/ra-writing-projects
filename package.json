@@ -79,6 +79,8 @@
     "test:build": "node --test scripts/build-writing-projects-plugin.test.mjs",
     "test:acceptance": "node --experimental-transform-types tests/acceptance/runtime-composition.mts",
     "test:acceptance:electron": "node --experimental-transform-types tests/acceptance/electron-runtime-composition.mts",
+    "test:acceptance:electron:plugin-market": "node --experimental-transform-types tests/acceptance/electron-plugin-market.mts",
+    "test:acceptance:electron:plugin-transport": "node --experimental-transform-types tests/acceptance/electron-plugin-transport.mts",
     "test:acceptance:electron:old-note": "node --experimental-transform-types tests/acceptance/electron-old-note-database.mts",
     "test:acceptance:electron:old-literature": "node --experimental-transform-types tests/acceptance/electron-old-literature-database.mts",
     "test:acceptance:electron:old-writing": "node --experimental-transform-types tests/acceptance/electron-old-writing-database.mts",

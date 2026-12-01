@@ -1,6 +1,6 @@
 import type { LiteratureDraft, LiteratureItem } from "@research-assistant/core/literature";
 import type { ProjectBibliographyEntry } from "@research-assistant/writing";
-import type { LiteratureGateway } from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 import type { WritingGateway } from "../gateway";
 
 function token(value: string): string { return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); }
@@ -25,7 +25,7 @@ export function matchBibliographyItem(draft: LiteratureDraft, library: readonly 
  * Recheck the library between rows: duplicates in a batch reuse the first item.
  * Link each success immediately; a partial batch stays visible and retryable.
  */
-export async function promoteBibliographyEntries(entries: readonly ProjectBibliographyEntry[], literature: Pick<LiteratureGateway, "list" | "save">, writing: WritingGateway): Promise<number> {
+export async function promoteBibliographyEntries(entries: readonly ProjectBibliographyEntry[], literature: Pick<LiteratureInteroperability, "list" | "save">, writing: WritingGateway): Promise<number> {
   let count = 0;
   for (const entry of entries) {
     if (entry.libraryItem || entry.libraryItemId || entry.id.startsWith("binding:")) continue;

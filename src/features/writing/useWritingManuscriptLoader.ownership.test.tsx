@@ -6,7 +6,7 @@ import {emptyLiteratureDraft} from "@research-assistant/core/literature";
 import {parseManuscriptPath, type CitationBinding, type Manuscript, type ManuscriptFile} from "@research-assistant/writing";
 import {useWritingManuscriptLoader} from "./useWritingManuscriptLoader";
 import {useWritingSourceIndex} from "./useWritingSourceIndex";
-import type {LiteratureGateway} from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 
 type Options = Parameters<typeof useWritingManuscriptLoader>[0];
 function deferred<T>() {
@@ -25,7 +25,7 @@ function harness() {
     syncBibliography: vi.fn(async (_id: string, _entries: unknown[]) => ({}) as never), listBibliographyEntries: vi.fn(async () => []),
     supportsCompilation: false,
   };
-  const dependencies = {gateway: gateway as unknown as Options["gateway"], literatureGateway: {get: vi.fn()} as Pick<LiteratureGateway,"get">,
+  const dependencies = {gateway: gateway as unknown as Options["gateway"], literatureGateway: {get: vi.fn()} as Pick<LiteratureInteroperability,"get">,
     checkpoints: {hasCheckpoint: () => false} as unknown as Options["checkpoints"], layout: {restore: vi.fn()},
     setDirectories: vi.fn(), setOpenPaths: vi.fn(), setSaveState: vi.fn(), setError: vi.fn(), setBibliographyStatus: vi.fn(), setCursorOffsets: vi.fn(),
     setAutoCompile: vi.fn(), setCompilePreferences: vi.fn(), setPendingRecovery: vi.fn()};
@@ -90,7 +90,7 @@ it("does not activate projections after a failed load or a late response for an 
 });
 
 it.each(["resolve", "reject"] as const)("cancels an old binding refresh before it can sync into either project (%s)", async outcome => {
-  const h = harness(), literature = deferred<Awaited<ReturnType<LiteratureGateway["get"]>>>();
+  const h = harness(), literature = deferred<Awaited<ReturnType<LiteratureInteroperability["get"]>>>();
   h.gateway.supportsCompilation = true;
   h.gateway.listCitationBindings.mockImplementation(async id => id === "a" ? [{literatureItemId: "synthetic", citationKey: "key"}] as CitationBinding[] : []);
   vi.mocked(h.dependencies.literatureGateway.get).mockImplementation(() => literature.value);

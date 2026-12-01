@@ -1,5 +1,5 @@
 import type {WritingGateway} from "./gateway";
-import type {LiteratureGateway} from "@research-assistant/data/literature";
+import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
 import {exportLiterature} from "@research-assistant/core/citation";
 import type {CitationBinding} from "@research-assistant/writing";
 
@@ -18,7 +18,7 @@ export class WritingBibliographyReads {
   private readonly projects = new Map<string, BibliographyRead>();
   private previous: {project: string; path: string | undefined; hash: string | undefined} | undefined;
   constructor(private readonly gateway: Pick<WritingGateway, "syncBibliography" | "listFiles" | "supportsCompilation">,
-    private readonly library: Pick<LiteratureGateway, "get"> | undefined) {}
+    private readonly library: Pick<LiteratureInteroperability, "get"> | undefined) {}
   invalidate(project: string): void {this.projects.delete(project);}
   ensure(project: string, revision: readonly (readonly [string, string])[], path: string | undefined, hash: string | undefined,
     bindings: readonly CitationBinding[] = []) {

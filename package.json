@@ -72,6 +72,7 @@
   "scripts": {
     "sdk:install": "node scripts/install-sdk.mjs",
     "build": "node scripts/build-writing-projects-plugin.mjs",
+    "dev": "pnpm --dir preview dev",
     "build:frontend": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

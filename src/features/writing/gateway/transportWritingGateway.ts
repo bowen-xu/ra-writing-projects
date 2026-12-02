@@ -1,10 +1,4 @@
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
-import {
-  decodeWritingNoteCatalogPage,
-  decodeWritingNoteCatalogPreparation,
-  NotesGatewayError,
-  type NotesErrorCode,
-} from "@research-assistant/data/notes";
 import type {
   BibliographyEntryInput,
   BibliographyStatus,
@@ -106,24 +100,6 @@ function runtimeOperation(operation: string): string {
   return RUNTIME_OPERATIONS[operation as keyof typeof RUNTIME_OPERATIONS] ?? operation;
 }
 
-async function noteCommand(transport: PluginTransport, operation: string, payload: Readonly<Record<string, unknown>>): Promise<unknown> {
-  try {
-    return await requestFor(transport, PROJECT_FILES)(runtimeOperation(operation), payload);
-  } catch (reason: unknown) {
-    if (reason instanceof NotesGatewayError) throw reason;
-    if (reason && typeof reason === "object") {
-      const error = reason as {readonly code?: unknown; readonly message?: unknown; readonly currentRevision?: unknown};
-      throw new NotesGatewayError(
-        typeof error.code === "string" ? error.code as NotesErrorCode : "operation_unknown",
-        typeof error.message === "string" ? error.message : reason instanceof Error ? reason.message : String(reason),
-        Number.isSafeInteger(error.currentRevision) && (error.currentRevision as number) >= 0
-          ? error.currentRevision as number : undefined,
-      );
-    }
-    throw new NotesGatewayError("operation_unknown", String(reason));
-  }
-}
-
 type NativeCitationCandidate = Omit<CitationCandidate, "issuedYear" | "citationKey"> & {
   readonly issuedYear?: number | null;
   readonly citationKey?: string | null;
@@ -135,16 +111,17 @@ export function createTransportWritingGateway(transport: PluginTransport): Writi
   const invoke: Request = <T>(operation: string, payload: Readonly<Record<string, unknown>> = {}) =>
     requestFor(transport, PROJECT_FILES)<T>(runtimeOperation(operation), payload);
   const preview = requestFor(transport, IMPORT_PREVIEW);
+  type NoteCatalog = NonNullable<WritingGateway["noteCatalog"]>;
   return {
     noteCatalog: {
       async queryWritingNoteCatalog(query) {
-        return decodeWritingNoteCatalogPage(await noteCommand(transport, "query_writing_note_catalog", {query}), query.limit ?? 20);
+        return invoke<Awaited<ReturnType<NoteCatalog["queryWritingNoteCatalog"]>>>("query_writing_note_catalog", {query});
       },
       async prepareWritingNoteCatalog(options) {
-        return decodeWritingNoteCatalogPreparation(await noteCommand(transport, "prepare_writing_note_catalog", {
+        return invoke<Awaited<ReturnType<NoteCatalog["prepareWritingNoteCatalog"]>>>("prepare_writing_note_catalog", {
           retryErrors: options?.retryErrors ?? false,
           ...(options?.scope === undefined ? {} : {scope: options.scope}),
-        }));
+        });
       },
     },
     listBibliographyEntries: (manuscriptId, includeUnusedAutomatic = false) =>

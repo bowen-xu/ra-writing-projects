@@ -48,12 +48,12 @@ export function bindWritingCheckpointTransport(transport: PluginTransport): () =
   const gateway: WritingCheckpointGateway = {
     async save(write) {
       const expected = decodeWritingDocumentCheckpoint(write.checkpoint);
-      const saved = decodeWritingCheckpointRecord(await request<unknown>("save_writing_document_checkpoint", {write}));
+      const saved = decodeWritingCheckpointRecord(await request<unknown>("save_runtime_writing_document_checkpoint", {write}));
       if (JSON.stringify(saved.checkpoint) !== JSON.stringify(expected)) throw new Error("写作检查点回执与请求不匹配");
       return saved;
     },
     async list(manuscriptId) {
-      const rows = await request<unknown>("list_writing_document_checkpoints", {manuscriptId});
+      const rows = await request<unknown>("list_runtime_writing_document_checkpoints", {manuscriptId});
       if (!Array.isArray(rows)) throw new Error("无效的写作检查点响应");
       return rows.map(value => {
         const row = decodeWritingCheckpointRecord(value);

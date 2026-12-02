@@ -18,9 +18,9 @@ describe("writing transport gateway", () => {
     const requests: PluginTransportRequest[] = [];
     const request = vi.fn(async (input: PluginTransportRequest): Promise<unknown> => {
       requests.push(input);
-      if (input.operation === "list_manuscripts") return [manuscript];
-      if (input.operation === "read_manuscript_file") return {relativePath: "main.tex", content: "body", sha256: "hash"};
-      if (input.operation === "read_manuscript_compile_pdf") return [0, 255, 42];
+      if (input.operation === "list_runtime_manuscripts") return [manuscript];
+      if (input.operation === "read_runtime_manuscript_file") return {relativePath: "main.tex", content: "body", sha256: "hash"};
+      if (input.operation === "read_runtime_manuscript_compile_pdf") return [0, 255, 42];
       return manuscript;
     }) as unknown as PluginTransport["request"];
     const gateway = createTransportWritingGateway(transport(request));
@@ -31,16 +31,16 @@ describe("writing transport gateway", () => {
     });
     await expect(gateway.readCompilePdf("run-1")).resolves.toEqual(new Uint8Array([0, 255, 42]));
     expect(requests.map(value => [value.capability, value.operation, value.payload])).toEqual([
-      ["writing.project-files", "list_manuscripts", {}],
-      ["writing.project-files", "read_manuscript_file", {manuscriptId: "project-1", relativePath: "main.tex"}],
-      ["writing.project-files", "read_manuscript_compile_pdf", {runId: "run-1"}],
+      ["writing.project-files", "list_runtime_manuscripts", {}],
+      ["writing.project-files", "read_runtime_manuscript_file", {manuscriptId: "project-1", relativePath: "main.tex"}],
+      ["writing.project-files", "read_runtime_manuscript_compile_pdf", {runId: "run-1"}],
     ]);
   });
 
   it("uses the import-preview capability independently from project operations", async () => {
     const request = vi.fn(async (input: PluginTransportRequest): Promise<unknown> => {
       expect(input.capability).toBe("writing.import-preview");
-      expect(input.operation).toBe("preview_import");
+      expect(input.operation).toBe("preview_runtime_writing_project_import");
       return {kind: "accepted", sourcePath: input.payload?.sourcePath};
     }) as unknown as PluginTransport["request"];
     const gateway = createTransportWritingGateway(transport(request));

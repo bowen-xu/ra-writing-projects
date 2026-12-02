@@ -10,11 +10,11 @@ export function bindWritingNoteAssetTransport(transport: PluginTransport): () =>
     transport.request<T>({capability: "writing.project-files", operation, payload});
   const gateway: WritingNoteAssetGateway = {
     importAsset: requestImport,
-    readAsset: (manuscriptId, assetId) => request<readonly number[]>("read_writing_note_asset", {manuscriptId, assetId}),
-    exportAsset: (payload) => request<{readonly destinationPath: string}>("export_writing_note_asset", payload),
+    readAsset: (manuscriptId, assetId) => request<readonly number[]>("read_runtime_writing_note_asset", {manuscriptId, assetId}),
+    exportAsset: (payload) => request<{readonly destinationPath: string}>("export_runtime_writing_note_asset", payload),
   };
   async function requestImport(payload: Parameters<WritingNoteAssetGateway["importAsset"]>[0]) {
-    return request<Awaited<ReturnType<WritingNoteAssetGateway["importAsset"]>>>("import_writing_note_asset", payload);
+    return request<Awaited<ReturnType<WritingNoteAssetGateway["importAsset"]>>>("import_runtime_writing_note_asset", payload);
   }
   const previous = active;
   active = {transport, gateway};

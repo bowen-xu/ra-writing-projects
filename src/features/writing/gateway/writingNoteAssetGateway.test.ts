@@ -9,8 +9,8 @@ it("routes writing-note assets through the activated package transport", async (
   const requests: PluginTransportRequest[] = [];
   const request = vi.fn(async (input: PluginTransportRequest): Promise<unknown> => {
     requests.push(input);
-    if (input.operation === "import_writing_note_asset") return {assetId: "asset-1", displayName: "image.png", mimeType: "image/png"};
-    if (input.operation === "read_writing_note_asset") return [1, 2, 3];
+    if (input.operation === "import_runtime_writing_note_asset") return {assetId: "asset-1", displayName: "image.png", mimeType: "image/png"};
+    if (input.operation === "read_runtime_writing_note_asset") return [1, 2, 3];
     return {destinationPath: "/downloads/image.png"};
   }) as unknown as PluginTransport["request"];
   const transport: PluginTransport = {
@@ -26,6 +26,6 @@ it("routes writing-note assets through the activated package transport", async (
   await expect(gateway.exportAsset({manuscriptId: "project-1", assetId: "asset-1", destinationPath: "/downloads/image.png"}))
     .resolves.toEqual({destinationPath: "/downloads/image.png"});
   expect(requests.map(value => value.operation)).toEqual([
-    "import_writing_note_asset", "read_writing_note_asset", "export_writing_note_asset",
+    "import_runtime_writing_note_asset", "read_runtime_writing_note_asset", "export_runtime_writing_note_asset",
   ]);
 });

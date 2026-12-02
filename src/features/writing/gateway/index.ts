@@ -22,5 +22,7 @@ export function getWritingGateway(): WritingGateway {
 }
 
 export {bindWritingCheckpointTransport} from "./writingCheckpointGateway";
+export {createTransportWritingCheckpointGateway} from "./writingCheckpointGateway";
 export {bindWritingNoteAssetTransport} from "./writingNoteAssetGateway";
+export {createTransportWritingNoteAssetGateway} from "./writingNoteAssetGateway";
 export type { WritingGateway } from "./writingGateway";

@@ -1,16 +1,33 @@
 import type {AppRuntime} from "@research-assistant/workbench-preview/app-runtime";
 import {getWritingGateway} from "../../../../../src/public/writingGateway.ts";
-import {electronWritingGateway} from "@research-assistant/workbench-preview/electron-writing-gateway";
-import {electronWritingCheckpointGateway} from "@research-assistant/workbench-preview/electron-writing-checkpoint-gateway";
-import {electronWritingNoteAssetGateway} from "@research-assistant/workbench-preview/electron-writing-note-asset-gateway";
+import type {PluginTransport, PluginTransportRequest} from "@research-assistant/workbench-sdk/transport";
+import {createTransportWritingGateway} from "../../../../../src/features/writing/gateway/transportWritingGateway.ts";
+import {createTransportWritingCheckpointGateway} from "../../../../../src/features/writing/gateway/writingCheckpointGateway.ts";
+import {createTransportWritingNoteAssetGateway} from "../../../../../src/features/writing/gateway/writingNoteAssetGateway.ts";
 
 export function configureWritingWorkbench(runtime: AppRuntime): void {
   if (runtime.mode === "preview" && !runtime.nativeAgentPreview) return;
-  if (runtime.mode === "desktop" || runtime.nativeAgentPreview)
-    runtime.gateways.getWritingCheckpointGateway ??= electronWritingCheckpointGateway;
-  if (runtime.mode === "desktop") runtime.gateways.getWritingNoteAssetGateway ??= electronWritingNoteAssetGateway;
+  const transport = runtimeTransport(runtime);
+  if (transport) {
+    runtime.gateways.getWritingGateway ??= createTransportWritingGateway(transport);
+    runtime.gateways.getWritingCheckpointGateway ??= createTransportWritingCheckpointGateway(transport);
+    if (runtime.mode === "desktop") runtime.gateways.getWritingNoteAssetGateway ??= createTransportWritingNoteAssetGateway(transport);
+  }
   if (!runtime.gateways.getWritingGateway) {
-    if (runtime.mode === "desktop" || runtime.nativeAgentPreview) runtime.gateways.getWritingGateway = electronWritingGateway;
     runtime.gateways.getWritingGateway = getWritingGateway();
   }
+}
+
+function runtimeTransport(runtime: AppRuntime): PluginTransport | undefined {
+  if (!runtime.invoke || (runtime.mode !== "desktop" && !runtime.nativeAgentPreview)) return undefined;
+  const packageKey = "p".repeat(64);
+  return {
+    packageKey,
+    request<T>({operation, payload, signal}: PluginTransportRequest): Promise<T> {
+      return runtime.invoke!(operation, {...payload, packageKey}, signal === undefined ? undefined : {signal}) as Promise<T>;
+    },
+    prepareSettlement: () => {throw new Error("preview transport does not support settlement");},
+    isActive: () => true,
+    onClose: () => () => undefined,
+  };
 }

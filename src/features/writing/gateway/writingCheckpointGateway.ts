@@ -40,11 +40,10 @@ export function createMemoryWritingCheckpointGateway(storage: Map<string, Writin
 const browserCheckpoints = createMemoryWritingCheckpointGateway(new Map());
 let active: {readonly transport: PluginTransport; readonly gateway: WritingCheckpointGateway} | undefined;
 
-export function bindWritingCheckpointTransport(transport: PluginTransport): () => void {
-  if (transport.packageKey === undefined) return () => undefined;
+export function createTransportWritingCheckpointGateway(transport: PluginTransport): WritingCheckpointGateway {
   const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
     transport.request<T>({capability: "writing.project-files", operation, payload});
-  const gateway: WritingCheckpointGateway = {
+  return {
     async save(write) {
       const expected = decodeWritingDocumentCheckpoint(write.checkpoint);
       const saved = decodeWritingCheckpointRecord(await request<unknown>("save_runtime_writing_document_checkpoint", {write}));
@@ -61,6 +60,11 @@ export function bindWritingCheckpointTransport(transport: PluginTransport): () =
       });
     },
   };
+}
+
+export function bindWritingCheckpointTransport(transport: PluginTransport): () => void {
+  if (transport.packageKey === undefined) return () => undefined;
+  const gateway = createTransportWritingCheckpointGateway(transport);
   const previous = active;
   active = {transport, gateway};
   return () => {

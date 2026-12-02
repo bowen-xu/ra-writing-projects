@@ -3,8 +3,7 @@ import type {WritingNoteAssetGateway} from "@research-assistant/data/writing";
 
 let active: {readonly transport: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
 
-export function bindWritingNoteAssetTransport(transport: PluginTransport): () => void {
-  if (transport.packageKey === undefined) return () => undefined;
+export function createTransportWritingNoteAssetGateway(transport: PluginTransport): WritingNoteAssetGateway {
   const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
     transport.request<T>({capability: "writing.project-files", operation, payload});
   const gateway: WritingNoteAssetGateway = {
@@ -15,6 +14,12 @@ export function bindWritingNoteAssetTransport(transport: PluginTransport): () =>
   async function requestImport(payload: Parameters<WritingNoteAssetGateway["importAsset"]>[0]) {
     return request<Awaited<ReturnType<WritingNoteAssetGateway["importAsset"]>>>("import_runtime_writing_note_asset", payload);
   }
+  return gateway;
+}
+
+export function bindWritingNoteAssetTransport(transport: PluginTransport): () => void {
+  if (transport.packageKey === undefined) return () => undefined;
+  const gateway = createTransportWritingNoteAssetGateway(transport);
   const previous = active;
   active = {transport, gateway};
   return () => {

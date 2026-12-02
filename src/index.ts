@@ -6,7 +6,7 @@ import {WritingFileRuntimeProvider} from "./public/fileRuntime";
 import {WritingConversationSession} from "./public/conversationSession";
 import {getWritingGateway} from "./public/writingGateway";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
-import {bindWritingCheckpointTransport, bindWritingTransport} from "./features/writing/gateway";
+import {bindWritingCheckpointTransport, bindWritingNoteAssetTransport, bindWritingTransport} from "./features/writing/gateway";
 
 export {writingProjectsManifest} from "./public/manifest";
 export {writingConfiguration as configuration} from "./public/configuration";
@@ -19,6 +19,7 @@ function WritingRuntime(props: PluginWritingRuntimeProps): React.JSX.Element {
 export function activate(context: PluginActivationContext): void {
   const releaseWritingTransport = bindWritingTransport(context.transport);
   const releaseWritingCheckpointTransport = bindWritingCheckpointTransport(context.transport);
+  const releaseWritingNoteAssetTransport = bindWritingNoteAssetTransport(context.transport);
   const sourceCapability = context.provideCapability({id: "project.sources", version: 1, service: {
     listProjects: () => getWritingGateway().listManuscripts(),
     listFiles: (projectId: string) => getWritingGateway().listFiles(projectId),
@@ -38,5 +39,6 @@ export function activate(context: PluginActivationContext): void {
     sourceCapability.dispose();
     releaseWritingTransport();
     releaseWritingCheckpointTransport();
+    releaseWritingNoteAssetTransport();
   });
 }

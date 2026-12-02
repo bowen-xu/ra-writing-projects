@@ -1,10 +1,10 @@
 import { downloadDir, join } from "@research-assistant/workbench-sdk/platform";
 import {getRuntimeEnvironment, getRuntimeStorage, isDesktopRuntime, type RuntimeEnvironment} from "@research-assistant/workbench-sdk/environment";
-import {getWritingNoteAssetNativeGateway} from "@research-assistant/workbench-sdk/writing-runtime";
 import { MAX_WRITING_NOTE_ASSET_BYTES, type WritingNoteAsset } from "@research-assistant/writing";
 import { noteImageDisplayName } from "@research-assistant/core/notes";
 import { flushStorage } from "@research-assistant/workbench-sdk/storage";
 import { getWritingGateway } from "../gateway";
+import {getWritingNoteAssetGateway} from "../gateway/writingNoteAssetGateway";
 
 function assetStorageKey(manuscriptId: string, assetId: string): string {
   return "research-assistant.writing-note-asset.v1:" + JSON.stringify([manuscriptId, assetId]);
@@ -26,7 +26,7 @@ export async function importWritingNoteAsset(manuscriptId: string, file: File): 
   assertAssetOwner(owner);
   const mimeType = /^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain)$/.test(file.type)
     ? file.type : "application/octet-stream";
-  if (owner.mode === "desktop") return getWritingNoteAssetNativeGateway().importAsset( { manuscriptId, displayName: mimeType.startsWith("image/") ? "image" : file.name, mimeType, bytes: [...bytes] });
+  if (owner.mode === "desktop") return getWritingNoteAssetGateway().importAsset( { manuscriptId, displayName: mimeType.startsWith("image/") ? "image" : file.name, mimeType, bytes: [...bytes] });
   await getWritingGateway().listFiles(manuscriptId);
   assertAssetOwner(owner);
   const assetId = crypto.randomUUID();
@@ -41,7 +41,7 @@ export async function importWritingNoteAsset(manuscriptId: string, file: File): 
 }
 export async function readWritingNoteAsset(manuscriptId: string, assetId: string): Promise<Uint8Array> {
   if (!/^[a-zA-Z0-9-]{1,128}$/.test(assetId)) throw new Error("无效的附件标识");
-  if (isDesktopRuntime()) return new Uint8Array(await getWritingNoteAssetNativeGateway().readAsset(manuscriptId, assetId));
+  if (isDesktopRuntime()) return new Uint8Array(await getWritingNoteAssetGateway().readAsset(manuscriptId, assetId));
   const raw = getRuntimeStorage(getRuntimeEnvironment()).getItem(assetStorageKey(manuscriptId, assetId));
   if (raw === null) throw new Error("附件不存在");
   let value: unknown;
@@ -65,7 +65,7 @@ export async function exportWritingNoteAsset(manuscriptId: string, assetId: stri
   let name = displayName.replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "-").replace(/^\.+|[.\s]+$/gu, "") || "attachment";
   if (!name.includes(".")) name += ".bin";
   if (isDesktopRuntime()) {
-    const native = getWritingNoteAssetNativeGateway();
+    const native = getWritingNoteAssetGateway();
     const result = await native.exportAsset({ manuscriptId, assetId, destinationPath: await join(await downloadDir(), name) });
     return result.destinationPath;
   }

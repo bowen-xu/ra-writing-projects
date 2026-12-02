@@ -96,12 +96,12 @@ try {
   assert.ok(writingCompile.pdfBytes > 5);
   assert.equal(writingCompile.inversePath, "sections/introduction.tex");
   assert.equal(writingCompile.inverseLine, 1);
-  const writingAgent = await owner.verify("writing-agent-bound") as {conversationId: string; proof: string; status: string; metadata: string};
+  const writingAgent = await owner.verify("agent-bound") as {conversationId: string; proof: string; status: string; metadata: string};
   assert.match(writingAgent.conversationId, /^[a-f0-9-]{36}$/u);
   assert.equal(writingAgent.proof, "agent.conversation.create_bound");
   assert.equal(writingAgent.status, "committed");
   assert.equal(writingAgent.metadata, writingAgent.conversationId);
-  const writingAgentCancellation = await owner.verify("writing-agent-history-cancel") as {conversationId: string; resourceId: number; cancelled: boolean; watermark: number};
+  const writingAgentCancellation = await owner.verify("agent-history-cancel") as {conversationId: string; resourceId: number; cancelled: boolean; watermark: number};
   assert.match(writingAgentCancellation.conversationId, /^[a-f0-9-]{36}$/u);
   assert.ok(Number.isInteger(writingAgentCancellation.resourceId) && writingAgentCancellation.resourceId >= 0);
   assert.equal(writingAgentCancellation.cancelled, true);
@@ -113,7 +113,7 @@ try {
   const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
   assert.equal(writingFailure.status, "failed");
   assert.ok(writingFailure.diagnosticCount > 0);
-  const literature = await owner.verify("literature-catalog") as {packageKey: string; itemId: string; listed: boolean; fetched: boolean; trashed: boolean; restored: boolean};
+  const literature = await owner.verify("catalog-check") as {packageKey: string; itemId: string; listed: boolean; fetched: boolean; trashed: boolean; restored: boolean};
   assert.match(literature.packageKey, /^[a-f0-9]{64}$/u);
   assert.match(literature.itemId, /^[a-f0-9-]{36}$/u);
   assert.deepEqual({listed: literature.listed, fetched: literature.fetched, trashed: literature.trashed, restored: literature.restored},
@@ -166,7 +166,7 @@ try {
   assert.ok(runtime.labels.includes("笔记"));
   assert.ok(runtime.labels.includes("写作"));
   assert.equal(runtime.runtimePluginStyles, 3);
-  const liveLiterature = await owner.verify("literature-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+  const liveLiterature = await owner.verify("catalog-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
   assert.equal(liveLiterature.packageKey, literature.packageKey);
   assert.equal(liveLiterature.itemId, literature.itemId);
   assert.equal(liveLiterature.title, "Synthetic Electron Literature");
@@ -226,7 +226,7 @@ try {
     assert.equal(reopenedNotePreferences.mode, "independent");
     assert.equal(reopenedNotePreferences.scope, "favorites");
     assert.equal(reopenedNotePreferences.persisted, true);
-    const reopenedLiterature = await reopenedOwner.verify("literature-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+    const reopenedLiterature = await reopenedOwner.verify("catalog-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
     assert.equal(reopenedLiterature.packageKey, literature.packageKey);
     assert.equal(reopenedLiterature.itemId, literature.itemId);
     assert.equal(reopenedLiterature.title, "Synthetic Electron Literature");

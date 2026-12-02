@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import type { WritingToolbar } from "./WritingToolbar";
-import type { getManuscriptVersionGateway } from "@research-assistant/workbench-sdk/git-versions";
-import type { getGitWorktreeGateway } from "@research-assistant/workbench-sdk/git-worktrees";
+import type { getManuscriptVersionGateway } from "../../public/gitVersionGateway";
+import type { getGitWorktreeGateway } from "../../public/gitWorktreeGateway";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { errorMessage } from "./workspaceState";
 

@@ -72,11 +72,11 @@ try {
 
   const database = await sqlite3.open(databasePath, {mode: sqlite3.OPEN_READONLY});
   try {
-    const version = await database.get('select max(version) as version from schema_migrations'); assert.equal(Number(version?.version), 235);
+    const version = await database.get('select max(version) as version from schema_migrations'); assert.equal(Number(version?.version), 236);
     assert.deepEqual(await database.all('pragma foreign_key_check'), []);
     assert.equal(Number((await database.get('select count(*) as count from knowledge_map_references'))?.count), 1);
   } finally {await database.close();}
-  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 235, plugins: ['literature_library', 'knowledge-map'],
+  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 236, plugins: ['literature_library', 'knowledge-map'],
     denied, versionConflict: first.conflict, replay: true, coldReopen: true, productionView: true, browserStorageWritten: false}));
 } finally {
   await active?.close();

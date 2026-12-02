@@ -75,11 +75,11 @@ try {
     const version = await reopened.get('select max(version) as version from schema_migrations') as {version?: number | bigint} | undefined;
     const body = await reopened.get('select content_json from note_blocks where page_id=?1 and id=?2', [pageId, 'legacy-block']) as {content_json?: string} | undefined;
     const baseline = await reopened.get('select baseline_json from hbs_note_baselines where page_id=?1', [pageId]) as {baseline_json?: string} | undefined;
-    assert.equal(Number(version?.version), 235);
+    assert.equal(Number(version?.version), 236);
     assert.match(body?.content_json ?? '', /Legacy v218 body/u);
     assert.match(baseline?.baseline_json ?? '', /Legacy v218 body/u);
   } finally {await reopened.close();}
-  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 235, pageId, first, second, coldReopen: true, hbsRestored: true}));
+  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 236, pageId, first, second, coldReopen: true, hbsRestored: true}));
 } finally {
   if (active !== undefined) await active.close().catch(() => undefined);
   await rm(profile, {recursive: true, force: true});

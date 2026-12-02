@@ -81,10 +81,10 @@ try {
     const version = await reopened.get('select max(version) as version from schema_migrations') as {version?: number | bigint} | undefined;
     const row = await reopened.get(`select b.title,b.abstract_text,i.normalized_value as doi
       from bibliographic_items b join identifiers i on i.item_id=b.id and i.kind='doi' where b.id=?1`, itemId) as {title?: string; abstract_text?: string; doi?: string} | undefined;
-    assert.equal(Number(version?.version), 235);
+    assert.equal(Number(version?.version), 236);
     assert.deepEqual(row, {title: itemTitle, abstract_text: 'Legacy v218 abstract', doi: '10.1000/legacy-v218'});
   } finally {await reopened.close();}
-  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 235, itemId, first, second, coldReopen: true, legacyFieldsRestored: true}));
+  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 236, itemId, first, second, coldReopen: true, legacyFieldsRestored: true}));
 } finally {
   if (active !== undefined) await active.close().catch(() => undefined);
   await rm(profile, {recursive: true, force: true});

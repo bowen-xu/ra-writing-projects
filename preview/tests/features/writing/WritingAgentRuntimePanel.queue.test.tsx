@@ -13,7 +13,7 @@ import { notify } from "@research-assistant/workbench-preview/feedback";
 import { getAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { registerStoragePersistence } from "@research-assistant/workbench-preview/storage-persistence";
 import type { AgentConversationProjection, AgentWorkspaceBuffer, AgentWritingQueueResponse } from "@research-assistant/core/agent";
-import type { WritingAgentMessage } from "@research-assistant/workbench-preview/writing-agent-panel";
+import type { AgentMessage } from "@research-assistant/workbench-preview/writing-agent-panel";
 
 it("does not expose terminal-turn steer recovery", async () => {
   vi.clearAllMocks();
@@ -62,7 +62,7 @@ it("shows the submitted message and locks input until the turn is admitted", asy
   mocks.startWriting.mockImplementation(() => new Promise(resolve => {resolveStart = resolve;}));
   const props = {manuscriptId: id, conversationId: id, conversationTitle: "Paper", activePath: "main.tex", content: "source", contentHash: "hash",
     files: [{manuscriptId: id, relativePath: parseManuscriptPath("main.tex"), kind: "tex" as const, sha256: "hash", sizeBytes: 6, modifiedAt: "now"}],
-    messages: [] as WritingAgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
+    messages: [] as AgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
     readEditorSnapshot: () => ({documentKey: `${id}:main.tex`, sessionId: id, revision: id, text: "source"}), readFileBuffers: () => buffers};
   try {
     await act(async () => root.render(<WritingAgentRuntimePanel {...props} />));
@@ -249,7 +249,7 @@ it("keeps the input locked when history arrives before the start receipt", async
   mocks.startWriting.mockImplementation(() => new Promise(resolve => {resolveStart = resolve;}));
   const props = {manuscriptId: id, conversationId: id, conversationTitle: "Paper", activePath: "main.tex", content: "source", contentHash: "hash",
     files: [{manuscriptId: id, relativePath: parseManuscriptPath("main.tex"), kind: "tex" as const, sha256: "hash", sizeBytes: 6, modifiedAt: "now"}],
-    messages: [] as WritingAgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
+    messages: [] as AgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
     readEditorSnapshot: () => ({documentKey: `${id}:main.tex`, sessionId: id, revision: id, text: "source"})};
   try {
     await act(async () => root.render(<WritingAgentRuntimePanel {...props} />));
@@ -311,7 +311,7 @@ it("keeps a previous conversation's late completion from changing the new conver
   const readFileBuffers = () => new Promise<AgentWorkspaceBuffer[]>(resolve => {resolvers.push(resolve);});
   const props = {manuscriptId: id, conversationTitle: "Paper", activePath: "main.tex", content: "source", contentHash: "hash",
     files: [{manuscriptId: id, relativePath: parseManuscriptPath("main.tex"), kind: "tex" as const, sha256: "hash", sizeBytes: 6, modifiedAt: "now"}],
-    messages: [] as WritingAgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
+    messages: [] as AgentMessage[], projection: null, historyReady: true, open: true, onOpenChange: () => undefined,
     readEditorSnapshot: () => ({documentKey: `${id}:main.tex`, sessionId: id, revision: id, text: "source"}), readFileBuffers};
   const send = async (text: string) => {
     const textarea = container.querySelector("textarea")!;
@@ -710,7 +710,7 @@ it.each([false, true])("keeps an admitted steer outside history until formal con
   }]]) };
   const container = document.createElement("div"); document.body.append(container); const root = createRoot(container);
   let metadataLoading = waitForMetadata;
-  const render = (messages: readonly WritingAgentMessage[]) => root.render(<AgentSteeringProvider><AgentDraftProvider>
+  const render = (messages: readonly AgentMessage[]) => root.render(<AgentSteeringProvider><AgentDraftProvider>
     <WritingAgentRuntimePanel manuscriptId={id} conversationId={id} conversationTitle="Paper" activePath="main.tex"
       content="source" contentHash="hash" files={[]} messages={messages} projection={projection} historyReady open
       metadataLoading={metadataLoading} metadataUnavailable={metadataLoading ? "正在核对对话状态…" : undefined} onOpenChange={() => undefined} />

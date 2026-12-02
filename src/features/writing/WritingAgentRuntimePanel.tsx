@@ -46,14 +46,14 @@ import { agentTurnGateway, agentSessionGateway } from "@research-assistant/workb
 import { aiAssistanceErrorMessage, getAiAssistanceGateway } from "@research-assistant/workbench-sdk/ai-assistance";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { acquireWritingSubmissionController, releaseWritingSubmissionController, type WritingSubmissionSnapshot } from "@research-assistant/workbench-sdk/agent-writing";
-import { WritingAgentPanel, type WritingAgentMessage, type WritingAgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
+import { AgentPanel, type AgentMessage, type AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
 import "./WritingAgentRuntimePanel.css";
 import { useWritingSteering } from "./agent/useWritingSteering";
 import { captureWritingSubmissionSources } from "./agent/writingSubmissionSources";
 
 import { useWritingInputQueue } from "./agent/useWritingInputQueue";
 import { useAgentQueueAutoPrepare } from "@research-assistant/workbench-sdk/agent-submission";
-import { WritingAgentTaskStack } from "@research-assistant/workbench-sdk/agent-presentation";
+import { AgentTaskStack } from "@research-assistant/workbench-sdk/agent-presentation";
 import { useConversationForkActions } from "@research-assistant/workbench-sdk/agent-conversations";
 import { ConversationForkOrigin } from "@research-assistant/workbench-sdk/agent-conversations";
 import { PaperConceptRetrievalControl } from "@research-assistant/workbench-sdk/concept-retrieval";
@@ -153,7 +153,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
   const handoffNeedsAttention=handoffBlocked && (!handoff.available || handoff.state?.phase === "uncertain" || handoff.state?.phase === "error"
     || (handoff.state?.phase === "waiting" && handoff.state.items.some(item => item.history === "incompleteOrConflicting" && props.projection?.turns.get(item.intent.turnId)?.outcome != null)));
   const showQueue = !pendingConversation && !!queue.state && (!!queue.state.queue?.inputs.length || !!queue.state.queue?.preparingInputId || !!queue.state.error || !!queue.state.uncertain);
-  const lastSubmitOptions = useRef<WritingAgentSubmitOptions | null>(null);
+  const lastSubmitOptions = useRef<AgentSubmitOptions | null>(null);
   const manualQueueDispatch = useRef(false);
   const [dispatchingQueue, setDispatchingQueue] = useState(false);
   const [activeQueueDispatch, setActiveQueueDispatch] = useState<{ inputId: string; token: symbol } | null>(null);
@@ -331,7 +331,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
   const disabledReason = (runtimeDisabled ? "写作插件正在停用或需要恢复，原任务和草稿已保留。" : props.hostFailure ? "稿件读取失败，请先处理。" : toolRecoveryBlocked ? "工具操作尚待核对，请勿重复提交。" : state?.cancelSendRequested || state?.sendStopIntentUnavailable || state?.queueStopHoldUnavailable || state?.heldQueueInputId || queueStopFailure ? "停止发送尚待核对，原消息已保留。" : handoffInputBlocked && queueReady ? (handoffNeedsAttention ? "队列引导尚未核对" : "引导等待处理") : steering.unresolved ? steering.status : queueUnresolved ? "请先核对原队列操作，不能重复提交。" : undefined) ?? (props.archived ? "此对话已归档，请在对话列表的已归档筛选中恢复后继续。" : !props.conversationId ? "请先在对话列表中新建或打开对话"
     : !pendingConversation && !props.historyReady ? "正在读取对话历史" : submissionPending && !running && state?.error !== "start" ? "请先处理本次提交" : undefined);
   const prepareEditableWorkspace = useWritingEditableWorkspace({gateway: workspaceGateway, controller, frozenWorkspace});
-  const externalModel = useRef<WritingAgentSubmitOptions["modelSelection"]>(undefined);
+  const externalModel = useRef<AgentSubmitOptions["modelSelection"]>(undefined);
   useWritingExternalSubmission({messageRequest: props.messageRequest ?? null, ready: props.historyReady && !props.metadataLoading && contribution.ready,
     blocked:runtimeDisabled || !!props.hostFailure || toolRecoveryBlocked || handoffBlocked || (!pendingConversation && !contribution.ready) || running || state?.phase === "preview" || state?.phase === "starting" || !!props.archived || !props.conversationId || steering.unresolved || queueUnresolved, controller, submit, readModel:()=>externalModel.current});
   async function compact(text: string, commandOptions: { readonly preserveDraft?: boolean; readonly requestId?: string;
@@ -387,7 +387,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
       else try { await pauseRejectedSteerQueue(failureQueue); } catch { notify.error("无法确认后续队列是否暂停，请核对队列状态。"); }
     }
   }
-  async function submit(text: string, options: WritingAgentSubmitOptions, queued?: { inputId: string; revision: number; autoDispatch?: boolean }, retrievalTraceId?: string,
+  async function submit(text: string, options: AgentSubmitOptions, queued?: { inputId: string; revision: number; autoDispatch?: boolean }, retrievalTraceId?: string,
     receipt: WritingDraftReceipt = queued ? unownedWritingDraftReceipt(text, options.userInput)
       : captureWritingDraftReceipt(draftResources, captureAcknowledgment, readComposerCommand(text) ? draftResources.draft().text.trim() : text), submissionRequestId?: string): Promise<void> {
     if (isRuntimeDisabled()) return;
@@ -414,7 +414,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
       }
     }
   }
-  async function submitRequest(text: string, options: WritingAgentSubmitOptions, queued: { inputId: string; revision: number; autoDispatch?: boolean } | undefined, retrievalTraceId: string | undefined,
+  async function submitRequest(text: string, options: AgentSubmitOptions, queued: { inputId: string; revision: number; autoDispatch?: boolean } | undefined, retrievalTraceId: string | undefined,
     receipt: WritingDraftReceipt, submissionRequestId?: string): Promise<void> {
     const owner = controller.current;
     const cancelEpoch = sendCancellationEpoch.current;
@@ -562,7 +562,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
     if (!queueReadConfirmed || queue.controller.current !== submissionQueue || submissionQueue?.getSnapshot() !== confirmedQueueSnapshot)
       await queue.controller.current?.reload();
   }
-  function submitFromComposer(text: string, options: WritingAgentSubmitOptions): void | false {
+  function submitFromComposer(text: string, options: AgentSubmitOptions): void | false {
     if (isRuntimeDisabled() || !props.conversationId) return false;
     if (readComposerCommand(text)) {void submit(text, options); return false;}
     // Metadata reconciliation happens before the queue readiness check in
@@ -919,12 +919,12 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
     binding: props.manuscriptId ? { kind: "manuscript", resourceId: props.manuscriptId } : null,
     projection: props.projection, disabled: pendingConversation || !props.historyReady || !!props.historyError || !!props.metadataUnavailable || !!props.metadataLoading,
     onOpen: props.onOpenConversation, ...(props.gateways ? { gateway: props.gateways.fork, metadata: props.gateways.metadata } : {}) });
-  const inspectMessage = useCallback(async (message: WritingAgentMessage, options?: { readonly referencesOnly: true }) => {
+  const inspectMessage = useCallback(async (message: AgentMessage, options?: { readonly referencesOnly: true }) => {
     const [turnId, itemId] = message.id.split("/");
     if (!props.conversationId || !turnId || !itemId || !message.rawData) return null;
     return (props.gateways?.messageInspection ?? readMessageInspection)({ conversationId: props.conversationId, turnId, itemId, ...options });
   }, [props.conversationId, props.gateways?.messageInspection]);
-  return <WritingAgentPanel {...(props.conversationId ? {approvalConversationId:props.conversationId} : {})} {...(contextUsage ? {contextUsage} : {})} headerControls={props.headerControls} showLauncher={props.showLauncher} dismissOnOutsideClick={props.dismissOnOutsideClick} readMessageData={inspectMessage} contextControls={contribution.controls} resourceGateways={contribution.resources} {...(props.gateways ? { modelGateway: props.gateways.model } : {})} {...forkActions} searchTarget={props.searchTarget} historyReady={props.historyReady} historyError={props.historyError} onDraftChange={setDraft} messages={recoveryMessages} hasPendingSubmission={!!pendingSubmission && !hasConfirmedSubmissionMessage(pendingSubmission, visibleMessages)} childTasks={childTasks} {...(props.onOpenConversation ? { onOpenChildTask: (id: string) => void openChildTask(id) } : {})} onReconcileChildTask={(id) => void reconcileChildTask(id)} onResumeChildTask={(id) => void resumeChildTask(id)} open={props.open}
+  return <AgentPanel {...(props.conversationId ? {approvalConversationId:props.conversationId} : {})} {...(contextUsage ? {contextUsage} : {})} headerControls={props.headerControls} showLauncher={props.showLauncher} dismissOnOutsideClick={props.dismissOnOutsideClick} readMessageData={inspectMessage} contextControls={contribution.controls} resourceGateways={contribution.resources} {...(props.gateways ? { modelGateway: props.gateways.model } : {})} {...forkActions} searchTarget={props.searchTarget} historyReady={props.historyReady} historyError={props.historyError} onDraftChange={setDraft} messages={recoveryMessages} hasPendingSubmission={!!pendingSubmission && !hasConfirmedSubmissionMessage(pendingSubmission, visibleMessages)} childTasks={childTasks} {...(props.onOpenConversation ? { onOpenChildTask: (id: string) => void openChildTask(id) } : {})} onReconcileChildTask={(id) => void reconcileChildTask(id)} onResumeChildTask={(id) => void resumeChildTask(id)} open={props.open}
     turnAttachment={turnAttachment} turnAttachmentPaths={turnAttachmentPaths}
     turnFeedback={turnId => {const error = visibleChangeReadErrors.find(([id]) => id === turnId)?.[1]; return error ? <AgentTransientFailure key={error.scope} id={`writing-change-${turnId}`} content={error.message} retry={error.retry} /> : null;}}
     suppressPreparing={!!props.hostFailure}
@@ -947,7 +947,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
       {changes.error && <AgentTransientFailure id="writing-change-history" content={changes.error} retry={changes.retry} />}
       {handoffNeedsAttention && queueReady && <AgentSteeringHandoffRecovery available={handoff.available} state={handoff.state} disabled={!props.historyReady || !!props.archived} canRetry={!!handoff.state?.intent && props.projection?.activeTurn === handoff.state.intent.turnId} queueContainsInput={!!queue.state?.queue?.inputs.some(input => input.inputId === handoff.state?.intent?.queueInputId || handoff.state?.items.some(item => item.intent.queueInputId === input.inputId))} onCheck={() => void handoff.refresh()} onRetry={() => void handoff.retry()}/>}
       <ConversationCreationRecovery {...creation} captureAdoption={captureAdoption} onFinished={creationFinished}/><WritingCompactionFeedback {...compaction}/>{pendingRetrieval && <PaperConceptRetrievalControl checked disabled pending={pendingRetrieval} onCancel={cancelRetrieval} onChange={() => undefined} onConfirm={confirmRetrieval} />}{props.archived && <p role="status">此对话已归档。历史和草稿保留，恢复后可继续。</p>}<AgentSteeringReceipt hidePendingMessages awaitingHistory={steering.state.awaitingHistory} transferFailures={steering.state.transferFailures} onRetryTransfer={id=>void reconcileSteeringTransfer(queue.controller.current,id,steering.retryConfirmation)} uncertain={steering.uncertain} pending={steering.pending} text={steering.state.request?.text} status={steering.status} {...(steering.state.request?.inputId ? { requestId: steering.state.request.inputId } : {})} disabled={!props.historyReady||!!metadataIssue||!!props.archived} onRetry={()=>void steering.retry()}/></>}
-    composerAccessory={showQueue || props.taskGoal ? (options) => { lastSubmitOptions.current = options; return <WritingAgentTaskStack {...(props.taskGoal?{goal:props.taskGoal}:{})} {...(showQueue && queue.state ? {queue:{
+    composerAccessory={showQueue || props.taskGoal ? (options) => { lastSubmitOptions.current = options; return <AgentTaskStack {...(props.taskGoal?{goal:props.taskGoal}:{})} {...(showQueue && queue.state ? {queue:{
       state: queue.state, hiddenInputIds:hiddenHandoffInputs, preparingStatus:queuePreparingStatus, compaction: commands.pending && compactRequestId && props.conversationId ? { id: compactRequestId, conversationId: props.conversationId, requestId: compactRequestId, inputId: compaction.queuedInputId, state: "pending" } : undefined, disabled: runtimeDisabled || handoffBlocked || (!pendingConversation && !contribution.ready) || !!steering.state.awaitingHistory?.length || dispatchingQueue || !queueReady || (submissionPending && !running) || steering.unresolved,
       ...(steeringTurn ? {steerDisabled:runtimeDisabled || toolRecoveryBlocked || handoffInputBlocked || !handoff.canSubmit(steeringTurn) || (!pendingConversation && !contribution.ready) || commands.pending || !queueReady || dispatchingQueue || steering.unresolved || !!state?.stopRequested} : {}), onEdit: (edit) => isRuntimeDisabled() ? Promise.resolve(false) : queue.controller.current?.edit(edit, undefined, undefined, undefined, isRuntimeDisabled) ?? Promise.resolve(false),
       onEditInComposer: (input, index, current) => {

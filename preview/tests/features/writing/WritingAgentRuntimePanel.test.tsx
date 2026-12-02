@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { parseManuscriptPath } from "@research-assistant/writing";
-import { WritingAgentPanel } from "@research-assistant/workbench-preview/writing-agent-panel";
+import { AgentPanel } from "@research-assistant/workbench-preview/writing-agent-panel";
 import { agentMetadataGateway } from "@research-assistant/workbench-preview/agent-gateway";
 import { renameProof } from "@research-assistant/workbench-preview/conversation-rename-test-facts";
 import { notify } from "@research-assistant/workbench-preview/feedback";
@@ -444,7 +444,7 @@ it("routes mock mode through the production panel without native gateway calls",
   const container = document.createElement("div"); document.body.append(container); const root = createRoot(container);
   const onSubmit = vi.fn();
   try {
-    await act(async () => root.render(<WritingAgentPanel activePath="main.tex" draft="mock submission" isRunning={false} messages={[{id:"mock-user",role:"user",content:"Mock history"}]} onDraftChange={vi.fn()} onSubmit={text=>onSubmit(text)} onOpenChange={vi.fn()} open />));
+    await act(async () => root.render(<AgentPanel activePath="main.tex" draft="mock submission" isRunning={false} messages={[{id:"mock-user",role:"user",content:"Mock history"}]} onDraftChange={vi.fn()} onSubmit={text=>onSubmit(text)} onOpenChange={vi.fn()} open />));
     expect(container.querySelector(".writing-agent-panel")).not.toBeNull();
     expect(container.querySelector(".writing-agent-composer")).not.toBeNull();
     expect(container.textContent).toContain("Mock history");

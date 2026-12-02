@@ -6,8 +6,8 @@ import type { ReadWritingEditorSnapshot } from "../editor/editorSession";
 import type { WritingSubmissionAdmission } from "@research-assistant/workbench-sdk/agent-writing";
 import type { AgentMessageSearchTarget } from "@research-assistant/workbench-sdk/agent-conversations";
 import type { WritingAgentRuntimeGateways } from "./writingRuntimeGateways";
-import type { WritingAgentTaskStackProps } from "@research-assistant/workbench-sdk/agent-presentation";
-import type { WritingAgentMessage } from "@research-assistant/workbench-sdk/agent-presentation";
+import type { AgentTaskStackProps } from "@research-assistant/workbench-sdk/agent-presentation";
+import type { AgentMessage } from "@research-assistant/workbench-sdk/agent-presentation";
 
 export interface WritingAgentRuntimeProps {
   readonly messageRequest?: import("@research-assistant/workbench-sdk/agent-ui").AgentCanvasMessage | null;
@@ -19,7 +19,7 @@ export interface WritingAgentRuntimeProps {
   readonly onSubmissionAdmitted?: (value: WritingSubmissionAdmission) => void;
   /** Immutable per-turn delivery outcomes; pending file work does not lock chat. */
   readonly fileDeliveries?: readonly import("./WritingAgentFileDelivery").WritingAgentDeliverySnapshot[];
-  readonly taskGoal?:WritingAgentTaskStackProps["goal"];
+  readonly taskGoal?:AgentTaskStackProps["goal"];
   readonly onOpenConversation?: (conversation: AgentConversationSummary, throughTurnId?: string) => void;
   readonly searchTarget?: AgentMessageSearchTarget | null;
   readonly historyError?: boolean;
@@ -43,7 +43,7 @@ export interface WritingAgentRuntimeProps {
   readonly content: string;
   readonly contentHash: string | undefined;
   readonly files: readonly ManuscriptFile[];
-  readonly messages: readonly WritingAgentMessage[];
+  readonly messages: readonly AgentMessage[];
   readonly projection: AgentConversationProjection | null;
   readonly historyReady: boolean;
   readonly open: boolean;

@@ -3,7 +3,7 @@ import type { TextPatchGateway, TextPatchReview, TextPatchDecision, TextPatchRes
 import { notifyTextPatchesChanged } from "@research-assistant/workbench-preview/text-patch-gateway";
 import type { NoteEditorInstallPort } from "@research-assistant/workbench-preview/note-editor-install-port";
 import { sameNoteProjection, synchronizeNoteReviewBaseline } from "@research-assistant/workbench-preview/note-review-projection";
-import type { WritingAgentMessage } from "@research-assistant/workbench-preview/writing-agent-message";
+import type { AgentMessage } from "@research-assistant/workbench-preview/writing-agent-message";
 import type { NoteDocumentSnapshot } from "@research-assistant/data/notes";
 import { PREVIEW_PAPER_ID } from "./mockSeed";
 import { mockNoteReviewChunks } from "./mockNoteReviewChunks";
@@ -42,7 +42,7 @@ interface StoredReceipt {
 }
 export interface TextPatchPreviewSnapshot {
   readonly document: NoteDocumentV1; readonly revision: number; readonly session: number; readonly manualEdit: boolean;
-  readonly review: TextPatchReview | null; readonly messages: readonly WritingAgentMessage[];
+  readonly review: TextPatchReview | null; readonly messages: readonly AgentMessage[];
 }
 export type MockNoteEdit = "rewrite" | "checklist" | "formats";
 type MockNoteEdits = MockNoteEdit | readonly MockNoteEdit[];
@@ -110,7 +110,7 @@ export function createMockTextPatchGateway(enabled = false, storage?: Storage): 
   const publish = (next: TextPatchPreviewSnapshot) => { state = next; if (state.review) proposalStates.set(state.review.proposalId, state.review);
     if (enabled) storage?.setItem("note-review-preview", encodeMockState({ saved, group, state, serial, receipts, decisions, snapshots, proposalStates }));
     listeners.forEach(listener => listener()); notifyTextPatchesChanged(); };
-  const message = (role: WritingAgentMessage["role"], content: string, extra: Partial<WritingAgentMessage> = {}): WritingAgentMessage => ({
+  const message = (role: AgentMessage["role"], content: string, extra: Partial<AgentMessage> = {}): AgentMessage => ({
     id: `preview-message-${++serial}`, conversationId: TEXT_PATCH_PREVIEW_CONVERSATION, role, content, createdAt: new Date().toISOString(), ...extra,
   });
   const requireFixture = () => { if (!enabled) throw new Error("笔记修改模拟未启用"); };

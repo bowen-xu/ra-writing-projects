@@ -1,7 +1,7 @@
 import {useEffect, useRef, type RefObject} from "react";
 import type { AgentUserInput } from "@research-assistant/core/agent";
 import { useAgentCanvasExternalSubmission } from "@research-assistant/workbench-sdk/agent-canvas";
-import type { WritingAgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
+import type { AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
 import {useWritingRuntimeAdmission} from "../persistence/writingRuntimeAdmission";
 
 /** Reader actions share the current conversation and leave its composer draft intact. */
@@ -9,9 +9,9 @@ export function useWritingExternalSubmission({blocked, controller, submit, readM
   readonly messageRequest?: import("@research-assistant/workbench-sdk/agent-ui").AgentCanvasMessage | null;
   readonly ready?: boolean;
   readonly blocked: boolean;
-  readonly readModel?: () => WritingAgentSubmitOptions["modelSelection"];
+  readonly readModel?: () => AgentSubmitOptions["modelSelection"];
   readonly controller: RefObject<{getSnapshot(): {readonly phase: string; readonly preview: {readonly requestId: string} | null}} | null>;
-  readonly submit: (text: string, options: WritingAgentSubmitOptions) => Promise<void>;
+  readonly submit: (text: string, options: AgentSubmitOptions) => Promise<void>;
 }): void {
   const admission = useWritingRuntimeAdmission();
   const send: Parameters<typeof useAgentCanvasExternalSubmission>[0] = async (text, resources = []) => {

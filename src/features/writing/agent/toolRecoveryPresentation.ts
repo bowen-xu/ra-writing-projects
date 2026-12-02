@@ -1,10 +1,10 @@
 import { agentTurnUnconfirmedChildCreations, type AgentConversationProjection } from "@research-assistant/core/agent";
 import { agentFailureDiagnostics } from "@research-assistant/workbench-sdk/agent-diagnostics";
-import type { WritingAgentMessage } from "@research-assistant/workbench-sdk/agent-presentation";
+import type { AgentMessage } from "@research-assistant/workbench-sdk/agent-presentation";
 
 /** Keep a fallback whenever the visible transcript does not cover every recovery barrier.
  * History and rendered messages may temporarily refer to different revisions. */
-export function addToolRecoveryFallbacks(projection: AgentConversationProjection, messages: readonly WritingAgentMessage[]): readonly WritingAgentMessage[] {
+export function addToolRecoveryFallbacks(projection: AgentConversationProjection, messages: readonly AgentMessage[]): readonly AgentMessage[] {
   const result = [...messages];
   const order = new Map(projection.turnOrder.map((id, index) => [id, index]));
   for (const [turnId, turn] of projection.turns) {
@@ -25,7 +25,7 @@ export function addToolRecoveryFallbacks(projection: AgentConversationProjection
       }
     }
     if (!uncovered) continue;
-    const fallback: WritingAgentMessage = {id: `${turnId}/tool-recovery-fallback`, conversationId: projection.conversationId,
+    const fallback: AgentMessage = {id: `${turnId}/tool-recovery-fallback`, conversationId: projection.conversationId,
       turnId, role: "assistant", failure: true, turnFinished: turn.outcome !== null,
       ...(turn.outcome === null ? {} : {turnOutcome: turn.outcome}),
       content: `工具操作尚待核对，请勿重复提交。 [code=TOOL_RECOVERY_REQUIRED；C=${projection.conversationId}；T=${turnId}]`,

@@ -1,6 +1,6 @@
 import type { AgentWritingCompactionPrepareRequest } from "@research-assistant/core/agent";
 import { captureWritingSubmissionSources } from "./writingSubmissionSources";
-import type { WritingAgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
+import type { AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
 import type { WritingAgentRuntimeProps } from "./writingRuntimeProps";
 import type { useContextContribution } from "@research-assistant/workbench-sdk/agent-context-controls";
 import type { AgentSessionGateway } from "@research-assistant/data/agent";
@@ -11,7 +11,7 @@ import type { useWritingCompaction } from "./useWritingCompaction";
  * this function is considered; it never re-reads editor data for an existing R. */
 export async function prepareWritingCompaction(options: {
   readonly host: WritingAgentRuntimeProps;
-  readonly selection: WritingAgentSubmitOptions;
+  readonly selection: AgentSubmitOptions;
   readonly requestId: string;
   readonly expectedRevision: number;
   readonly current: () => boolean;

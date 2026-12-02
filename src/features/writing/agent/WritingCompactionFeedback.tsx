@@ -1,6 +1,6 @@
 import { AgentSubmissionFeedback } from "@research-assistant/workbench-sdk/agent-submission";
 import { AgentRecoveryMessage } from "@research-assistant/workbench-sdk/agent-presentation";
-import { agentHistoryErrorMessage, writingPreparationSourceMessage } from "@research-assistant/workbench-sdk/agent-diagnostics";
+import { agentHistoryErrorMessage } from "@research-assistant/workbench-sdk/agent-diagnostics";
 import type { useWritingCompaction } from "./useWritingCompaction";
 import {WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";
 import {decodeAgentSqlImmediateFailure} from "@research-assistant/core/agent";
@@ -45,6 +45,17 @@ const messages = {
 } as const;
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+function writingPreparationSourceMessage(reason: unknown): string | undefined {
+  if (!reason || typeof reason !== "object") return undefined;
+  const value = reason as Record<string, unknown>;
+  if (value.pluginId !== "writing_projects" && value.code !== "storage") return undefined;
+  const source = value.code === "storage" && value.reason && typeof value.reason === "object" ? value.reason as Record<string, unknown> : value;
+  const safe = (item: unknown): item is string => typeof item === "string" && /^[\w:.-]{1,200}$/u.test(item);
+  const fields = [safe(value.code) ? `错误码：${value.code}` : undefined,
+    ...(["conversationId", "manuscriptId", "requestId", "operationId"] as const)
+      .flatMap(key => safe(source[key]) ? [`${key}=${source[key]}`] : [])].filter((item): item is string => item !== undefined);
+  return fields.length ? `写作操作失败（${fields.join("；")}）` : undefined;
 }
 export function writingCompactionDiagnostic(cause: unknown, conversationId?: string): string {
   if (cause instanceof WritingCompactionAdmissionClosed) {

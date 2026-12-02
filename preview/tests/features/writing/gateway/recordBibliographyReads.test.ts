@@ -3,8 +3,8 @@ import {expect,it,vi} from "vitest";
 import type {LiteratureItem} from "@research-assistant/core/literature";
 import {createRecordWritingGateway} from "@research-assistant/writing-projects-preview/record-writing-gateway";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/writing-gateway";
-import {writingFileKey} from "@research-assistant/workbench-preview/writing-storage";
-import {memoryWritingRecords,memoryWritingState} from "@research-assistant/workbench-preview/memory-writing-records";
+import {writingFileKey} from "../../../../../src/public/writingStorage";
+import {memoryWritingRecords,memoryWritingState} from "../../../../fixtures/memoryWritingRecords";
 
 vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalLiteratureGateway: () => ({list: async () => [],get: getItem})}));
 const item: LiteratureItem = {id:"library",itemType:"journalArticle",title:"Synthetic",abstractText:"",issuedYear:2026,containerTitle:"Journal",volume:"",issue:"",pages:"",doi:"",url:"",language:"",bibtexKey:"auto2026",

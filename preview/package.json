@@ -1,5 +1,6 @@
 {
   "name": "@research-assistant/writing-preview",
+  "previewAliases": ["@research-assistant/writing-projects-preview"],
   "version": "0.1.0",
   "private": true,
   "type": "module",

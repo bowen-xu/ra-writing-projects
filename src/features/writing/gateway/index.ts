@@ -5,7 +5,7 @@ import type { WritingGateway } from "./writingGateway";
 import { observeWritingNotes } from "./observeWritingNotes";
 import {createTransportWritingGateway} from "./transportWritingGateway";
 
-let active: {readonly transport: PluginTransport; readonly gateway: WritingGateway} | undefined;
+let active: {readonly transport?: PluginTransport; readonly gateway: WritingGateway} | undefined;
 
 /** Bind the activated package's transport before any writing view mounts. */
 export function bindWritingTransport(transport: PluginTransport): () => void {
@@ -17,12 +17,21 @@ export function bindWritingTransport(transport: PluginTransport): () => void {
     if (active?.transport === transport) active = previous;
   };
 }
+/** Preview composition supplies its explicitly constructed browser owner. The
+ * owner is scoped like a transport so one preview cannot leak into another. */
+export function bindWritingGateway(gateway: WritingGateway): () => void {
+  const previous = active;
+  active = {gateway};
+  return () => {
+    if (active?.gateway === gateway) active = previous;
+  };
+}
 export function getWritingGateway(): WritingGateway {
   return observeWritingNotes(active?.gateway ?? browserWritingGateway);
 }
 
 export {bindWritingCheckpointTransport} from "./writingCheckpointGateway";
 export {createTransportWritingCheckpointGateway} from "./writingCheckpointGateway";
-export {bindWritingNoteAssetTransport} from "./writingNoteAssetGateway";
+export {bindWritingNoteAssetGateway, bindWritingNoteAssetTransport} from "./writingNoteAssetGateway";
 export {createTransportWritingNoteAssetGateway} from "./writingNoteAssetGateway";
 export type { WritingGateway } from "./writingGateway";

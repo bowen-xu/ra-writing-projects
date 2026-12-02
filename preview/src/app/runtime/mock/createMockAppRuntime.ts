@@ -46,6 +46,7 @@ import { mockInternalConversations } from "./mockInternalConversations";
 import { createMockDoclingGateway } from "@research-assistant/literature-library-preview";
 import { createPreparedPaperGenerationGateway } from "@research-assistant/literature-library-preview";
 import { createMockWritingGateway } from "./mockWritingGateway";
+import {bindWritingGateway} from "../../../../../src/features/writing/gateway";
 import { createMockLiteratureGateway } from "@research-assistant/literature-library-preview";
 import { MockWritingAgents } from "./MockWritingAgents";
 import {MockPlatformEvents} from "./MockPlatformEvents";
@@ -73,6 +74,7 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
   const checkpoints = monitorMockGateway(createBrowserWritingCheckpointGateway(storage), controls);
   const writingSource = createMockWritingGateway(storage,options.bibliographyPreview);
   const writing = monitorMockGateway(writingSource, controls);
+  const releaseWritingGateway = bindWritingGateway(writing);
   const agents = new MockWritingAgents(storage, writing, checkpoints, controls, createMockBoundResourceReader(writing, getLiteratureGateway()));
   const literaturePort = monitorMockGateway(createMockLiteratureGateway(getLiteratureGateway(), storage), controls);
   const research = new MockResearchAgents(storage, agents, controls);
@@ -246,7 +248,7 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
       if (command === "agent_scan_skill_import") return { importId: crypto.randomUUID(), resolvedCommit: null, candidates: [{ sourceId: "mock/academic-writing/SKILL.md", name: "模拟写作技能", revision: "1", existingRevision: null }] };
       throw new Error(`预览未覆盖平台调用：${command}`);
     },
-    dispose: () => { if (disposed) return; disposed = true; events.dispose(); void disposeStructuredHbsSessions(); controls.dispose(); commands.dispose(); independent.dispose(); research.dispose(); agents.dispose(); },
+     dispose: () => { if (disposed) return; disposed = true; releaseWritingGateway(); events.dispose(); void disposeStructuredHbsSessions(); controls.dispose(); commands.dispose(); independent.dispose(); research.dispose(); agents.dispose(); },
   };
   configureResearchExport(runtime);
   dispose = runtime.dispose;

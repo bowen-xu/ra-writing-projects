@@ -11,6 +11,7 @@
     "./fileRuntime": "./src/public/fileRuntime.ts",
     "./conversationSession": "./src/public/conversationSession.ts",
     "./writingGateway": "./src/public/writingGateway.ts",
+    "./writingStorage": "./src/public/writingStorage.ts",
     "./writingCheckpointGateway": "./src/public/writingCheckpointGateway.ts",
     "./gitVersionGateway": "./src/public/gitVersionGateway.ts",
     "./gitWorktreeGateway": "./src/public/gitWorktreeGateway.ts",

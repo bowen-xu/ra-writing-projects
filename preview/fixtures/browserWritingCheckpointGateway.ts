@@ -1,7 +1,7 @@
 import {advanceWritingCheckpoint, decodeWritingCheckpointRecord, type WritingCheckpointRecord} from "@research-assistant/writing";
 import {decodeMockState, encodeMockState} from "@research-assistant/workbench-preview/storage";
 import {storagePersistence} from "@research-assistant/workbench-preview/storage";
-import {writingFileKey, writingRecords, type WritingRecordAccess} from "@research-assistant/workbench-preview/writing-storage";
+import {writingFileKey, writingRecords, type WritingRecordAccess} from "../../src/public/writingStorage";
 import {createMemoryWritingCheckpointGateway, validateWritingCheckpointWrite, type WritingCheckpointGateway} from "../../src/features/writing/gateway/writingCheckpointGateway";
 
 const checkpointWrites = new WeakMap<WritingRecordAccess, Promise<void>>();

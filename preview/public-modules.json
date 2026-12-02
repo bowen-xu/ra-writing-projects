@@ -188,6 +188,18 @@
     "source": "src/features/writing/gateway/browserWritingGateway.ts"
   },
   {
+    "name": "writing-storage",
+    "source": "src/public/writingStorage.ts"
+  },
+  {
+    "name": "memory-writing-records",
+    "source": "preview/fixtures/memoryWritingRecords.ts"
+  },
+  {
+    "name": "memory-preview-database",
+    "source": "preview/fixtures/memoryPreviewDatabase.ts"
+  },
+  {
     "name": "writing-citation-keys",
     "source": "src/features/writing/citations/WritingCitationKeys.ts"
   },

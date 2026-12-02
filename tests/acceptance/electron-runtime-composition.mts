@@ -174,8 +174,8 @@ try {
   assert.match(note.pageId, /^[a-f0-9-]{36}$/u);
   assert.equal(note.favorite, true);
   assert.deepEqual(note.exported, {folderName: "synthetic-note-export", fileCount: 2, assetCount: 0});
-  await owner.verify("deactivate-runtime-plugins");
-  const managed = await owner.verify("manage-runtime-plugins", undefined, {sources: managedSources, swapSource}) as {
+  await owner.verify("deactivate-runtime-plugins", undefined, {pluginIds: ["writing_projects", "note_manager", "literature_library"]});
+  const managed = await owner.verify("manage-runtime-plugins", undefined, {sources: managedSources, swapSource, togglePluginId: "note_manager", swapPluginId: "writing_projects"}) as {
     installed: readonly {id: string; packageKey: string}[];
     snapshots: readonly {stage: string; [key: string]: unknown}[];
   };

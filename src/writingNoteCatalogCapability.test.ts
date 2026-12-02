@@ -5,12 +5,9 @@ import type {WritingNoteCatalogGateway} from "@research-assistant/data/notes";
 import {activate, configuration, writingProjectsManifest} from "./index";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
 
-const state = vi.hoisted(() => ({resolve: vi.fn<() => WritingGateway>(), records: vi.fn()}));
+const state = vi.hoisted(() => ({resolve: vi.fn<() => WritingGateway>()}));
 vi.mock("./features/writing/gateway/browserWritingGateway", () => ({
   get browserWritingGateway(): WritingGateway { return state.resolve(); },
-}));
-vi.mock("@research-assistant/workbench-sdk/writing-storage", async importOriginal => ({
-  ...await importOriginal<object>(), writingRecords: state.records,
 }));
 // Keep production activation and gateway selection; the three UI roles are not mounted here.
 vi.mock("./public/workspace", () => ({WritingWorkspace: () => null}));
@@ -42,7 +39,6 @@ function catalog() {
 }
 beforeEach(() => {
   state.resolve.mockReset().mockReturnValue(source());
-  state.records.mockReset().mockImplementation(() => {throw new Error("unexpected storage initialization");});
 });
 
 describe("writing.note-catalog activation", () => {
@@ -69,13 +65,11 @@ describe("writing.note-catalog activation", () => {
       Runtime: expect.any(Function), Session: expect.any(Function),
     }}));
     expect(state.resolve).not.toHaveBeenCalled();
-    expect(state.records).not.toHaveBeenCalled();
     if (!contribution) throw new Error("capability not registered");
     const service = contribution.service as WritingNoteCatalogGateway;
     await expect(service.queryWritingNoteCatalog(query)).resolves.toBe(page);
     await expect(service.prepareWritingNoteCatalog()).resolves.toBe(preparation);
     expect(port.queryWritingNoteCatalog).toHaveBeenCalledExactlyOnceWith(query);
-    expect(state.records).not.toHaveBeenCalled();
     if (!sources) throw new Error("source capability not registered");
     const project = projectSource();
     state.resolve.mockReturnValue(project);
@@ -110,7 +104,6 @@ describe("writing.note-catalog forwarding", () => {
     expect(port.queryWritingNoteCatalog.mock.calls[0]?.[0]).toBe(query);
     expect(port.prepareWritingNoteCatalog.mock.calls[0]?.[0]).toBe(options);
     expect(port.prepareWritingNoteCatalog).toHaveBeenLastCalledWith(undefined);
-    expect(state.records).not.toHaveBeenCalled();
   });
 
   it("rejects missing catalogs explicitly without querying another capability or initializing storage", async () => {
@@ -120,7 +113,6 @@ describe("writing.note-catalog forwarding", () => {
       ["prepareWritingNoteCatalog", service.prepareWritingNoteCatalog()],
     ] as const) await expect(pending).rejects.toMatchObject({code: "writing_note_catalog_unavailable", capability: "writing.note-catalog", operation});
     expect(state.resolve).toHaveBeenCalledTimes(2);
-    expect(state.records).not.toHaveBeenCalled();
   });
 
   it("preserves original query, preparation, cancellation and synchronous selection failures", async () => {

@@ -3,12 +3,12 @@ import {expect, it, vi} from "vitest";
 import {decodeWritingCheckpointRecord, type WritingDocumentCheckpoint} from "@research-assistant/writing";
 import fixture from "../../../fixtures/document-checkpoint-v1.json";
 import receiptFixture from "../../../fixtures/document-checkpoint-editor-receipt-v1.json";
-import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "@research-assistant/workbench-preview/memory-writing-records";
-import {writingFileKey} from "@research-assistant/workbench-preview/writing-storage";
+import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";
+import {writingFileKey} from "../../../../../src/public/writingStorage";
 import {createBrowserWritingCheckpointGateway} from "@research-assistant/writing-projects-preview/browser-writing-checkpoint-gateway";
 import {createIndexedPreviewStorage} from "@research-assistant/workbench-preview/preview-indexed-storage";
 import {configurePreviewDatabase} from "@research-assistant/workbench-preview/preview-indexed-database";
-import {createMemoryPreviewDatabase} from "@research-assistant/workbench-preview/memory-preview-database";
+import {createMemoryPreviewDatabase} from "../../../../fixtures/memoryPreviewDatabase";
 import {storagePersistence} from "@research-assistant/workbench-preview/storage-persistence";
 
 const checkpoint = {...fixture, schemaVersion: 1 as const};

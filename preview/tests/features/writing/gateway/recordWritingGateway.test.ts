@@ -2,10 +2,10 @@
 import {expect, it, vi} from "vitest";
 import {parseManuscriptPath} from "@research-assistant/writing";
 import {createBrowserWritingGateway} from "@research-assistant/writing-projects-preview/browser-writing-gateway";
-import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "@research-assistant/workbench-preview/memory-writing-records";
+import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";
 import {createIndexedPreviewStorage} from "@research-assistant/workbench-preview/preview-indexed-storage";
 import {configurePreviewDatabase} from "@research-assistant/workbench-preview/preview-indexed-database";
-import {createMemoryPreviewDatabase} from "@research-assistant/workbench-preview/memory-preview-database";
+import {createMemoryPreviewDatabase} from "../../../../fixtures/memoryPreviewDatabase";
 import {flushStorage, storagePersistence} from "@research-assistant/workbench-preview/storage-persistence";
 
 function setup() {

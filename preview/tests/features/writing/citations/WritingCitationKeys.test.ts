@@ -11,7 +11,7 @@ import { WritingCheckpointPersistence } from "@research-assistant/writing-projec
 import { WritingFileSaveQueue } from "@research-assistant/writing-projects-preview/writing-file-save-queue";
 import { WritingCitationKeys } from "@research-assistant/writing-projects-preview/writing-citation-keys";
 import { citationLabels } from "@research-assistant/writing-projects-preview/citation-labels";
-import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "@research-assistant/workbench-preview/memory-writing-records";
+import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";
 
 const {library} = vi.hoisted(() => ({library:new Map<string,LiteratureItem>()}));
 vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalLiteratureGateway: () => ({list:async () => [...library.values()],get:async (id:string) => library.get(id)!})}));

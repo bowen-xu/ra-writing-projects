@@ -15,7 +15,7 @@ pnpm typecheck
 ```
 
 SDK 安装在本工程 `.dependencies/sdk/`。`pnpm build` 生成包含 manifest、前端
-资源和完整 TypeScript 能力的写作插件包，执行源码闭包、兼容、共享实例、资源和许可证
+资源和完整 TypeScript 能力的写作插件包，并生成 `writing_projects-0.1.0.rax` 单文件交付包，执行源码闭包、兼容、共享实例、资源和许可证
 校验。已准备好全部依赖缓存时，可运行 `pnpm build --offline` 要求前端安装阶段也离线执行。
 
 ## 测试
@@ -48,10 +48,10 @@ SDK 依赖继续来自本工程的 `.dependencies/sdk/`。父仓库联调时，�
 以下命令。
 
 ```sh
-pnpm dev:preview
-pnpm build:preview
+pnpm dev
+pnpm --dir preview build
 pnpm typecheck:preview
-pnpm test:preview
+pnpm --dir preview test
 ```
 
 公开开发模块由 `preview/public-modules.json` 列出。
@@ -60,14 +60,14 @@ pnpm test:preview
 
 | 路径 | 内容 |
 |---|---|
-| `artifacts/plugin/latest.json` | 当前完整写作插件包与回执 |
+| `artifacts/plugin/latest.json` | 当前展开包、`.rax` 单文件包与回执 |
 | `artifacts/preview/latest.json` | 当前公开预览包 |
 | `.cache/build/` | 构建输入到已有包的索引 |
 | `.cache/logs/` | 按次保存的构建日志 |
 | `.cache/work/` | 隔离构建工作目录 |
 | `node_modules/.vite/`、`preview/node_modules/.vite/` | Vite／Vitest 缓存 |
 
-标准构建入口校验并复用 `artifacts/<kind>/<内容哈希>/package/` 中的完整产物。
+标准构建入口校验并复用 `artifacts/<kind>/<内容哈希>/package/` 中的完整产物，并生成同目录的 `.rax` 单文件包。
 回执随产物保存。清理编译缓存后，同输入构建仍可复用已保存的当前包。
 
 工程位于 Research Assistant 父仓库时，可在父仓库根目录运行统一清理入口。

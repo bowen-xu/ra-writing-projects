@@ -1,4 +1,4 @@
-import { writingRecords } from "@research-assistant/workbench-sdk/writing-storage";
+import {writingRecords} from "../storage/writingRecordAccess";
 import { createRecordWritingGateway } from "./recordWritingGateway";
 import { createBrowserBibliography, matchesBibliographyFile } from "./browserBibliography";
 import {

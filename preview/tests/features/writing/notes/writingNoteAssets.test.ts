@@ -4,9 +4,11 @@ import {MAX_WRITING_NOTE_ASSET_BYTES} from "@research-assistant/writing";
 import {getAppRuntime, selectAppRuntime, type AppRuntime} from "@research-assistant/workbench-preview/app-runtime";
 import {configurePreviewDatabase} from "@research-assistant/workbench-preview/preview-indexed-database";
 import {createIndexedPreviewStorage} from "@research-assistant/workbench-preview/preview-indexed-storage";
-import {createMemoryPreviewDatabase} from "@research-assistant/workbench-preview/memory-preview-database";
+import {createMemoryPreviewDatabase} from "../../../../fixtures/memoryPreviewDatabase";
 import {storagePersistence} from "@research-assistant/workbench-preview/storage-persistence";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/index";
+import {bindWritingGateway} from "../../../../../src/features/writing/gateway/index";
+import {bindWritingNoteAssetGateway} from "../../../../../src/features/writing/gateway/writingNoteAssetGateway";
 import {importWritingNoteAsset, readWritingNoteAsset} from "@research-assistant/writing-projects-preview/writing-note-assets";
 import {getAppStorage} from "@research-assistant/workbench-sdk/storage";
 
@@ -20,12 +22,14 @@ vi.mock("@research-assistant/workbench-preview/writing-runtime", async () => ({
 }));
 const bytes = Uint8Array.from([137, 80, 78, 71]);
 let database: ReturnType<typeof createMemoryPreviewDatabase>, previous: AppRuntime;
+let releaseGateway = () => {}, releaseAssetGateway = () => {};
 beforeEach(() => {
+  releaseGateway(); releaseAssetGateway();
   previous = getAppRuntime(); database = createMemoryPreviewDatabase(); configurePreviewDatabase(database.open);
   native.invoke.mockReset(); native.getAssets.mockClear();
   for (const method of Object.values(native.assets)) method.mockReset();
 });
-afterEach(() => {selectAppRuntime(previous); vi.restoreAllMocks();});
+afterEach(() => {releaseGateway(); releaseAssetGateway(); selectAppRuntime(previous); vi.restoreAllMocks();});
 function imageFile() {
   const file = new File([bytes.buffer], "截图.png", {type: "image/png"});
   Object.defineProperty(file, "arrayBuffer", {value: async () => bytes.slice().buffer, configurable: true});
@@ -33,6 +37,7 @@ function imageFile() {
 }
 function activate(storage: Storage, listFiles = vi.fn(async (_id: string) => [])) {
   const runtime: AppRuntime = {mode: "preview", storage, gateways: {getWritingGateway: {listFiles} as unknown as WritingGateway}, dispose() {}};
+  releaseGateway(); releaseGateway = bindWritingGateway({listFiles} as unknown as WritingGateway);
   selectAppRuntime(runtime);
   expect(getAppStorage()).toBe(runtime.storage);
   return {runtime, listFiles};
@@ -109,6 +114,7 @@ it("keeps desktop asset business payloads on the selected typed port", async () 
   const asset = {assetId: "22222222-2222-4222-8222-222222222222", displayName: "22222222-2222-4222-8222-222222222222.png", mimeType: "image/png"};
   native.assets.importAsset.mockResolvedValueOnce(asset);
   native.assets.readAsset.mockResolvedValueOnce([...bytes]);
+  releaseAssetGateway = bindWritingNoteAssetGateway(native.assets);
   expect(await importWritingNoteAsset("manuscript-a", imageFile())).toEqual(asset);
   expect(native.assets.importAsset).toHaveBeenCalledExactlyOnceWith({manuscriptId: "manuscript-a", displayName: "image", mimeType: "image/png", bytes: [...bytes]});
   expect(await readWritingNoteAsset("manuscript-a", asset.assetId)).toEqual(bytes);

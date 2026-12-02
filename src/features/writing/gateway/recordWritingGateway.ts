@@ -1,7 +1,8 @@
 import { classifyManuscriptFile, normalizeManuscriptDraft, parseManuscriptPath, type ManuscriptFileContent } from "@research-assistant/writing";
 import { createBrowserBibliography, matchesBibliographyFile } from "./browserBibliography";
-import { writingFileKey, type WritingRecordAccess, type WritingRecordChange, type WritingRecordSelection, type WritingRecordSnapshot } from "@research-assistant/workbench-sdk/writing-storage";
-import { decodeWritingBody, decodeWritingDraft, decodeWritingFile, decodeWritingProject, decodeWritingSession, type StoredWritingProject } from "@research-assistant/workbench-sdk/writing-storage";
+import {writingFileKey, type WritingRecordChange, type WritingRecordSelection, type WritingRecordSnapshot} from "../storage/browserWritingRecords";
+import type {WritingRecordAccess} from "../storage/writingRecordAccess";
+import {decodeWritingBody, decodeWritingDraft, decodeWritingFile, decodeWritingProject, decodeWritingSession, type StoredWritingProject} from "../storage/writingRecordCodec";
 import type { WritingGateway } from "./writingGateway";
 
 const projectSelection = (id: string): WritingRecordSelection => ({store: "writingProjects", keys: [id]});

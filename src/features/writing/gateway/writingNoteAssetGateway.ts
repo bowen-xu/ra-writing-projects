@@ -1,7 +1,7 @@
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
 import type {WritingNoteAssetGateway} from "@research-assistant/data/writing";
 
-let active: {readonly transport: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
+let active: {readonly transport?: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
 
 export function createTransportWritingNoteAssetGateway(transport: PluginTransport): WritingNoteAssetGateway {
   const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
@@ -24,6 +24,13 @@ export function bindWritingNoteAssetTransport(transport: PluginTransport): () =>
   active = {transport, gateway};
   return () => {
     if (active?.transport === transport) active = previous;
+  };
+}
+export function bindWritingNoteAssetGateway(gateway: WritingNoteAssetGateway): () => void {
+  const previous = active;
+  active = {gateway};
+  return () => {
+    if (active?.gateway === gateway) active = previous;
   };
 }
 

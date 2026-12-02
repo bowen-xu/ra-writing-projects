@@ -1061,16 +1061,21 @@ async function collect(root: string, current: string, files: {readonly relativeP
 export async function run(inputRoot = process.env.RESEARCH_ASSISTANT_PLUGIN_HOST_ROOT ?? process.cwd()): Promise<void> {
   const host = new WritingProjectHost();
   const lines = createInterface({input: stdin, crlfDelay: Infinity});
-  for await (const line of lines) {
-    if (line.length === 0) throw new Error("writing_host_protocol_invalid");
-    const request = projects.decodeRequest(new TextEncoder().encode(line));
-    const response = await host.handle(request, inputRoot);
-    // The SDK wire encoder already appends the framing newline. Adding a second
-    // one creates an empty request on the next readline turn and poisons the
-    // host before Core can consume the response.
-    stdout.write(new TextDecoder().decode(projects.encodeResponse(response)));
-    if (response.body.kind === "shutdownComplete") {lines.close(); break;}
-  }
+  // Leaving the loop does not close readline. A failed request must release
+  // stdin so this process exits and Core observes the failure at once instead
+  // of waiting out its request deadline on a host that will never answer.
+  try {
+    for await (const line of lines) {
+      if (line.length === 0) throw new Error("writing_host_protocol_invalid");
+      const request = projects.decodeRequest(new TextEncoder().encode(line));
+      const response = await host.handle(request, inputRoot);
+      // The SDK wire encoder already appends the framing newline. Adding a second
+      // one creates an empty request on the next readline turn and poisons the
+      // host before Core can consume the response.
+      stdout.write(new TextDecoder().decode(projects.encodeResponse(response)));
+      if (response.body.kind === "shutdownComplete") break;
+    }
+  } finally {lines.close();}
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {

@@ -4,9 +4,9 @@ import {exportLiterature} from "@research-assistant/core/citation";
 import {emptyLiteratureDraft,type LiteratureItem} from "@research-assistant/core/literature";
 import {parseManuscriptPath,type BibliographyEntryInput} from "@research-assistant/writing";
 import {createRecordWritingGateway} from "@research-assistant/writing-projects-preview/record-writing-gateway";
-import {writingFileKey} from "@research-assistant/workbench-preview/writing-storage";
+import {writingFileKey} from "../../../../../src/public/writingStorage";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/writing-gateway";
-import {memoryWritingRecords,memoryWritingState} from "@research-assistant/workbench-preview/memory-writing-records";
+import {memoryWritingRecords,memoryWritingState} from "../../../../fixtures/memoryWritingRecords";
 
 const {items} = vi.hoisted(() => ({items:new Map<string,LiteratureItem>()}));
 vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalLiteratureGateway: () => ({

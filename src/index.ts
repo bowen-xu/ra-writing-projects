@@ -1,6 +1,7 @@
 import {FilePenLine} from "lucide-react";
 import {createElement} from "react";
 import type {PluginActivationContext, PluginWritingRuntimeProps} from "@research-assistant/workbench-sdk/activation";
+import type {AgentDomainExtensionFacets, AgentExtensionRequest} from "@research-assistant/workbench-sdk/agent-extensions";
 import {WritingWorkspace} from "./public/workspace";
 import {WritingFileRuntimeProvider} from "./public/fileRuntime";
 import {WritingConversationSession} from "./public/conversationSession";
@@ -15,6 +16,20 @@ function WritingRuntime(props: PluginWritingRuntimeProps): React.JSX.Element {
   return createElement(WritingFileRuntimeProvider, {runtime: props, children: null});
 }
 
+function writingAgentExtensions(): AgentDomainExtensionFacets {
+  const result = (request: AgentExtensionRequest, payload: unknown) => ({operation: request.operation, payload});
+  return {workspace: {
+    list: async request => result(request, await getWritingGateway().listManuscripts()),
+    read: async request => {
+      const payload = request.payload;
+      const projectId = payload !== null && typeof payload === "object" && "projectId" in payload
+        && typeof payload.projectId === "string" ? payload.projectId : undefined;
+      if (projectId === undefined) return result(request, []);
+      return result(request, await getWritingGateway().listFiles(projectId));
+    },
+  }};
+}
+
 /** The Core registration retains the original three production roles together. */
 export function activate(context: PluginActivationContext): void {
   const releaseWritingTransport = bindWritingTransport(context.transport);
@@ -27,6 +42,7 @@ export function activate(context: PluginActivationContext): void {
   context.provideCapability({id: "writing.note-catalog", version: 1, service: createWritingNoteCatalogCapability()});
   const view = context.registerView({
     id: "writing", title: "写作", sourceRole: "editor", icon: FilePenLine, priority: 100,
+    agent: writingAgentExtensions(),
     writing: {Runtime: WritingRuntime, Session: WritingConversationSession},
     render({active, writingWorkspace}) {
       if (!writingWorkspace) throw new Error("plugin_workspace_host_unavailable:writing_projects/writing");

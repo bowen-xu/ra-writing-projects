@@ -6,6 +6,7 @@ import {WritingFileRuntimeProvider} from "./public/fileRuntime";
 import {WritingConversationSession} from "./public/conversationSession";
 import {getWritingGateway} from "./public/writingGateway";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
+import {bindWritingCheckpointTransport, bindWritingTransport} from "./features/writing/gateway";
 
 export {writingProjectsManifest} from "./public/manifest";
 export {writingConfiguration as configuration} from "./public/configuration";
@@ -16,6 +17,8 @@ function WritingRuntime(props: PluginWritingRuntimeProps): React.JSX.Element {
 
 /** The Core registration retains the original three production roles together. */
 export function activate(context: PluginActivationContext): void {
+  const releaseWritingTransport = bindWritingTransport(context.transport);
+  const releaseWritingCheckpointTransport = bindWritingCheckpointTransport(context.transport);
   const sourceCapability = context.provideCapability({id: "project.sources", version: 1, service: {
     listProjects: () => getWritingGateway().listManuscripts(),
     listFiles: (projectId: string) => getWritingGateway().listFiles(projectId),
@@ -30,5 +33,10 @@ export function activate(context: PluginActivationContext): void {
         tabsActive: active && writingWorkspace.tabsActive !== false});
     },
   });
-  context.onDispose(() => {sourceCapability.dispose(); void view.dispose();});
+  context.onDispose(async () => {
+    await view.dispose();
+    sourceCapability.dispose();
+    releaseWritingTransport();
+    releaseWritingCheckpointTransport();
+  });
 }

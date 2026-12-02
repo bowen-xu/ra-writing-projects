@@ -1,5 +1,6 @@
 import type { WritingCheckpointGateway } from "../../../public/contracts/writingCheckpointGateway";
 export type { WritingCheckpointGateway } from "../../../public/contracts/writingCheckpointGateway";
+import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
 import {resolveWritingCheckpointRuntimeGateway} from "@research-assistant/workbench-sdk/writing-runtime";
 import { advanceWritingCheckpoint, decodeWritingCheckpointRecord, decodeWritingDocumentCheckpoint,
   type WritingCheckpointRecord, type WritingCheckpointWrite } from "@research-assistant/writing";
@@ -38,6 +39,36 @@ export function createMemoryWritingCheckpointGateway(storage: Map<string, Writin
 // The browser manuscript adapter is also process-memory only. Preview harnesses
 // inject their own durable mock store rather than using this application store.
 const browserCheckpoints = createMemoryWritingCheckpointGateway(new Map());
+let active: {readonly transport: PluginTransport; readonly gateway: WritingCheckpointGateway} | undefined;
+
+export function bindWritingCheckpointTransport(transport: PluginTransport): () => void {
+  if (transport.packageKey === undefined) return () => undefined;
+  const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
+    transport.request<T>({capability: "writing.project-files", operation, payload});
+  const gateway: WritingCheckpointGateway = {
+    async save(write) {
+      const expected = decodeWritingDocumentCheckpoint(write.checkpoint);
+      const saved = decodeWritingCheckpointRecord(await request<unknown>("save_writing_document_checkpoint", {write}));
+      if (JSON.stringify(saved.checkpoint) !== JSON.stringify(expected)) throw new Error("写作检查点回执与请求不匹配");
+      return saved;
+    },
+    async list(manuscriptId) {
+      const rows = await request<unknown>("list_writing_document_checkpoints", {manuscriptId});
+      if (!Array.isArray(rows)) throw new Error("无效的写作检查点响应");
+      return rows.map(value => {
+        const row = decodeWritingCheckpointRecord(value);
+        if (row.checkpoint.manuscriptId !== manuscriptId) throw new Error("写作检查点稿件身份不匹配");
+        return row;
+      });
+    },
+  };
+  const previous = active;
+  active = {transport, gateway};
+  return () => {
+    if (active?.transport === transport) active = previous;
+  };
+}
+
 export function getWritingCheckpointGateway(): WritingCheckpointGateway {
-  return resolveWritingCheckpointRuntimeGateway(browserCheckpoints);
+  return active?.gateway ?? resolveWritingCheckpointRuntimeGateway(browserCheckpoints);
 }

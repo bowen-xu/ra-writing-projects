@@ -52,7 +52,7 @@ describe("writing.note-catalog activation", () => {
     const cleanup: (() => void | Promise<void>)[] = [];
     const context: PluginActivationContext = {
       pluginId: "writing_projects", apiVersion: 1,
-      get transport(): PluginActivationContext["transport"] {throw new Error("activation must not access storage transport");},
+      transport: {packageKey: undefined, request: vi.fn(), prepareSettlement: vi.fn(), isActive: () => false, onClose: () => () => undefined},
       provideCapability, registerView, onDispose: callback => {cleanup.push(callback);},
     };
     activate(context);

@@ -26,7 +26,7 @@ export function activate(context: PluginActivationContext): void {
   }});
   context.provideCapability({id: "writing.note-catalog", version: 1, service: createWritingNoteCatalogCapability()});
   const view = context.registerView({
-    id: "writing", title: "写作", icon: FilePenLine, priority: 100,
+    id: "writing", title: "写作", sourceRole: "editor", icon: FilePenLine, priority: 100,
     writing: {Runtime: WritingRuntime, Session: WritingConversationSession},
     render({active, writingWorkspace}) {
       if (!writingWorkspace) throw new Error("plugin_workspace_host_unavailable:writing_projects/writing");

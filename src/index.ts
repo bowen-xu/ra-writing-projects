@@ -4,6 +4,8 @@ import type {PluginActivationContext, PluginWritingRuntimeProps} from "@research
 import {WritingWorkspace} from "./public/workspace";
 import {WritingFileRuntimeProvider} from "./public/fileRuntime";
 import {WritingConversationSession} from "./public/conversationSession";
+import {getWritingGateway} from "./public/writingGateway";
+import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
 
 export {writingProjectsManifest} from "./public/manifest";
 export {writingConfiguration as configuration} from "./public/configuration";
@@ -14,6 +16,11 @@ function WritingRuntime(props: PluginWritingRuntimeProps): React.JSX.Element {
 
 /** The Core registration retains the original three production roles together. */
 export function activate(context: PluginActivationContext): void {
+  const sourceCapability = context.provideCapability({id: "project.sources", version: 1, service: {
+    listProjects: () => getWritingGateway().listManuscripts(),
+    listFiles: (projectId: string) => getWritingGateway().listFiles(projectId),
+  }});
+  context.provideCapability({id: "writing.note-catalog", version: 1, service: createWritingNoteCatalogCapability()});
   const view = context.registerView({
     id: "writing", title: "写作", icon: FilePenLine, priority: 100,
     writing: {Runtime: WritingRuntime, Session: WritingConversationSession},
@@ -23,5 +30,5 @@ export function activate(context: PluginActivationContext): void {
         tabsActive: active && writingWorkspace.tabsActive !== false});
     },
   });
-  context.onDispose(() => view.dispose());
+  context.onDispose(() => {sourceCapability.dispose(); void view.dispose();});
 }

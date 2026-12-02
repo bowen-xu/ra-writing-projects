@@ -1,7 +1,6 @@
 import type { WritingCheckpointGateway } from "../../../public/contracts/writingCheckpointGateway";
 export type { WritingCheckpointGateway } from "../../../public/contracts/writingCheckpointGateway";
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
-import {resolveWritingCheckpointRuntimeGateway} from "@research-assistant/workbench-sdk/writing-runtime";
 import { advanceWritingCheckpoint, decodeWritingCheckpointRecord, decodeWritingDocumentCheckpoint,
   type WritingCheckpointRecord, type WritingCheckpointWrite } from "@research-assistant/writing";
 
@@ -70,5 +69,5 @@ export function bindWritingCheckpointTransport(transport: PluginTransport): () =
 }
 
 export function getWritingCheckpointGateway(): WritingCheckpointGateway {
-  return active?.gateway ?? resolveWritingCheckpointRuntimeGateway(browserCheckpoints);
+  return active?.gateway ?? browserCheckpoints;
 }

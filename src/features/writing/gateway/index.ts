@@ -1,5 +1,4 @@
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
-import {resolveWritingRuntimeGateway} from "@research-assistant/workbench-sdk/writing-runtime";
 
 import { browserWritingGateway } from "./browserWritingGateway";
 import type { WritingGateway } from "./writingGateway";
@@ -19,7 +18,7 @@ export function bindWritingTransport(transport: PluginTransport): () => void {
   };
 }
 export function getWritingGateway(): WritingGateway {
-  return observeWritingNotes(active?.gateway ?? resolveWritingRuntimeGateway(browserWritingGateway));
+  return observeWritingNotes(active?.gateway ?? browserWritingGateway);
 }
 
 export {bindWritingCheckpointTransport} from "./writingCheckpointGateway";

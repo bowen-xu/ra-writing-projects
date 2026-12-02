@@ -1,5 +1,4 @@
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
-import {getWritingNoteAssetNativeGateway as resolveNativeGateway} from "@research-assistant/workbench-sdk/writing-runtime";
 import type {WritingNoteAssetGateway} from "@research-assistant/data/writing";
 
 let active: {readonly transport: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
@@ -24,5 +23,8 @@ export function bindWritingNoteAssetTransport(transport: PluginTransport): () =>
 }
 
 export function getWritingNoteAssetGateway(): WritingNoteAssetGateway {
-  return active?.gateway ?? resolveNativeGateway();
+  if (active) return active.gateway;
+  throw Object.assign(new Error("writing_note_asset_gateway_unavailable：当前桌面未接入写作插件资产 transport。"), {
+    code: "writing_note_asset_gateway_unavailable",
+  });
 }

@@ -5,8 +5,10 @@ import type {WritingNoteCatalogGateway} from "@research-assistant/data/notes";
 import {activate, configuration, writingProjectsManifest} from "./index";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
 
-const state = vi.hoisted(() => ({resolve: vi.fn<(fallback: WritingGateway) => WritingGateway>(), records: vi.fn()}));
-vi.mock("@research-assistant/workbench-sdk/writing-runtime", () => ({resolveWritingRuntimeGateway: state.resolve}));
+const state = vi.hoisted(() => ({resolve: vi.fn<() => WritingGateway>(), records: vi.fn()}));
+vi.mock("./features/writing/gateway/browserWritingGateway", () => ({
+  get browserWritingGateway(): WritingGateway { return state.resolve(); },
+}));
 vi.mock("@research-assistant/workbench-sdk/writing-storage", async importOriginal => ({
   ...await importOriginal<object>(), writingRecords: state.records,
 }));

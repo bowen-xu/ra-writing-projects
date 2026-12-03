@@ -2,7 +2,7 @@
 // executing its 14 pure-SQL operations through Core's dispatchPluginOperation
 // and PluginDataService WITHOUT PluginNativeOperationService registered.
 import assert from 'node:assert/strict';
-import {cp, mkdir, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import type {CommandContext} from '../../../../ra-workbench/services/core/src/app/command-context.mts';
@@ -119,13 +119,19 @@ async function seedFixtureData(store: AppStore): Promise<void> {
     await db.run("insert into research_projects(id,title,summary,created_at) values(?1,'Writing Backend Test','synthetic',?2)", [projectId, at]);
     await db.run("insert into manuscripts(id,project_id,title,root_path,status,created_at,updated_at) values(?1,?2,'Active Paper','main.tex','active',?3,'2026-12-02T00:00:00.000Z')", [manuscriptId, projectId, at]);
     await db.run("insert into manuscripts(id,project_id,title,root_path,status,created_at,updated_at) values(?1,?2,'Second Paper','paper.tex','archived',?3,'2026-12-03T00:00:00.000Z')", [otherManuscriptId, projectId, at]);
+    await db.run("insert into manuscript_files(manuscript_id,relative_path,file_kind,byte_size,sha256,modified_at) values(?1,'main.tex','tex',128,?2,?3)", [manuscriptId, 'a'.repeat(64), at]);
     await db.run("insert into citation_bindings(manuscript_id,literature_item_id,source_item_id,citation_key,bibtex_entry,state,pinned_at,updated_at) values(?1,?2,?2,'smith2026','@article{smith2026}','active',?3,?3)", [manuscriptId, sourceItemId, at]);
     await db.run("insert into managed_bibliographies(manuscript_id,relative_path,content_hash,generated_at,status) values(?1,'references.bib',?2,?3,'ready')", [manuscriptId, 'c'.repeat(64), at]);
     await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'pdflatex','main.tex','succeeded','ok',0,?3,?3,'2026-12-01T00:00:01.000Z')", [runOldId, manuscriptId, at]);
     await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'xelatex','main.tex','succeeded','pdf-ok',0,?3,?3,'2026-12-01T00:00:02.000Z')", [runPdfId, manuscriptId, at]);
-    await db.run("insert into content_objects(sha256,relative_path,mime_type,byte_size,created_at) values(?1,'objects/dd/pdf.bin','application/pdf',4096,?2)", ['d'.repeat(64), at]);
-    await db.run("insert into manuscript_compile_artifacts(id,run_id,artifact_kind,content_sha256,cache_relative_path,byte_size) values(?1,?2,'pdf',?3,null,4096)", [uuid('8'), runPdfId, 'd'.repeat(64)]);
+    const pdfBytes = Buffer.from('%PDF-1.7\n%synthetic\n');
+    const pdfRel = `dd/${'d'.repeat(64)}`;
+    await mkdir(path.join(store.contentDirectory(), 'dd'), {recursive: true});
+    await writeFile(path.join(store.contentDirectory(), pdfRel), pdfBytes);
+    await db.run("insert into content_objects(sha256,relative_path,mime_type,byte_size,created_at) values(?1,?2,'application/pdf',?3,?4)", ['d'.repeat(64), pdfRel, pdfBytes.byteLength, at]);
+    await db.run("insert into manuscript_compile_artifacts(id,run_id,artifact_kind,content_sha256,cache_relative_path,byte_size) values(?1,?2,'pdf',?3,null,?4)", [uuid('8'), runPdfId, 'd'.repeat(64), pdfBytes.byteLength]);
     await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'lualatex','main.tex','timed_out','timeout log',124,?3,?3,'2026-12-01T00:00:03.000Z')", [runTimedOutId, manuscriptId, at]);
+    await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,created_at) values(?1,?2,'pdflatex','main.tex','running','2026-12-01T00:00:00.000Z')", [uuid('a'), manuscriptId]);
     await db.run("insert into manuscript_compile_diagnostics(id,run_id,severity,message,relative_path,line,column_number,position) values(?1,?2,'error','Timed out','main.tex',42,7,0)", [uuid('9'), runTimedOutId]);
   } finally {
     await guard.close();
@@ -282,11 +288,66 @@ try {
       const latestPdf = await callOp(context, packageKey, 'get_latest_pdf_runtime_manuscript_compile_run', {manuscriptId});
       assert.equal(latestPdf.ok, true);
       assert.equal((latestPdf.value as {id: string}).id, runPdfId);
-      assert.equal((latestPdf.value as {artifacts: {byteSize: number}[]}).artifacts[0]?.byteSize, 4096);
+      assert.equal((latestPdf.value as {artifacts: {byteSize: number}[]}).artifacts[0]?.byteSize, 20);
 
       const noPdf = await callOp(context, packageKey, 'get_latest_pdf_runtime_manuscript_compile_run', {manuscriptId: otherManuscriptId});
       assert.equal(noPdf.ok, true);
       assert.equal(noPdf.value, null);
+
+      // 15. list_runtime_manuscript_files
+      const files = await callOp(context, packageKey, 'list_runtime_manuscript_files', {manuscriptId});
+      assert.equal(files.ok, true, files.ok ? '' : JSON.stringify(files.error));
+      assert.equal((files.value as {relativePath: string; sizeBytes: number}[])[0]?.relativePath, 'main.tex');
+      assert.equal((files.value as {sizeBytes: number}[])[0]?.sizeBytes, 128);
+
+      // 16-17. save & list writing document checkpoints (+ CAS conflict + idempotent no-op)
+      const baseCheckpoint = {
+        schemaVersion: 1,
+        manuscriptId,
+        relativePath: 'main.tex',
+        version: 1,
+        content: '\\section{Intro}',
+        reviewBaseline: '\\section{Intro}',
+        savedSha256: 'a'.repeat(64),
+        savedVersion: 1,
+        operations: [],
+        saveIntent: null,
+        editorReceipt: null,
+      };
+      const savedCp = await callOp(context, packageKey, 'save_runtime_writing_document_checkpoint', {
+        write: {checkpoint: baseCheckpoint, expectedRevision: null},
+      }, 'req-cp-1');
+      assert.equal(savedCp.ok, true, savedCp.ok ? '' : JSON.stringify(savedCp.error));
+      assert.equal((savedCp.value as {revision: number}).revision, 1);
+
+      const cpConflict = await callOp(context, packageKey, 'save_runtime_writing_document_checkpoint', {
+        write: {checkpoint: {...baseCheckpoint, version: 2, content: 'stale'}, expectedRevision: 99},
+      }, 'req-cp-conflict');
+      assert.equal(cpConflict.ok, false);
+      assert.equal(cpConflict.error.code, 'checkpoint_conflict');
+
+      const cpList = await callOp(context, packageKey, 'list_runtime_writing_document_checkpoints', {manuscriptId});
+      assert.equal(cpList.ok, true, cpList.ok ? '' : JSON.stringify(cpList.error));
+      assert.equal((cpList.value as {revision: number}[])[0]?.revision, 1);
+
+      // 18. detect_runtime_latex_toolchain (via core.process.probeTools)
+      const toolchain = await callOp(context, packageKey, 'detect_runtime_latex_toolchain');
+      assert.equal(toolchain.ok, true, toolchain.ok ? '' : JSON.stringify(toolchain.error));
+      assert.equal((toolchain.value as {tools: {name: string}[]}).tools.length, 8);
+      assert.equal(typeof (toolchain.value as {available: boolean}).available, 'boolean');
+
+      // 19. read_runtime_manuscript_compile_pdf (via core.content-objects.readBytes)
+      const pdfRead = await callOp(context, packageKey, 'read_runtime_manuscript_compile_pdf', {runId: runPdfId});
+      assert.equal(pdfRead.ok, true, pdfRead.ok ? '' : JSON.stringify(pdfRead.error));
+      assert.equal(Buffer.from(pdfRead.value as number[]).toString('utf8'), '%PDF-1.7\n%synthetic\n');
+
+      // 20. cancel_runtime_manuscript_compile
+      const cancelled = await callOp(context, packageKey, 'cancel_runtime_manuscript_compile', {runId: uuid('a')}, 'req-cancel-1');
+      assert.equal(cancelled.ok, true, cancelled.ok ? '' : JSON.stringify(cancelled.error));
+      await store.query(async db => {
+        const row = await db.get<{cancellation_requested: number | bigint}>('select cancellation_requested from manuscript_compile_runs where id = ?1', uuid('a'));
+        assert.equal(Number(row?.cancellation_requested), 1);
+      });
     } finally {
       await dataService.shutdown();
       await store.sharedAgentConnection().close();

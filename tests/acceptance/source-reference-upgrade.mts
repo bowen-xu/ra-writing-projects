@@ -183,9 +183,11 @@ try {
       assert.deepEqual(status.hostTriggers, [
         'content_object_gc_compile_artifact_delete',
         'content_object_gc_compile_artifact_insert',
+        'content_object_references',
         'writing_agent_workspace_generation_no_delete',
         'writing_note_catalog_file_insert',
         'writing_note_catalog_file_update',
+        'writing_note_catalog_file_values',
         'writing_note_catalog_manuscript_update',
       ]);
       assert.deepEqual(status.references, [

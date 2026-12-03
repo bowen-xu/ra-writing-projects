@@ -101,13 +101,15 @@ export const WRITING_TRIGGERS: readonly string[] = [
 ];
 
 // writing_note_catalog_file_values and the three writing_note_catalog_{file,manuscript}_*
-// triggers call Core's ra_* collation/folding SQL functions (migration 0201), so they stay
-// Core-owned hostTriggers / Core read views recorded in plugin_data_crossings until a future
-// writing migration replaces those triggers with pure plugin-side projection.
+// triggers call Core's ra_* collation/folding SQL functions (migration 0201); Core's
+// transitive hostTrigger authorization allows them without exposing internal Core views in reads.
 export const WRITING_VIEWS: readonly string[] = [];
 
-export const WRITING_READS: readonly string[] = [
-  "writing_note_catalog_file_values",
+export const WRITING_READS: readonly string[] = [];
+
+export const WRITING_PARTICIPANTS: readonly string[] = [
+  "core.content-objects",
+  "core.process",
 ];
 
 export const WRITING_STATEMENTS: readonly StatementSpec[] = [
@@ -265,6 +267,41 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text],
     columns: [text, integer, nullableText],
   },
+  {
+    id: "project-compile-cancel",
+    path: "data/project-compile-cancel.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-files",
+    path: "data/project-files.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, text, integer, text, text],
+  },
+  {
+    id: "project-checkpoint-paths",
+    path: "data/project-checkpoint-paths.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text],
+  },
+  {
+    id: "project-checkpoint-read",
+    path: "data/project-checkpoint-read.v1.sql",
+    access: "read",
+    parameters: [text, text],
+    columns: [integer, text],
+  },
+  {
+    id: "project-checkpoint-upsert",
+    path: "data/project-checkpoint-upsert.v1.sql",
+    access: "write",
+    parameters: [text, text, integer, text],
+    columns: [],
+  },
 ];
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
@@ -272,16 +309,22 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "get_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "archive_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "restore_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "list_runtime_manuscript_files", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "save_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "list_runtime_manuscript_recovery_drafts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "save_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "clear_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "list_runtime_writing_document_checkpoints", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "save_runtime_writing_document_checkpoint", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "list_runtime_manuscript_citation_bindings", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_runtime_manuscript_bibliography_status", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "detect_runtime_latex_toolchain", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_latest_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_latest_pdf_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "read_runtime_manuscript_compile_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "cancel_runtime_manuscript_compile", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
 ];
 
 export const WRITING_ON_DELETE = [
@@ -300,6 +343,7 @@ export const WRITING_PLUGIN_DATA = {
   triggers: WRITING_TRIGGERS,
   views: WRITING_VIEWS,
   reads: WRITING_READS,
+  participants: WRITING_PARTICIPANTS,
   migrations: [] as readonly {readonly version: number; readonly path: string}[],
   statements: WRITING_STATEMENTS,
   operations: WRITING_BACKEND_OPERATIONS,

@@ -95,6 +95,8 @@ const BACKEND_WRITE_OPERATIONS = new Set<string>([
   "save_runtime_writing_session",
   "save_runtime_manuscript_recovery_draft",
   "clear_runtime_manuscript_recovery_draft",
+  "save_runtime_writing_document_checkpoint",
+  "cancel_runtime_manuscript_compile",
 ]);
 
 let requestCounter = 0;

@@ -8,7 +8,7 @@ import {realpathSync} from "node:fs";
 import {readdir, stat} from "node:fs/promises";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
-import * as projects from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-projects-protocol.js";
+import * as projects from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/project-files-protocol.js";
 import * as preview from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/protocol.js";
 import {readJson, writeJson} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/streaming-payload.js";
 import {InputSerde, OutputSerde, inputOperation, type Input, type Output} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";

@@ -184,6 +184,9 @@ try {
         'content_object_gc_compile_artifact_delete',
         'content_object_gc_compile_artifact_insert',
         'writing_agent_workspace_generation_no_delete',
+        'writing_note_catalog_file_insert',
+        'writing_note_catalog_file_update',
+        'writing_note_catalog_manuscript_update',
       ]);
       assert.deepEqual(status.references, [
         ['agent_execution_workspaces', 'conversation_id'],
@@ -198,12 +201,14 @@ try {
         {kind: 'trigger', name: 'writing_agent_file_delivery_prepared', table: 'writing_agent_file_deliveries'},
         {kind: 'trigger', name: 'writing_agent_workspace_generation_turn_finished', table: 'writing_agent_workspace_generations'},
         {kind: 'view', name: 'content_object_references', table: 'manuscript_compile_artifacts'},
+        {kind: 'view', name: 'writing_note_catalog_file_values', table: 'manuscript_files'},
+        {kind: 'view', name: 'writing_note_catalog_file_values', table: 'manuscripts'},
       ]);
       await store.query(async db => {
         assert.equal(Number((await db.get('select max(version) as version from schema_migrations'))?.version), latest);
         assert.equal((await db.get('select sha256 from migration_checksums where version=?1', migration.version))?.sha256, migration.sha256);
         assert.equal(Number((await db.get<{c: number | bigint}>("select count(*) as c from plugin_data_adoptions where plugin_id='writing_projects'"))?.c), 34);
-        assert.equal(Number((await db.get<{c: number | bigint}>("select count(*) as c from plugin_data_crossings where plugin_id='writing_projects'"))?.c), 4);
+        assert.equal(Number((await db.get<{c: number | bigint}>("select count(*) as c from plugin_data_crossings where plugin_id='writing_projects'"))?.c), 6);
         assert.deepEqual(await db.all('pragma foreign_key_check'), []);
       });
     } finally {await store.sharedAgentConnection().close();}
@@ -262,6 +267,6 @@ try {
 
 console.log(JSON.stringify({
   status: 'passed', migrationFrom: deployedVersion, migratedTo: migration.version, startupVersion: latest,
-  rebuilt, keptObjects, foreignKeysRemoved: 2, writingTablesAdopted: 34, recordedCrossings: 4,
+  rebuilt, keptObjects, foreignKeysRemoved: 2, writingTablesAdopted: 34, recordedCrossings: 6,
   nativeProjectHostHandshake: true, deleteNotificationPaths: ['expired-trash purge', 'failed-import take-back'], coldReopen: 2,
 }));

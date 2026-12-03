@@ -1,0 +1,307 @@
+export interface StatementFieldSpec {
+  readonly dataType: "integer" | "real" | "text" | "blob";
+  readonly nullable: boolean;
+}
+
+export interface StatementSpec {
+  readonly id: string;
+  readonly path: string;
+  readonly access: "read" | "write";
+  readonly parameters: readonly StatementFieldSpec[];
+  readonly columns: readonly StatementFieldSpec[];
+}
+
+export interface OperationSpec {
+  readonly name: string;
+  readonly capability: string;
+  readonly access: "read" | "write";
+}
+
+export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
+
+const text: StatementFieldSpec = {dataType: "text", nullable: false};
+const nullableText: StatementFieldSpec = {dataType: "text", nullable: true};
+const integer: StatementFieldSpec = {dataType: "integer", nullable: false};
+const nullableInteger: StatementFieldSpec = {dataType: "integer", nullable: true};
+
+const MANUSCRIPT_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, text, text, text, text];
+const SESSION_COLUMNS: readonly StatementFieldSpec[] = [text, text, nullableText, text, text, text];
+const DRAFT_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, text, text];
+const CITATION_BINDING_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, text, text, text, text];
+
+export const WRITING_ADOPTED_TABLES: readonly string[] = [
+  "citation_bindings",
+  "managed_bibliographies",
+  "manuscript_bibliography_entries",
+  "manuscript_bibliography_files",
+  "manuscript_bibliography_members",
+  "manuscript_citation_key_bases",
+  "manuscript_citation_key_writes",
+  "manuscript_compile_artifacts",
+  "manuscript_compile_diagnostics",
+  "manuscript_compile_runs",
+  "manuscript_files",
+  "manuscript_recovery_drafts",
+  "manuscripts",
+  "writing_agent_delivery_proofs",
+  "writing_agent_delivery_results",
+  "writing_agent_delivery_tool_calls",
+  "writing_agent_file_deliveries",
+  "writing_agent_workspace_generations",
+  "writing_document_checkpoints",
+  "writing_note_catalog",
+  "writing_note_catalog_body",
+  "writing_note_catalog_body_search",
+  "writing_note_catalog_body_search_config",
+  "writing_note_catalog_body_search_data",
+  "writing_note_catalog_body_search_docsize",
+  "writing_note_catalog_body_search_idx",
+  "writing_note_catalog_counts",
+  "writing_note_catalog_metadata_search",
+  "writing_note_catalog_metadata_search_config",
+  "writing_note_catalog_metadata_search_data",
+  "writing_note_catalog_metadata_search_docsize",
+  "writing_note_catalog_metadata_search_idx",
+  "writing_note_catalog_state",
+  "writing_sessions",
+];
+
+export const WRITING_FOREIGN_KEY_TARGETS: readonly string[] = [
+  "agent_execution_workspaces",
+  "agent_submissions",
+  "content_objects",
+  "research_projects",
+];
+
+export const WRITING_TRIGGERS: readonly string[] = [
+  "citation_binding_source_removed",
+  "writing_agent_delivery_proofs_immutable",
+  "writing_agent_delivery_proofs_no_delete",
+  "writing_agent_delivery_results_immutable",
+  "writing_agent_delivery_results_no_delete",
+  "writing_agent_delivery_tool_calls_immutable",
+  "writing_agent_delivery_tool_calls_no_delete",
+  "writing_agent_workspace_generation_identity_immutable",
+  "writing_agent_workspace_generation_state_guard",
+  "writing_note_catalog_body_generation_delete",
+  "writing_note_catalog_body_generation_insert",
+  "writing_note_catalog_body_generation_update",
+  "writing_note_catalog_body_search_delete",
+  "writing_note_catalog_body_search_insert",
+  "writing_note_catalog_body_search_update",
+  "writing_note_catalog_counts_delete",
+  "writing_note_catalog_counts_insert",
+  "writing_note_catalog_counts_update",
+  "writing_note_catalog_generation_delete",
+  "writing_note_catalog_generation_insert",
+  "writing_note_catalog_generation_update",
+  "writing_note_catalog_search_delete",
+  "writing_note_catalog_search_insert",
+  "writing_note_catalog_search_update",
+];
+
+// writing_note_catalog_file_values and the three writing_note_catalog_{file,manuscript}_*
+// triggers call Core's ra_* collation/folding SQL functions (migration 0201), so they stay
+// Core-owned hostTriggers / Core read views recorded in plugin_data_crossings until a future
+// writing migration replaces those triggers with pure plugin-side projection.
+export const WRITING_VIEWS: readonly string[] = [];
+
+export const WRITING_READS: readonly string[] = [
+  "writing_note_catalog_file_values",
+];
+
+export const WRITING_STATEMENTS: readonly StatementSpec[] = [
+  {
+    id: "source-delete-detach-citation-bindings",
+    path: "data/source-delete-detach-citation-bindings.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "source-delete-detach-bibliography-entries",
+    path: "data/source-delete-detach-bibliography-entries.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-list",
+    path: "data/project-list.v1.sql",
+    access: "read",
+    parameters: [],
+    columns: MANUSCRIPT_COLUMNS,
+  },
+  {
+    id: "project-get",
+    path: "data/project-get.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: MANUSCRIPT_COLUMNS,
+  },
+  {
+    id: "project-archive",
+    path: "data/project-archive.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-restore",
+    path: "data/project-restore.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-session",
+    path: "data/project-session.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: SESSION_COLUMNS,
+  },
+  {
+    id: "project-session-upsert",
+    path: "data/project-session-upsert.v1.sql",
+    access: "write",
+    parameters: [text, text, nullableText, text, text],
+    columns: [],
+  },
+  {
+    id: "project-drafts",
+    path: "data/project-drafts.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: DRAFT_COLUMNS,
+  },
+  {
+    id: "project-draft-get",
+    path: "data/project-draft-get.v1.sql",
+    access: "read",
+    parameters: [text, text],
+    columns: DRAFT_COLUMNS,
+  },
+  {
+    id: "project-draft-upsert",
+    path: "data/project-draft-upsert.v1.sql",
+    access: "write",
+    parameters: [text, text, text, text],
+    columns: [],
+  },
+  {
+    id: "project-draft-expire",
+    path: "data/project-draft-expire.v1.sql",
+    access: "write",
+    parameters: [],
+    columns: [],
+  },
+  {
+    id: "project-draft-prune-manuscript",
+    path: "data/project-draft-prune-manuscript.v1.sql",
+    access: "write",
+    parameters: [text, integer],
+    columns: [],
+  },
+  {
+    id: "project-draft-prune-global",
+    path: "data/project-draft-prune-global.v1.sql",
+    access: "write",
+    parameters: [integer],
+    columns: [],
+  },
+  {
+    id: "project-draft-delete",
+    path: "data/project-draft-delete.v1.sql",
+    access: "write",
+    parameters: [text, text],
+    columns: [],
+  },
+  {
+    id: "project-citation-bindings",
+    path: "data/project-citation-bindings.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: CITATION_BINDING_COLUMNS,
+  },
+  {
+    id: "project-bibliography-status",
+    path: "data/project-bibliography-status.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, nullableText, nullableText, text],
+  },
+  {
+    id: "project-compile-get",
+    path: "data/project-compile-get.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, text, text, text, nullableInteger, nullableText, nullableText],
+  },
+  {
+    id: "project-compile-latest",
+    path: "data/project-compile-latest.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text],
+  },
+  {
+    id: "project-compile-latest-pdf",
+    path: "data/project-compile-latest-pdf.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text],
+  },
+  {
+    id: "project-compile-diagnostics",
+    path: "data/project-compile-diagnostics.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, nullableText, nullableInteger, nullableInteger],
+  },
+  {
+    id: "project-compile-artifacts",
+    path: "data/project-compile-artifacts.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, integer, nullableText],
+  },
+];
+
+export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
+  {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "get_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "archive_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "restore_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "get_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "save_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "list_runtime_manuscript_recovery_drafts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "save_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "clear_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "list_runtime_manuscript_citation_bindings", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "get_runtime_manuscript_bibliography_status", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "get_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "get_latest_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "get_latest_pdf_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+];
+
+export const WRITING_ON_DELETE = [
+  {
+    entity: "source.item",
+    statements: [
+      "source-delete-detach-citation-bindings",
+      "source-delete-detach-bibliography-entries",
+    ],
+  },
+] as const;
+
+export const WRITING_PLUGIN_DATA = {
+  adopts: WRITING_ADOPTED_TABLES,
+  foreignKeyTargets: WRITING_FOREIGN_KEY_TARGETS,
+  triggers: WRITING_TRIGGERS,
+  views: WRITING_VIEWS,
+  reads: WRITING_READS,
+  migrations: [] as readonly {readonly version: number; readonly path: string}[],
+  statements: WRITING_STATEMENTS,
+  operations: WRITING_BACKEND_OPERATIONS,
+  onDelete: WRITING_ON_DELETE,
+} as const;

@@ -7,7 +7,9 @@ const builder = "scripts/build-writing-projects-plugin.mjs";
 
 test("the writing plugin delegates to the TypeScript frontend artifact builder", async () => {
   const source = await readFile(builder, "utf8");
-  assert.match(source, /buildFrontendPlugin\("writing_projects"\)/u);
+  assert.match(source, /buildFrontendPlugin\(\{/u);
+  assert.match(source, /backendEntry:\s*"backend\/src\/main\.ts"/u);
+  assert.match(source, /pluginData:\s*WRITING_PLUGIN_DATA/u);
   assert.doesNotMatch(source, /build-writing-native-plugin|cargo|rustc/u);
 });
 

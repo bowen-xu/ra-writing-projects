@@ -89,11 +89,34 @@ const RUNTIME_OPERATIONS = {
   list_writing_document_checkpoints: "list_runtime_writing_document_checkpoints",
 } as const;
 
+const BACKEND_WRITE_OPERATIONS = new Set<string>([
+  "archive_runtime_manuscript",
+  "restore_runtime_manuscript",
+  "save_runtime_writing_session",
+  "save_runtime_manuscript_recovery_draft",
+  "clear_runtime_manuscript_recovery_draft",
+]);
+
+let requestCounter = 0;
+
+function createWriteRequestId(operation: string): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  requestCounter += 1;
+  return `${operation}-${Date.now()}-${requestCounter}`;
+}
+
 type Request = <T>(operation: string, payload?: Readonly<Record<string, unknown>>) => Promise<T>;
 
 function requestFor(transport: PluginTransport, capability: string): Request {
   return <T>(operation: string, payload: Readonly<Record<string, unknown>> = {}) =>
-    transport.request<T>({capability, operation, payload});
+    transport.request<T>({
+      capability,
+      operation,
+      payload,
+      ...(BACKEND_WRITE_OPERATIONS.has(operation) ? {requestId: createWriteRequestId(operation)} : {}),
+    });
 }
 
 function runtimeOperation(operation: string): string {

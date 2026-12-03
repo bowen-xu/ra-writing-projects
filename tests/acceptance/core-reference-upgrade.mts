@@ -30,6 +30,8 @@ import {fixture as fileFixture, key} from '../../../../ra-workbench/services/cor
 
 const deployedVersion = 237;
 const migration = MIGRATIONS.find(value => value.version === deployedVersion + 1); assert.ok(migration);
+/** What the application's startup brings a deployed database to, migration 238 included. */
+const latest = MIGRATIONS.at(-1)?.version; assert.ok(latest !== undefined && latest >= migration.version);
 const libraryPath = sqliteLibraryResource(process.platform, process.env.RESEARCH_ASSISTANT_SQLITE_LIBRARY);
 /** A cold connection of the application's worker; the application enables foreign keys at startup. */
 const open = async (file: string): Promise<Connection> => {const db = await WorkerConnection.open(file, {libraryPath}); await db.exec('pragma foreign_keys = on'); return db;};
@@ -165,7 +167,7 @@ try {
         AppStorePorts.withEvents(new RuntimeEvents(() => {}), {...sources(), noteProjectionRuntime: runtime}));
       try {
         await store.query(async sql => {
-          assert.equal(Number((await sql.get('select max(version) as version from schema_migrations'))?.version), migration.version);
+          assert.equal(Number((await sql.get('select max(version) as version from schema_migrations'))?.version), latest);
           assert.equal((await sql.get('select sha256 from migration_checksums where version=?1', migration.version))?.sha256, migration.sha256);
           for (const table of rebuilt) assert.deepEqual((await sql.all(`pragma foreign_key_list(${table})`)), [], table);
           assert.deepEqual(await sql.all('pragma foreign_key_check'), []);
@@ -211,5 +213,5 @@ try {
     assert.deepEqual(saved.value, {status: 'committed', itemId: f.id}); assert.equal(f.held, 0);
   } finally {for (const cleanup of cleanups.reverse()) await cleanup();}
 }
-console.log(JSON.stringify({status: 'passed', migrationFrom: deployedVersion, migratedTo: migration.version, rebuilt, kept,
+console.log(JSON.stringify({status: 'passed', migrationFrom: deployedVersion, migratedTo: migration.version, startupVersion: latest, rebuilt, kept,
   rowsPreserved: tables, triggersIndexesAndChildrenKept: true, startupUpgradesItself: true, coldReopen: 2, ownersRefuseBeforeRemoval: ['Agent 变更集', 'Git 工作区'], dependentsFollow: ['Agent 指令信任']}));

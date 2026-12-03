@@ -1,0 +1,1 @@
+update manuscript_bibliography_entries set literature_item_id = null where literature_item_id = ?1

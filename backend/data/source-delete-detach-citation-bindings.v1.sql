@@ -1,0 +1,1 @@
+update citation_bindings set literature_item_id = null where literature_item_id = ?1

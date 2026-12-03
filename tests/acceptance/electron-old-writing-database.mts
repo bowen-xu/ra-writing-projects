@@ -97,7 +97,7 @@ try {
     const session = await reopened.get('select open_paths_json,active_path from writing_sessions where manuscript_id=?1', manuscriptId);
     const draft = await reopened.get('select content,base_sha256 from manuscript_recovery_drafts where manuscript_id=?1 and relative_path=\'main.tex\'', manuscriptId);
     const files = await reopened.all('select relative_path,byte_size,sha256 from manuscript_files where manuscript_id=?1 order by relative_path', manuscriptId);
-    assert.equal(Number(version?.version), 240);
+    assert.equal(Number(version?.version), 241);
     assert.deepEqual(manuscript, {title: 'Legacy v218 manuscript', root_path: 'main.tex', status: 'active'});
     assert.deepEqual(session, {open_paths_json: '["main.tex"]', active_path: 'main.tex'});
     assert.deepEqual(draft, {content: recovery, base_sha256: sourceHash});
@@ -105,7 +105,7 @@ try {
     assert.ok(files.some((row: {relative_path?: string; byte_size?: number | bigint; sha256?: string}) => row.relative_path === 'main.tex' && Number(row.byte_size) === Buffer.byteLength(source) && row.sha256 === sourceHash));
     assert.ok(files.some((row: {relative_path?: string; byte_size?: number | bigint; sha256?: string}) => row.relative_path === `.ranote-assets/${assetId}` && Number(row.byte_size) === asset.length && row.sha256 === assetHash));
   } finally {await reopened.close();}
-  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 240, manuscriptId, first, second, coldReopen: true, legacyWritingRecordsRestored: true}));
+  console.log(JSON.stringify({status: 'passed', migrationFrom: migrationVersion, migratedTo: 241, manuscriptId, first, second, coldReopen: true, legacyWritingRecordsRestored: true}));
 } finally {
   if (active !== undefined) await active.close().catch(() => undefined);
   await rm(profile, {recursive: true, force: true});

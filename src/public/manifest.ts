@@ -3,6 +3,7 @@ import type {BuiltinPluginManifest} from "@research-assistant/workbench-sdk";
 /** Pure build and application declaration; importing it cannot load the workspace. */
 export const writingProjectsManifest = {
   id: "writing_projects",
+  nativeRole: "project",
   displayName: "写作项目",
   description: "管理稿件、文件、参考文献与写作笔记。",
   apiVersion: 1,

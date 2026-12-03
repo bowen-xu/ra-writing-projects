@@ -196,7 +196,7 @@ try {
     return f;
   }
   try {
-    for (const [owner, message] of [['change set', '稿件仍有Agent 变更集，不能删除；本次未删除。'], ['Git workspace', '稿件仍有Git 工作区，不能删除；本次未删除。']] as const) {
+    for (const [owner, message] of [['change set', '稿件仍有 Agent 变更集，不能删除；未清除任何文件。'], ['Git workspace', '稿件仍有 Git 工作区，不能删除；未清除任何文件。']] as const) {
       const f = await record(owner), saved = outcome();
       await assert.rejects(deleteProject(f.makeOperation({kind: 'List'}), f.manager, f.deletion, saved), (cause: unknown) => {
         assert.ok(cause instanceof NativeHostError); assert.equal(cause.code, 'storage_error'); assert.equal(cause.message, message);

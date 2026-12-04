@@ -83,6 +83,7 @@
     "test:acceptance:backend": "node --experimental-transform-types tests/acceptance/backend-operations.mts",
     "test:acceptance:bibliography": "node --experimental-transform-types tests/acceptance/bibliography-operations.mts",
     "test:acceptance:transfer": "node --experimental-transform-types tests/acceptance/transfer-operations.mts",
+    "test:acceptance:frontend-transport": "node --experimental-transform-types tests/acceptance/frontend-transport.mts",
     "test:acceptance:references": "node --experimental-transform-types tests/acceptance/core-reference-upgrade.mts",
     "test:acceptance:source-references": "node --experimental-transform-types tests/acceptance/source-reference-upgrade.mts",
     "test:acceptance:electron": "node --experimental-transform-types tests/acceptance/electron-runtime-composition.mts",

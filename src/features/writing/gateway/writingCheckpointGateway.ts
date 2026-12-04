@@ -40,18 +40,29 @@ export function createMemoryWritingCheckpointGateway(storage: Map<string, Writin
 const browserCheckpoints = createMemoryWritingCheckpointGateway(new Map());
 let active: {readonly transport: PluginTransport; readonly gateway: WritingCheckpointGateway} | undefined;
 
+let writeRequestCounter = 0;
+function createWriteRequestId(operation: string): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  writeRequestCounter += 1;
+  return `${operation}-${Date.now()}-${writeRequestCounter}`;
+}
+
 export function createTransportWritingCheckpointGateway(transport: PluginTransport): WritingCheckpointGateway {
-  const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
+  const read = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
     transport.request<T>({capability: "writing.project-files", operation, payload});
+  // Saving a checkpoint is a write operation the backend declares, so the host
+  // data service requires a request id.
+  const write = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
+    transport.request<T>({capability: "writing.project-files", operation, payload, requestId: createWriteRequestId(operation)});
   return {
-    async save(write) {
-      const expected = decodeWritingDocumentCheckpoint(write.checkpoint);
-      const saved = decodeWritingCheckpointRecord(await request<unknown>("save_runtime_writing_document_checkpoint", {write}));
+    async save(writeArgs) {
+      const expected = decodeWritingDocumentCheckpoint(writeArgs.checkpoint);
+      const saved = decodeWritingCheckpointRecord(await write<unknown>("save_runtime_writing_document_checkpoint", {write: writeArgs}));
       if (JSON.stringify(saved.checkpoint) !== JSON.stringify(expected)) throw new Error("写作检查点回执与请求不匹配");
       return saved;
     },
     async list(manuscriptId) {
-      const rows = await request<unknown>("list_runtime_writing_document_checkpoints", {manuscriptId});
+      const rows = await read<unknown>("list_runtime_writing_document_checkpoints", {manuscriptId});
       if (!Array.isArray(rows)) throw new Error("无效的写作检查点响应");
       return rows.map(value => {
         const row = decodeWritingCheckpointRecord(value);

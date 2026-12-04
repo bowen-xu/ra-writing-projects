@@ -89,7 +89,9 @@ const RUNTIME_OPERATIONS = {
   list_writing_document_checkpoints: "list_runtime_writing_document_checkpoints",
 } as const;
 
-const BACKEND_WRITE_OPERATIONS = new Set<string>([
+/** The backend write operations reached through this gateway. Saving a document
+ * checkpoint and importing a note asset have their own gateways. */
+export const BACKEND_WRITE_OPERATIONS = new Set<string>([
   "create_runtime_manuscript",
   "update_runtime_manuscript",
   "archive_runtime_manuscript",

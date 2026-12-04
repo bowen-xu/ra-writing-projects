@@ -203,6 +203,13 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     columns: [text, text, text, integer, text, text],
   },
   {
+    id: "project-context-current-file",
+    path: "data/project-context-current-file.v1.sql",
+    access: "read",
+    parameters: [text, text],
+    columns: [text],
+  },
+  {
     id: "project-checkpoint-paths",
     path: "data/project-checkpoint-paths.v1.sql",
     access: "read",

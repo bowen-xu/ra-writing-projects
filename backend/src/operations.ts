@@ -8,6 +8,7 @@ import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/re
 import {createWritingBibliographyHandlers} from "./operations-bibliography.ts";
 import {createWritingCatalogAndExportHandlers} from "./operations-catalog-export.ts";
 import {createWritingCompileHandlers} from "./operations-compile.ts";
+import {createWritingContextSourceHandler} from "./context-source.ts";
 import {createWritingDirectoryHandlers} from "./operations-directories.ts";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
 import {createWritingTransferHandlers} from "./operations-transfer.ts";
@@ -66,6 +67,7 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
     ...createWritingBibliographyHandlers(),
     ...createWritingCatalogAndExportHandlers(),
     ...createWritingCompileHandlers(),
+    ...createWritingContextSourceHandler(),
     ...createWritingDirectoryHandlers(),
     ...createWritingExtraHandlers(),
     ...createWritingTransferHandlers(),

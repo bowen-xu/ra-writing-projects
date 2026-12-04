@@ -339,7 +339,7 @@ packages:
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-xUr4mgYNU3H7PYbdp2B/15G6EcQnMEUvIldBLpuLJtdZLpJLWsauicN0Tpky+4d3+6a5IajeAZ4WIyffLAqEdQ==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-6Mh8Jf+HMQBOhcmKULuuQaQkHEgwwYjXPSSkrOSzDp6b7lcXb118rBgVOCtQGG9xVHnE0UNRCokTBg5B6pRy7Q==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35

@@ -7,6 +7,11 @@ export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
 /** The capability of the import preview alone: it reads a user's path and
  * reports what an import would bring in, without changing anything. */
 export const WRITING_IMPORT_PREVIEW_CAPABILITY = "writing.import-preview";
+/** The operation by which an Agent session reads a manuscript file (`context-source.ts`). */
+export const READ_CONTEXT_SOURCE = "read_context_source";
+/** What this package offers Agent sessions: the current content of a manuscript file
+ * named by a context. Core checks the declaration with the package's data. */
+export const WRITING_AGENT = {contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]} as const;
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
@@ -22,6 +27,8 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "delete_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "list_runtime_manuscript_files", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "read_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  /** Read for Agent sessions over the package's declared context source; Core calls it directly. */
+  {name: "read_context_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "save_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "create_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "rename_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},

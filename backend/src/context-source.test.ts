@@ -1,0 +1,114 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import path from "node:path";
+import {describe, expect, it} from "vitest";
+import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
+import {createWritingContextSourceHandler} from "./context-source.ts";
+import {READ_CONTEXT_SOURCE, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {WRITING_STATEMENTS} from "./statement-specs.ts";
+
+const root = path.resolve(import.meta.dirname, "..");
+const sha = (value: string) => createHash("sha256").update(value).digest("hex");
+const text = (value: string): DataValue => ({kind: "text", value});
+const integer = (value: bigint): DataValue => ({kind: "integer", value});
+const ID = "11111111-1111-4111-8111-111111111111";
+const BODY = "\\documentclass{article}\nZephyr rises over the ridge.\n";
+
+function manuscript(status = "active"): readonly DataValue[] {
+  return [text(ID), text("__standalone_writing__"), text("Paper"), text("main.tex"), text(status), text("2026-12-01T00:00:00.000Z"), text("2026-12-02T00:00:00.000Z")];
+}
+function file(pathname = "main.tex", kind = "tex", digest = sha(BODY), body = BODY): readonly DataValue[] {
+  return [text(ID), text(pathname), text(kind), integer(BigInt(Buffer.byteLength(body))), text(digest), text("2026-12-02T00:00:00.000Z")];
+}
+
+interface Rows {
+  readonly current?: readonly (readonly DataValue[])[];
+  readonly project?: readonly (readonly DataValue[])[];
+  readonly files?: readonly (readonly DataValue[])[];
+}
+/** One read of `main.tex` over the rows and the disk file the test supplies. */
+const REQUEST: JsonValue = {kind: "manuscriptFile", resourceId: ID, path: "main.tex"};
+function setup(rows: Rows = {}, disk: string | Error = BODY, request: JsonValue = REQUEST) {
+  const asked: string[] = [];
+  const context: OperationContext = {
+    operation: READ_CONTEXT_SOURCE,
+    access: "read",
+    payload: {request},
+    async read(statement) {
+      asked.push(statement);
+      if (statement === "project-context-current-file") return [...(rows.current ?? [[text(sha(BODY))]])];
+      if (statement === "project-get") return [...(rows.project ?? [manuscript()])];
+      if (statement === "project-files") return [...(rows.files ?? [file()])];
+      throw new Error(`unexpected statement ${statement}`);
+    },
+    async write() {throw new Error("a read must not write");},
+    async notifyDelete() {throw new Error("a read must not notify a delete");},
+    async callParticipant(participant, action, request) {
+      asked.push(`${participant}.${action}`);
+      expect([participant, action, request]).toEqual(["core.workspace-files", "readText", {adoptedRoot: "manuscripts", scope: ID, relativePath: "source/main.tex"}]);
+      if (disk instanceof Error) throw disk;
+      return {content: disk, sha256: sha(disk)};
+    },
+  };
+  return {context, asked, read: () => createWritingContextSourceHandler()[READ_CONTEXT_SOURCE]!(context)};
+}
+
+/** The read ends with the failure the package declares for it. */
+async function refused(read: Promise<unknown>, code: string): Promise<void> {
+  let cause: unknown;
+  await read.then(() => undefined, (error: unknown) => {cause = error;});
+  expect(cause).toBeInstanceOf(BackendFailure);
+  expect((cause as BackendFailure).code).toBe(code);
+}
+
+describe("the context source of a manuscript file", () => {
+  it("is declared as one read operation over one statement that selects the registered digest", () => {
+    expect(WRITING_BACKEND_OPERATIONS.filter(op => op.name === READ_CONTEXT_SOURCE)).toEqual([
+      {name: READ_CONTEXT_SOURCE, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+    ]);
+    expect(WRITING_STATEMENTS.filter(statement => statement.id === "project-context-current-file")).toEqual([
+      {id: "project-context-current-file", path: "data/project-context-current-file.v1.sql", access: "read",
+        parameters: [{dataType: "text", nullable: false}, {dataType: "text", nullable: false}], columns: [{dataType: "text", nullable: false}]},
+    ]);
+    expect(readFileSync(path.join(root, "data/project-context-current-file.v1.sql"), "utf8")).toBe(
+      "select sha256 from manuscript_files where manuscript_id=?1 and relative_path=?2 and file_kind in ('tex','bib','style')");
+    // The package declares the kind of context source this operation reads.
+    expect(WRITING_AGENT).toEqual({contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]});
+  });
+
+  it("states the file as it is on disk, with the identity and revision the Agent context has always used", async () => {
+    const {read, asked} = setup();
+    expect(await read()).toEqual({
+      sourceId: `writing:${sha(`${ID}/main.tex`)}`, kind: "manuscript", resourceId: "main.tex", revision: `sha256:${sha(BODY)}`,
+      anchor: JSON.stringify({manuscriptId: ID, diskSha256: sha(BODY), bufferRevision: null, startUtf16: null, endUtf16: null}), text: BODY,
+    });
+    // The registered digest, the project, its files, then the file itself.
+    expect(asked).toEqual(["project-context-current-file", "project-get", "project-files", "core.workspace-files.readText"]);
+  });
+
+  it("refuses a file that changed behind the registered digest, and one nobody registered", async () => {
+    await refused(setup({current: [[text(sha("an older save"))]]}).read(), "conflict");
+    await refused(setup({current: []}).read(), "unavailable");
+    await refused(setup({files: []}).read(), "unavailable");
+    // The digest is registered, but not as a file a context can read.
+    await refused(setup({files: [file("main.tex", "image")]}).read(), "unavailable");
+  });
+
+  it("refuses a file of a manuscript that is not active, or missing", async () => {
+    await refused(setup({project: [manuscript("archived")]}).read(), "unavailable");
+    await refused(setup({project: []}).read(), "unavailable");
+  });
+
+  it("refuses a file it cannot read from disk, or that is over the budget of one context", async () => {
+    await refused(setup({}, new Error("not_found")).read(), "unavailable");
+    const large = "x".repeat(8 * 1024 * 1024 + 1), digest = sha(large);
+    await refused(setup({current: [[text(digest)]], files: [file("main.tex", "tex", digest, large)]}, large).read(), "budget");
+  });
+
+  it("refuses a source of another kind, or a request it cannot read, before it touches the file", async () => {
+    const other = setup({}, BODY, {kind: "note", resourceId: ID});
+    await refused(other.read(), "unavailable");
+    expect(other.asked).toEqual([]);
+    await refused(setup({}, BODY, {kind: "manuscriptFile", resourceId: ID}).read(), "invalid_input");
+  });
+});

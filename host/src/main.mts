@@ -31,6 +31,7 @@ import type {PublicationInput, ProjectBibliographyEntry} from "../../.dependenci
 import {bibliographyProofDecision} from "./publication-proof.mts";
 import {bibliographyRegenerationDecision} from "./bibliography-regeneration.mts";
 import {parseInverseCandidates} from "./compile-synctex.mts";
+import {contextDecision, filesDecision, projectFromRow, readProject, rowInteger, rowText, rowsFiles} from "./context-source.mts";
 import type {Input as MutationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/mutation.js";
 import type {AdoptionInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/adoption.js";
 import type {Input as RekeyInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography/rekey.js";
@@ -168,32 +169,10 @@ function projectFromRows(rows: DataRows, manuscriptId: string): Manuscript {
   return projectFromRow(row, 0, manuscriptId);
 }
 
-function projectFromRow(row: readonly {readonly kind: string; readonly value: unknown}[], index: number, manuscriptId?: string): Manuscript {
-  if (row.length !== 7) throw new Error(`writing_host_input_invalid: manuscript row ${index} has invalid columns`);
-  const values = row.map((value, column) => {
-    if (value.kind !== "text") throw new Error(`writing_host_input_invalid: manuscript row column ${column} requires text`);
-    if (typeof value.value !== "string") throw new Error(`writing_host_input_invalid: manuscript row column ${column} requires text`);
-    return value.value;
-  });
-  const [id, projectId, title, rootPath, status, createdAt, updatedAt] = values;
-  if (manuscriptId !== undefined && id !== manuscriptId || projectId === undefined || title === undefined || rootPath === undefined || status === undefined || createdAt === undefined || updatedAt === undefined) {
-    throw new Error("writing_host_input_invalid: manuscript has another identity");
-  }
-  return {id, projectId, title, rootPath, status, createdAt, updatedAt};
-}
-
 function projectDecision(rows: DataRows, manuscriptId: string): {readonly kind: "project"; readonly manuscript: Manuscript} | {readonly kind: "rejected"; readonly reason: "manuscriptNotFound"} {
   if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
   const row = rows.rows[0];
   return row === undefined ? {kind: "rejected", reason: "manuscriptNotFound"} : {kind: "project", manuscript: projectFromRow(row, 0, manuscriptId)};
-}
-
-function readProject(rows: DataRows, manuscriptId: string): Manuscript | undefined {
-  if (rows.rows.length > 1) throw new Error("writing_host_input_invalid: manuscript has multiple rows");
-  const row = rows.rows[0];
-  if (row === undefined) return undefined;
-  const manuscript = projectFromRow(row, 0, manuscriptId);
-  return manuscript;
 }
 
 function readExists(rows: DataRows, group: string): boolean {
@@ -203,32 +182,11 @@ function readExists(rows: DataRows, group: string): boolean {
   return value.value !== 0n;
 }
 
-function rowText(row: readonly DataValue[], column: number, group: string, index: number): string {
-  const value = row[column];
-  if (value?.kind !== "text") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires text`);
-  return value.value;
-}
-
 function rowOptionalText(row: readonly DataValue[], column: number, group: string, index: number): string | null {
   const value = row[column];
   if (value?.kind === "null") return null;
   if (value?.kind !== "text") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires text or null`);
   return value.value;
-}
-
-function rowInteger(row: readonly DataValue[], column: number, group: string, index: number): bigint {
-  const value = row[column];
-  if (value?.kind !== "integer") throw new Error(`writing_host_input_invalid: ${group} row ${index} column ${column} requires integer`);
-  return value.value;
-}
-
-function rowsFiles(rows: DataRows, manuscriptId: string): readonly ManuscriptFile[] {
-  return rows.rows.map((row, index) => {
-    if (row.length !== 6) throw new Error(`writing_host_input_invalid: file row ${index} has invalid columns`);
-    const id = rowText(row, 0, "file", index);
-    if (id !== manuscriptId) throw new Error("writing_host_input_invalid: file has another manuscript identity");
-    return {manuscriptId: id, relativePath: rowText(row, 1, "file", index), kind: rowText(row, 2, "file", index), sizeBytes: rowInteger(row, 3, "file", index), sha256: rowText(row, 4, "file", index), modifiedAt: rowText(row, 5, "file", index)};
-  });
 }
 
 function rowsSession(rows: DataRows, manuscriptId: string): WritingSession | null {
@@ -279,12 +237,6 @@ function deletionDecision(manuscriptId: string, rows: DataRows): Decision {
 
 function verifyDeletionDecision(manuscriptId: string, activeCompile: DataRows): Decision {
   return readExists(activeCompile, "active compile") ? {kind: "rejected", reason: "compileAlreadyRunning"} : {kind: "deletion", manuscriptId};
-}
-
-function filesDecision(manuscriptId: string, manuscriptRows: DataRows, files: DataRows | null): Decision {
-  if (readProject(manuscriptRows, manuscriptId) === undefined) return {kind: "rejected", reason: "manuscriptNotFound"};
-  if (files === null) throw new Error("writing_host_input_invalid: files snapshot missing");
-  return {kind: "files", files: rowsFiles(files, manuscriptId)};
 }
 
 function sessionDecision(manuscriptId: string, manuscriptRows: DataRows, session: DataRows | null): Decision {
@@ -613,29 +565,6 @@ function catalogDecision(input: CatalogInput): Decision {
   else if (read.kind === "failed" && input.analysis === null) effect = {kind: "error", cause: `writing_note_catalog_read_failed：${read.cause}`};
   else throw new Error("writing_host_input_invalid: catalog item analysis mismatch");
   return {kind: "catalogPreparation", decision: {phase: "finishItem", plan: {preparation: input.preparation, effect, duplicateIdentityCause: "writing_note_identity_duplicate：同一写作项目中存在重复的笔记标识，请核对文件。"}}};
-}
-
-const MAX_CONTEXT_BYTES = 8n * 1024n * 1024n;
-function contextRejected(reason: "invalidInput" | "conflict" | "unavailable" | "budget"): Decision { return {kind: "context", decision: {phase: "rejected", reason}}; }
-function contextValidate(request: {readonly manuscriptId: string; readonly files: readonly {readonly relativePath: string; readonly expectedDiskSha256: string; readonly buffer: {readonly revision: string; readonly text: string} | null; readonly selection: {readonly startUtf16: bigint; readonly endUtf16: bigint} | null}[]}): "invalidInput" | "budget" | null {
-  if (request.files.length === 0 || request.files.length > 256) return "invalidInput";
-  const paths = new Set<string>(); let bytes = 0n;
-  for (const file of request.files) {try {validateRelativePath(file.relativePath);} catch {return "invalidInput";} if (paths.has(file.relativePath) || !/^[0-9a-f]{64}$/iu.test(file.expectedDiskSha256)) return "invalidInput"; paths.add(file.relativePath); if (file.buffer !== null) bytes += BigInt(Buffer.byteLength(file.buffer.text, "utf8")); if (bytes > MAX_CONTEXT_BYTES) return "budget";}
-  return null;
-}
-function utf16Offset(text: string, target: bigint): number | null {let units = 0n; for (let index = 0; index < text.length;) {if (units === target) return index; const code = text.codePointAt(index)!; const width = code > 0xffff ? 2n : 1n; units += width; index += code > 0xffff ? 2 : 1; if (units > target) return null;} return units === target ? text.length : null;}
-function contextDecision(input: ContextInput): Decision {
-  if (input.phase === "validate") {const reason = contextValidate(input.request); return reason === null ? {kind: "context", decision: {phase: "validated"}} : contextRejected(reason);}
-  if (input.phase === "currentFile") {const row = input.rows.rows[0]; if (row?.length !== 1 || row[0]?.kind !== "text") return contextRejected("unavailable"); return {kind: "context", decision: {phase: "currentFile", request: {manuscriptId: input.manuscriptId, files: [{relativePath: input.relativePath, expectedDiskSha256: row[0].value, buffer: null, selection: null}]}}};}
-  if (input.phase === "project") {const project = readProject(input.rows, input.manuscriptId); return project?.status === "active" ? {kind: "context", decision: {phase: "projectAccepted"}} : contextRejected("unavailable");}
-  if (input.phase === "registered") return input.files.some(file => file.relativePath === input.relativePath && file.kind !== "image") ? {kind: "context", decision: {phase: "registered"}} : contextRejected("unavailable");
-  const file = input.file; if (input.diskHash.toLowerCase() !== file.expectedDiskSha256.toLowerCase()) return contextRejected("conflict");
-  const fullText = file.buffer?.text ?? input.disk; const materializedBytes = Math.max(Buffer.byteLength(input.disk, "utf8"), file.buffer === null ? 0 : Buffer.byteLength(file.buffer.text, "utf8")); let start = 0, end = fullText.length;
-  if (file.selection !== null) {if (file.selection.startUtf16 >= file.selection.endUtf16) return contextRejected("invalidInput"); const left = utf16Offset(fullText, file.selection.startUtf16), right = utf16Offset(fullText, file.selection.endUtf16); if (left === null || right === null || left >= right) return contextRejected("invalidInput"); start = left; end = right;}
-  const text = fullText.slice(start, end), usedBytes = input.usedBytes + BigInt(materializedBytes); if (usedBytes > MAX_CONTEXT_BYTES) return contextRejected("budget");
-  const revision = `sha256:${createHash("sha256").update(fullText).digest("hex")}`, sourceId = `writing:${createHash("sha256").update(`${input.manuscriptId}/${file.relativePath}`).digest("hex")}`;
-  const source: ContextText = {sourceId, kind: "manuscript", resourceId: file.relativePath, revision, anchor: JSON.stringify({manuscriptId: input.manuscriptId, diskSha256: input.diskHash, bufferRevision: file.buffer?.revision ?? null, startUtf16: file.selection?.startUtf16 ?? null, endUtf16: file.selection?.endUtf16 ?? null}), text};
-  return {kind: "context", decision: {phase: "materialized", source, usedBytes}};
 }
 
 function queryPrepare(query: PageCatalogQuery): {readonly plan: QueryPlan} | {readonly problem: {readonly kind: "invalidInput"; readonly cause: string}} {

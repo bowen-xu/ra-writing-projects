@@ -1,5 +1,6 @@
 import {buildFrontendPlugin} from "../.dependencies/sdk/tooling/frontend-plugin-build.mjs";
 import {WRITING_PLUGIN_DATA} from "../backend/src/plugin-data.ts";
+import {WRITING_AGENT} from "../backend/src/operation-specs.ts";
 
 await buildFrontendPlugin({
   role: "project",
@@ -14,4 +15,5 @@ await buildFrontendPlugin({
   nativeCapabilities: ["writing.project-files", "writing.import-preview"],
   nativeOperations: [],
   pluginData: WRITING_PLUGIN_DATA,
+  agent: WRITING_AGENT,
 });

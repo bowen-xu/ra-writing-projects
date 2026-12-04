@@ -348,6 +348,165 @@ try {
         const row = await db.get<{cancellation_requested: number | bigint}>('select cancellation_requested from manuscript_compile_runs where id = ?1', uuid('a'));
         assert.equal(Number(row?.cancellation_requested), 1);
       });
+
+      // 21-33. Batch 3: project create/update/delete, files CRUD, directories CRUD, compile-current
+      const created = await callOp(context, packageKey, 'create_runtime_manuscript', {
+        draft: {projectId: null, title: 'Fresh Workspace Paper', rootPath: null},
+      }, 'req-create-ms-1');
+      assert.equal(created.ok, true, created.ok ? '' : JSON.stringify(created.error));
+      const newMsId = (created.value as {id: string; projectId: string; rootPath: string}).id;
+      assert.equal((created.value as {projectId: string}).projectId, '__standalone_writing__');
+      assert.equal((created.value as {rootPath: string}).rootPath, 'main.tex');
+
+      const missingParent = await callOp(context, packageKey, 'create_runtime_manuscript', {
+        draft: {projectId: 'no-such-project', title: 'Bad', rootPath: null},
+      }, 'req-create-ms-missing');
+      assert.equal(missingParent.ok, false);
+      assert.equal(missingParent.error.code, 'not_found');
+
+      const readMain = await callOp(context, packageKey, 'read_runtime_manuscript_file', {manuscriptId: newMsId, relativePath: 'main.tex'});
+      assert.equal(readMain.ok, true, readMain.ok ? '' : JSON.stringify(readMain.error));
+      assert.equal((readMain.value as {content: string}).content.includes('Fresh Workspace Paper'), true);
+      const mainSha = (readMain.value as {sha256: string}).sha256;
+
+      // save file (CAS success + conflict + managed .bib refusal)
+      const savedMain = await callOp(context, packageKey, 'save_runtime_manuscript_file', {
+        request: {manuscriptId: newMsId, relativePath: 'main.tex', content: '\\documentclass{article}\n\\begin{document}Hi\\end{document}\n', expectedSha256: mainSha},
+      }, 'req-save-main-1');
+      assert.equal(savedMain.ok, true, savedMain.ok ? '' : JSON.stringify(savedMain.error));
+      const savedMainSha = (savedMain.value as {sha256: string}).sha256;
+
+      const staleSave = await callOp(context, packageKey, 'save_runtime_manuscript_file', {
+        request: {manuscriptId: newMsId, relativePath: 'main.tex', content: 'stale', expectedSha256: mainSha},
+      }, 'req-save-main-stale');
+      assert.equal(staleSave.ok, false);
+      assert.equal(staleSave.error.code, 'file_conflict');
+
+      const bibRefused = await callOp(context, packageKey, 'save_runtime_manuscript_file', {
+        request: {manuscriptId: newMsId, relativePath: 'references.bib', content: '@article{a}', expectedSha256: null},
+      }, 'req-save-bib');
+      assert.equal(bibRefused.ok, false);
+      assert.equal(bibRefused.error.code, 'managed_bibliography');
+
+      // create file + duplicate conflict + .ranote indexing via core.notes.analyzeDocument
+      const createdSub = await callOp(context, packageKey, 'create_runtime_manuscript_file', {
+        manuscriptId: newMsId, relativePath: 'chapters/intro.tex', content: '\\section{Intro}\n',
+      }, 'req-create-file-1');
+      assert.equal(createdSub.ok, true, createdSub.ok ? '' : JSON.stringify(createdSub.error));
+
+      const dupSub = await callOp(context, packageKey, 'create_runtime_manuscript_file', {
+        manuscriptId: newMsId, relativePath: 'chapters/intro.tex', content: 'dup',
+      }, 'req-create-file-dup');
+      assert.equal(dupSub.ok, false);
+      assert.equal(dupSub.error.code, 'file_conflict');
+
+      const createdNote = await callOp(context, packageKey, 'create_runtime_manuscript_file', {
+        manuscriptId: newMsId,
+        relativePath: 'outline.ranote',
+        content: JSON.stringify({schemaVersion: 1, noteId: 'wn-1', blocks: [{id: 'b1', type: 'paragraph', props: {}, content: {kind: 'inline', items: [{type: 'text', text: 'Writing Outline', styles: []}]}, children: []}]}),
+      }, 'req-create-ranote');
+      assert.equal(createdNote.ok, true, createdNote.ok ? '' : JSON.stringify(createdNote.error));
+      await store.query(async db => {
+        const row = await db.get<{state: string; note_id: string; error_cause: string | null}>(
+          'select state, note_id, error_cause from writing_note_catalog where manuscript_id = ?1 and relative_path = ?2',
+          newMsId, 'outline.ranote',
+        );
+        assert.equal(row?.state, 'ready', `error_cause=${row?.error_cause}`);
+        assert.equal(row?.note_id, 'wn-1');
+      });
+
+      // directories: list, create, rename (cascades files & session), delete
+      const dirs0 = await callOp(context, packageKey, 'list_runtime_manuscript_directories', {manuscriptId: newMsId});
+      assert.equal(dirs0.ok, true, dirs0.ok ? '' : JSON.stringify(dirs0.error));
+      assert.deepEqual(dirs0.value, [{relativePath: 'chapters'}]);
+
+      const mkDir = await callOp(context, packageKey, 'create_runtime_manuscript_directory', {manuscriptId: newMsId, relativePath: 'figures'}, 'req-mkdir-1');
+      assert.equal(mkDir.ok, true, mkDir.ok ? '' : JSON.stringify(mkDir.error));
+      assert.deepEqual(mkDir.value, {relativePath: 'figures'});
+
+      await callOp(context, packageKey, 'save_runtime_writing_session', {
+        draft: {manuscriptId: newMsId, openPaths: ['chapters/intro.tex'], activePath: 'chapters/intro.tex', cursorState: {'chapters/intro.tex': {line: 1}}, layoutState: {}},
+      }, 'req-ms-sess-1');
+
+      const renDir = await callOp(context, packageKey, 'rename_runtime_manuscript_directory', {
+        manuscriptId: newMsId, fromPath: 'chapters', toPath: 'sections',
+      }, 'req-rendir-1');
+      assert.equal(renDir.ok, true, renDir.ok ? '' : JSON.stringify(renDir.error));
+
+      const sessAfterDir = await callOp(context, packageKey, 'get_runtime_writing_session', {manuscriptId: newMsId});
+      assert.equal(sessAfterDir.ok, true);
+      assert.equal((sessAfterDir.value as {activePath: string}).activePath, 'sections/intro.tex');
+
+      const delDir = await callOp(context, packageKey, 'delete_runtime_manuscript_directory', {manuscriptId: newMsId, relativePath: 'figures'}, 'req-deldir-1');
+      assert.equal(delDir.ok, true, delDir.ok ? '' : JSON.stringify(delDir.error));
+
+      // rename file & update manuscript & delete file (root refused)
+      const renFile = await callOp(context, packageKey, 'rename_runtime_manuscript_file', {
+        manuscriptId: newMsId, fromPath: 'sections/intro.tex', toPath: 'sections/background.tex',
+      }, 'req-renfile-1');
+      assert.equal(renFile.ok, true, renFile.ok ? '' : JSON.stringify(renFile.error));
+
+      const updatedMs = await callOp(context, packageKey, 'update_runtime_manuscript', {
+        request: {manuscriptId: newMsId, title: 'Renamed Workspace Paper', rootPath: 'sections/background.tex'},
+      }, 'req-upd-ms-1');
+      assert.equal(updatedMs.ok, true, updatedMs.ok ? '' : JSON.stringify(updatedMs.error));
+      assert.equal((updatedMs.value as {title: string; rootPath: string}).title, 'Renamed Workspace Paper');
+      assert.equal((updatedMs.value as {rootPath: string}).rootPath, 'sections/background.tex');
+
+      const delRootRefused = await callOp(context, packageKey, 'delete_runtime_manuscript_file', {
+        manuscriptId: newMsId, relativePath: 'sections/background.tex',
+      }, 'req-del-root');
+      assert.equal(delRootRefused.ok, false);
+      assert.equal(delRootRefused.error.code, 'invalid_input');
+
+      const delFileOk = await callOp(context, packageKey, 'delete_runtime_manuscript_file', {
+        manuscriptId: newMsId, relativePath: 'main.tex',
+      }, 'req-del-main');
+      assert.equal(delFileOk.ok, true, delFileOk.ok ? '' : JSON.stringify(delFileOk.error));
+
+      // is_runtime_manuscript_compile_current (matches sourceManifestHash excluding .ranote)
+      const {createHash} = await import('node:crypto');
+      const expectedManifestHash = createHash('sha256')
+        .update('sections/background.tex').update(Buffer.from([0]))
+        .update('\\section{Intro}\n').update(Buffer.from([0]))
+        .digest('hex');
+      const currentRunId = uuid('b');
+      await store.query(async db => {
+        await db.run(
+          "insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,input_hash,created_at) values(?1,?2,'pdflatex','sections/background.tex','succeeded',?3,?4)",
+          [currentRunId, newMsId, expectedManifestHash, at],
+        );
+      });
+      const isCur1 = await callOp(context, packageKey, 'is_runtime_manuscript_compile_current', {runId: currentRunId});
+      assert.equal(isCur1.ok, true, isCur1.ok ? '' : JSON.stringify(isCur1.error));
+      assert.equal(isCur1.value, true);
+
+      // Edit tex file -> compile run becomes stale!
+      await callOp(context, packageKey, 'save_runtime_manuscript_file', {
+        request: {manuscriptId: newMsId, relativePath: 'sections/background.tex', content: '\\section{Changed}\n', expectedSha256: null},
+      }, 'req-save-bg');
+      const isCur2 = await callOp(context, packageKey, 'is_runtime_manuscript_compile_current', {runId: currentRunId});
+      assert.equal(isCur2.ok, true);
+      assert.equal(isCur2.value, false);
+
+      // delete_runtime_manuscript (refused while active -> archive -> succeeds and removes files)
+      const createdTemp = await callOp(context, packageKey, 'create_runtime_manuscript', {
+        draft: {projectId, title: 'Disposable Manuscript', rootPath: null},
+      }, 'req-create-disp');
+      assert.equal(createdTemp.ok, true);
+      const dispId = (createdTemp.value as {id: string}).id;
+
+      const delActive = await callOp(context, packageKey, 'delete_runtime_manuscript', {manuscriptId: dispId}, 'req-del-active');
+      assert.equal(delActive.ok, false);
+      assert.equal(delActive.error.code, 'invalid_input');
+
+      await callOp(context, packageKey, 'archive_runtime_manuscript', {manuscriptId: dispId}, 'req-arch-disp');
+      const delOk = await callOp(context, packageKey, 'delete_runtime_manuscript', {manuscriptId: dispId}, 'req-del-disp');
+      assert.equal(delOk.ok, true, delOk.ok ? '' : JSON.stringify(delOk.error));
+      const readDeleted = await callOp(context, packageKey, 'get_runtime_manuscript', {manuscriptId: dispId});
+      assert.equal(readDeleted.ok, false);
+      assert.equal(readDeleted.error.code, 'not_found');
+      void savedMainSha;
     } finally {
       await dataService.shutdown();
       await store.sharedAgentConnection().close();

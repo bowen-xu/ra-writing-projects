@@ -90,8 +90,18 @@ const RUNTIME_OPERATIONS = {
 } as const;
 
 const BACKEND_WRITE_OPERATIONS = new Set<string>([
+  "create_runtime_manuscript",
+  "update_runtime_manuscript",
   "archive_runtime_manuscript",
   "restore_runtime_manuscript",
+  "delete_runtime_manuscript",
+  "save_runtime_manuscript_file",
+  "create_runtime_manuscript_file",
+  "rename_runtime_manuscript_file",
+  "delete_runtime_manuscript_file",
+  "create_runtime_manuscript_directory",
+  "rename_runtime_manuscript_directory",
+  "delete_runtime_manuscript_directory",
   "save_runtime_writing_session",
   "save_runtime_manuscript_recovery_draft",
   "clear_runtime_manuscript_recovery_draft",

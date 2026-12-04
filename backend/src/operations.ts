@@ -6,6 +6,7 @@ import {
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
+import {createWritingWorkspaceHandlers} from "./operations-workspace.ts";
 import {
   compileRunNotFound,
   decodeBibliographyStatus,
@@ -59,6 +60,7 @@ async function loadCompileRun(context: OperationContext, runId: string): Promise
 export function createWritingBackendHandlers(): Readonly<Record<string, OperationHandler>> {
   return {
     ...createWritingExtraHandlers(),
+    ...createWritingWorkspaceHandlers(),
     async list_runtime_manuscripts(context) {
       requireObject(context.payload, "稿件列表请求无效。");
       const rows = await context.read("project-list");

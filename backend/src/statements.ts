@@ -109,6 +109,7 @@ export const WRITING_READS: readonly string[] = [];
 
 export const WRITING_PARTICIPANTS: readonly string[] = [
   "core.content-objects",
+  "core.external-files",
   "core.notes",
   "core.process",
   "core.projects",
@@ -466,6 +467,76 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text],
     columns: [text, text, nullableText, nullableText],
   },
+  {
+    id: "project-note-prepare-retry",
+    path: "data/project-note-prepare-retry.v1.sql",
+    access: "write",
+    parameters: [text, text],
+    columns: [],
+  },
+  {
+    id: "project-note-prepare-pending",
+    path: "data/project-note-prepare-pending.v1.sql",
+    access: "read",
+    parameters: [text, text],
+    columns: [text, text, text],
+  },
+  {
+    id: "project-note-prepare-error",
+    path: "data/project-note-prepare-error.v1.sql",
+    access: "write",
+    parameters: [text, text, text],
+    columns: [],
+  },
+  {
+    id: "project-note-prepare-external",
+    path: "data/project-note-prepare-external.v1.sql",
+    access: "write",
+    parameters: [text, text],
+    columns: [],
+  },
+  {
+    id: "project-note-prepare-counts",
+    path: "data/project-note-prepare-counts.v1.sql",
+    access: "read",
+    parameters: [text, text],
+    columns: [integer, integer],
+  },
+  {
+    id: "catalog-query-state-version",
+    path: "data/catalog-query-state-version.v2.sql",
+    access: "read",
+    parameters: [],
+    columns: [text, integer],
+  },
+  {
+    id: "catalog-query-timestamp-status",
+    path: "data/catalog-query-timestamp-status.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text],
+  },
+  {
+    id: "catalog-query-ready-all",
+    path: "data/catalog-query-ready-all.v2.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, text, text, text, text, text, text, text, text, integer, text, text],
+  },
+  {
+    id: "catalog-query-counts-status",
+    path: "data/catalog-query-counts-status.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, integer],
+  },
+  {
+    id: "catalog-query-issues-status",
+    path: "data/catalog-query-issues-status.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, text],
+  },
 ];
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
@@ -507,6 +578,11 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "inverse_runtime_manuscript_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "import_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "read_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "export_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "export_runtime_manuscript_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "export_runtime_manuscript_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "prepare_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "query_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
 ];
 
 export const WRITING_ON_DELETE = [

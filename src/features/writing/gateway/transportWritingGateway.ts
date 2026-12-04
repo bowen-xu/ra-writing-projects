@@ -108,6 +108,7 @@ const BACKEND_WRITE_OPERATIONS = new Set<string>([
   "save_runtime_writing_document_checkpoint",
   "start_runtime_manuscript_compile",
   "cancel_runtime_manuscript_compile",
+  "prepare_runtime_writing_note_catalog",
 ]);
 
 let requestCounter = 0;

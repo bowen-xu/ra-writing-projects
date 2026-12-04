@@ -573,6 +573,46 @@ try {
         assert.equal(inverse.ok, true, inverse.ok ? '' : JSON.stringify(inverse.error));
         assert.equal((inverse.value as {relativePath: string; line: number}[])[0]?.relativePath, 'main.tex');
       }
+
+      // 39-43. export asset, export PDF, export source directory, prepare & query writing note catalog
+      const exportDir = path.join(root, 'exports');
+      await mkdir(exportDir, {recursive: true});
+      const expAsset = await callOp(context, packageKey, 'export_runtime_writing_note_asset', {
+        manuscriptId: newMsId, assetId, destinationPath: path.join(exportDir, 'fig-out.png'),
+      });
+      assert.equal(expAsset.ok, true, expAsset.ok ? '' : JSON.stringify(expAsset.error));
+      assert.deepEqual(Array.from(await readFile((expAsset.value as {destinationPath: string}).destinationPath)), assetBytes);
+
+      const expPdf = await callOp(context, packageKey, 'export_runtime_manuscript_pdf', {
+        manuscriptId, destinationPath: path.join(exportDir, 'paper.pdf'), renameOnConflict: true,
+      });
+      assert.equal(expPdf.ok, true, expPdf.ok ? '' : JSON.stringify(expPdf.error));
+      assert.equal((await readFile((expPdf.value as {destinationPath: string}).destinationPath, 'utf8')).startsWith('%PDF-'), true);
+
+      const expManagedRefused = await callOp(context, packageKey, 'export_runtime_manuscript_pdf', {
+        manuscriptId, destinationPath: path.join(dataDir, 'escaped.pdf'), renameOnConflict: true,
+      });
+      assert.equal(expManagedRefused.ok, false);
+      assert.equal(expManagedRefused.error.code, 'unsafe_path');
+
+      const expSrc = await callOp(context, packageKey, 'export_runtime_manuscript_source', {
+        manuscriptId: newMsId, destinationPath: path.join(exportDir, 'src-copy'), renameOnConflict: true,
+      });
+      assert.equal(expSrc.ok, true, expSrc.ok ? '' : JSON.stringify(expSrc.error));
+      assert.ok((expSrc.value as {fileCount: number}).fileCount >= 2);
+
+      // Prepare & query writing note catalog (outline.ranote created earlier on newMsId)
+      await store.query(db => db.run("update writing_note_catalog set state = 'pending' where manuscript_id = ?1 and relative_path = 'outline.ranote'", [newMsId]));
+      const prepCat = await callOp(context, packageKey, 'prepare_runtime_writing_note_catalog', {retryErrors: false, scope: 'active'}, 'req-prep-cat-1');
+      assert.equal(prepCat.ok, true, prepCat.ok ? '' : JSON.stringify(prepCat.error));
+      assert.equal((prepCat.value as {processedCount: number; pendingCount: number}).processedCount, 1);
+      assert.equal((prepCat.value as {pendingCount: number}).pendingCount, 0);
+
+      const queriedCat = await callOp(context, packageKey, 'query_runtime_writing_note_catalog', {
+        query: {category: 'all', view: 'recent', search: 'outline', limit: 20, cursor: null, sort: {field: 'updatedAt', direction: 'descending'}},
+      });
+      assert.equal(queriedCat.ok, true, queriedCat.ok ? '' : JSON.stringify(queriedCat.error));
+      assert.equal((queriedCat.value as {items: {target: {path: string}}[]}).items.some(item => item.target.path === 'outline.ranote'), true);
       void savedMainSha;
     } finally {
       await dataService.shutdown();

@@ -258,6 +258,15 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text, text, text, integer, text],
     columns: [],
   },
+  // The second parameter is a JSON array of `{relativePath, kind, byteSize, sha256}`;
+  // an import registers its files in batches instead of one statement each.
+  {
+    id: "project-file-index-many",
+    path: "data/project-file-index-many.v1.sql",
+    access: "write",
+    parameters: [text, text],
+    columns: [],
+  },
   {
     id: "project-file-rename",
     path: "data/project-file-rename.v1.sql",

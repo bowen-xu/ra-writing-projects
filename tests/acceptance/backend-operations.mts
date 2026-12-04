@@ -2,12 +2,13 @@
 // executing its manuscript, file, compile, checkpoint and note-catalog
 // operations through Core's dispatchPluginOperation and PluginDataService
 // WITHOUT PluginNativeOperationService registered. The bibliography
-// operations have their own run in `bibliography-operations.mts`.
+// operations and the transfer operations have their own runs in
+// `bibliography-operations.mts` and `transfer-operations.mts`.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir, readFile, rm} from 'node:fs/promises';
 import path from 'node:path';
-import {WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/operation-specs.ts';
+import {WRITING_BACKEND_OPERATIONS, WRITING_IMPORT_PREVIEW_CAPABILITY, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/operation-specs.ts';
 import {at, callOp, createProfile, openProfile, uuid} from './writing-backend-harness.mts';
 import {checkLiveCompile} from './writing-backend-compile-check.mts';
 import {manuscriptId, otherManuscriptId, projectId, runOldId, runPdfId, runTimedOutId, seedFixtureData, sourceItemId} from './writing-backend-fixture.mts';
@@ -22,8 +23,12 @@ try {
     const {dataService, store, context, packageKey} = runtime;
     try {
       for (const op of WRITING_BACKEND_OPERATIONS) {
-        assert.equal(await dataService.serves(packageKey, WRITING_PROJECT_FILES_CAPABILITY, op.name), true, `serves(${op.name})`);
+        assert.equal(await dataService.serves(packageKey, op.capability, op.name), true, `serves(${op.name})`);
       }
+      // The import preview reads a user's path: it is granted by its own
+      // capability only, which grants nothing that changes a manuscript.
+      assert.equal(await dataService.serves(packageKey, WRITING_PROJECT_FILES_CAPABILITY, 'preview_runtime_writing_project_import'), false);
+      assert.equal(await dataService.serves(packageKey, WRITING_IMPORT_PREVIEW_CAPABILITY, 'import_runtime_manuscript_project'), false);
       await seedFixtureData(store);
 
       // 1-2. list & get manuscripts
@@ -444,9 +449,17 @@ try {
     }
   }
 
+  // The transfer operations are declared with the others and run in `transfer-operations.mts`.
+  const transferOperations = [
+    'preview_runtime_writing_project_import', 'import_runtime_manuscript_resources', 'import_runtime_manuscript_project', 'duplicate_runtime_manuscript',
+  ];
+  assert.equal(transferOperations.every(name => WRITING_BACKEND_OPERATIONS.some(op => op.name === name)), true, 'the transfer operations are declared');
   console.log(JSON.stringify({
     status: 'passed',
-    operationsVerified: WRITING_BACKEND_OPERATIONS.length,
+    operationsDeclared: WRITING_BACKEND_OPERATIONS.length,
+    operationsVerified: WRITING_BACKEND_OPERATIONS.length - transferOperations.length,
+    transferOperationsInSeparateRun: transferOperations.length,
+    nativeOperationsDeclared: 0,
     nativeServiceRegistered: false,
     coldReopenVerified: true,
   }));

@@ -301,6 +301,16 @@ export type ContentDecision =
   | {readonly kind: "needAutomatic"}
   | {readonly kind: "content"; readonly content: string; readonly sha256: string};
 
+/** The line the manager writes at the top of every file it maintains. */
+export const MANAGED_HEADER = "% Managed by Research Assistant. Edit entries in the bibliography manager.";
+
+/** Support text without the manager's own header. A file that was adopted
+ * again, as a duplicated manuscript's is, keeps that line as its support; the
+ * published file carries it once. */
+function withoutHeader(support: string): string {
+  return support.split("\n").filter(line => line.trim() !== MANAGED_HEADER).join("\n");
+}
+
 /** The content of one projection file. The target also carries the
  * supplemental entries and the automatic entries its sources still cite. */
 export function contentDecision(file: PublicationFile): ContentDecision {
@@ -316,7 +326,7 @@ export function contentDecision(file: PublicationFile): ContentDecision {
     );
     support = `${file.support}\n${file.supplementalSupport}`;
   }
-  const content = `% Managed by Research Assistant. Edit entries in the bibliography manager.\n${support.trim()}\n${entries.join("\n\n")}\n`;
+  const content = `${MANAGED_HEADER}\n${withoutHeader(support).trim()}\n${entries.join("\n\n")}\n`;
   return {kind: "content", content, sha256: createHash("sha256").update(content).digest("hex")};
 }
 

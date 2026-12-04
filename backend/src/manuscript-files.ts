@@ -70,9 +70,12 @@ export class ManuscriptFiles {
   private readonly id = randomUUID();
   private readonly undo: UndoEntry[] = [];
 
+  /** An unjournaled runtime writes without logging, for a manuscript whose
+   * whole directory is still this operation's own: a failed one removes it. */
   constructor(
     private readonly context: OperationContext,
     readonly manuscriptId: string,
+    private readonly journaled = true,
   ) {}
 
   /** Whether this operation changed any file. */
@@ -159,6 +162,7 @@ export class ManuscriptFiles {
     try {
       const result = await this.call("writeText", {relativePath: sourcePath(path), content, ...(expectedSha256 !== null ? {expectedSha256} : {})});
       if (!isObject(result) || typeof result.sha256 !== "string") throw new BackendFailure("storage_error", "工作区文件写入返回格式无效。");
+      await this.rewritten(path, result.sha256);
       return result.sha256;
     } catch (cause) {
       await this.unrecord(entry);
@@ -170,17 +174,29 @@ export class ManuscriptFiles {
     const entry = await this.record(path, null);
     try {
       await this.call("remove", {relativePath: sourcePath(path), mustExist: true, kind: "file"});
+      await this.rewritten(path, null);
     } catch (cause) {
       await this.unrecord(entry);
       throw fileError(cause);
     }
   }
 
+  /** A file this operation created stays its own: after another write to it,
+   * its log names the latest content, so a failure removes it however it was
+   * rewritten. */
+  private async rewritten(path: string, written: string | null): Promise<void> {
+    const index = this.undo.findIndex(entry => entry.path === path && entry.previous === null && entry.written !== written);
+    if (index === -1) return;
+    const next: UndoLog = {id: this.id, path, previous: null, written};
+    this.undo[index] = next;
+    if (index < LOG_LIMIT) await this.call("writeText", {relativePath: this.logPath(index), content: JSON.stringify(next)});
+  }
+
   /** Before the first change to a path, stores what the file held beside it.
    * `null` when this operation already logged the path. */
   private async record(path: string, written: string | null): Promise<UndoEntry | null> {
-    const known = this.undo.find(entry => entry.path === path);
-    if (known !== undefined) return null;
+    if (!this.journaled) return null;
+    if (this.undo.some(entry => entry.path === path)) return null;
     let previous: string | null = null;
     try {
       if (await this.statFile(path, false) !== null) previous = (await this.read(path)).content;
@@ -188,6 +204,18 @@ export class ManuscriptFiles {
       throw fileError(cause);
     }
     const entry: UndoEntry = {path, previous, written};
+    await this.log(entry);
+    return entry;
+  }
+
+  /** Logs a file another Core participant created in this operation and that
+   * did not exist before, so that a failure removes it again. */
+  async recordCreated(path: string, written: string): Promise<void> {
+    if (!this.journaled || this.undo.some(entry => entry.path === path)) return;
+    await this.log({path, previous: null, written});
+  }
+
+  private async log(entry: UndoEntry): Promise<void> {
     const index = this.undo.length;
     if (index < LOG_LIMIT) {
       const body: UndoLog = {id: this.id, ...entry};
@@ -200,7 +228,6 @@ export class ManuscriptFiles {
       }
     }
     this.undo.push(entry);
-    return entry;
   }
 
   /** Forgets the entry of a change that did not happen, so the log describes

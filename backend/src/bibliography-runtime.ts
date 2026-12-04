@@ -29,11 +29,14 @@ export class BibliographyRuntime {
   readonly files: ManuscriptFiles;
   private available: boolean | null = null;
 
+  /** `journaled: false` suits a manuscript whose whole directory is still
+   * the operation's own, so a failed one removes it instead of restoring. */
   constructor(
     readonly context: OperationContext,
     readonly manuscriptId: string,
+    options: {readonly journaled?: boolean} = {},
   ) {
-    this.files = new ManuscriptFiles(context, manuscriptId);
+    this.files = new ManuscriptFiles(context, manuscriptId, options.journaled !== false);
   }
 
   /** The first column of every row as text. */

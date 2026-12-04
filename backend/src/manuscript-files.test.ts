@@ -209,4 +209,47 @@ describe("manuscript file recovery", () => {
     await expect(new ManuscriptFiles(operation(ws, sql), "ms-1").recover()).rejects.toBeInstanceOf(WritingError);
     expect(sql.payload).toBe("{not json");
   });
+
+  it("removes a file another participant created when the operation fails, also after it was rewritten", async () => {
+    const ws = workspace();
+    ws.seed({"chapter.tex": "chapter"});
+    const files = new ManuscriptFiles(operation(ws, fresh()), "ms-1");
+    ws.files.set("source/extra.bib", "arrived");
+    await files.recordCreated("extra.bib", sha("arrived"));
+    await files.save("extra.bib", "normalized", sha("arrived"));
+    await files.save("chapter.tex", "rewritten", null);
+    expect(files.touched).toBe(true);
+    expect(JSON.parse(ws.files.get(`${LOG}0.json`)!) as unknown).toEqual({id: expect.any(String), path: "extra.bib", previous: null, written: sha("normalized")});
+
+    await files.compensate();
+    expect(ws.files.has("source/extra.bib")).toBe(false);
+    expect(ws.files.get("source/chapter.tex")).toBe("chapter");
+    expect(ws.logs()).toEqual([]);
+  });
+
+  it("removes what an interrupted operation created once its transaction is found not committed", async () => {
+    const ws = workspace();
+    const files = new ManuscriptFiles(operation(ws, fresh()), "ms-1");
+    ws.files.set("source/extra.bib", "arrived");
+    await files.recordCreated("extra.bib", sha("arrived"));
+    await files.save("extra.bib", "normalized", sha("arrived"));
+    // The process ends here: nothing marks the writes and no compensation runs.
+
+    await new ManuscriptFiles(operation(ws, fresh()), "ms-1").recover();
+    expect(ws.files.has("source/extra.bib")).toBe(false);
+    expect(ws.logs()).toEqual([]);
+  });
+
+  it("leaves no log for the directory of a manuscript the operation is still creating", async () => {
+    const ws = workspace();
+    const files = new ManuscriptFiles(operation(ws, fresh()), "ms-1", false);
+    await files.save("main.tex", "imported", null);
+    await files.save("main.tex", "normalized", null);
+    await files.remove("main.tex");
+    await files.recordCreated("extra.bib", sha("arrived"));
+    expect(files.touched).toBe(false);
+    expect(ws.logs()).toEqual([]);
+    expect(ws.files.has("source/main.tex")).toBe(false);
+    await files.compensate();
+  });
 });

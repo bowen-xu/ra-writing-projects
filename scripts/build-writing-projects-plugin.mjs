@@ -9,12 +9,9 @@ await buildFrontendPlugin({
   wrapper: "build-writing-projects-plugin.mjs",
   manifestExport: "writingProjectsManifest",
   backendEntry: "backend/src/main.ts",
+  // Every operation of this package is served by its PluginBackend; the
+  // capabilities stay declared for what may call it.
   nativeCapabilities: ["writing.project-files", "writing.import-preview"],
-  nativeOperations: [
-    "preview_runtime_writing_project_import",
-    "import_runtime_manuscript_resources",
-    "import_runtime_manuscript_project",
-    "duplicate_runtime_manuscript",
-  ],
+  nativeOperations: [],
   pluginData: WRITING_PLUGIN_DATA,
 });

@@ -117,6 +117,9 @@ const BACKEND_WRITE_OPERATIONS = new Set<string>([
   "link_runtime_manuscript_bibliography_entry",
   "remove_unused_runtime_imported_bibliography_entries",
   "restore_runtime_manuscript_bibliography",
+  "import_runtime_manuscript_project",
+  "duplicate_runtime_manuscript",
+  "import_runtime_manuscript_resources",
 ]);
 
 let requestCounter = 0;

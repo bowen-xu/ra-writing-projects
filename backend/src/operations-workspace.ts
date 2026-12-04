@@ -30,9 +30,11 @@ import {
   type JsonObject,
 } from "./workspace-files.ts";
 
-const STANDALONE_PROJECT_ID = "__standalone_writing__";
+/** The project every manuscript without one belongs to. */
+export const STANDALONE_PROJECT_ID = "__standalone_writing__";
 
-function validateTitle(raw: string): string {
+/** A manuscript title as creation and import accept it. */
+export function validateTitle(raw: string): string {
   const title = raw.trim();
   if (title.length === 0 || [...title].length > 180) throw invalidManuscript();
   return title;

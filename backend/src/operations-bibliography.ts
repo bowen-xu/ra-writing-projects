@@ -1,12 +1,12 @@
-import {BackendFailure, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
+import {BackendFailure, type JsonValue, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {bind, link, removeUnused, search, sync, update, type BibliographyEntryInput} from "./bibliography-mutation.ts";
 import {listEntries} from "./bibliography-publication.ts";
 import {restore} from "./bibliography-recovery.ts";
 import {migrate} from "./bibliography-rekey.ts";
 import {BibliographyRuntime} from "./bibliography-runtime.ts";
+import {reported, writeOperation} from "./bibliography-operation.ts";
 import type {Assignment} from "./bibliography-types.ts";
 import {decodeBibliographyStatus, isRecord, requireObject, requireOptionalString, requireString, rowText, textParam} from "./rows.ts";
-import {WritingError} from "./writing-error.ts";
 
 /** The bibliography operations. Reading the entries is a write operation,
  * as it always was: it adopts, publishes or verifies first. Every write
@@ -14,7 +14,6 @@ import {WritingError} from "./writing-error.ts";
  * reports the original writing error after its files are put back. */
 
 const invalid = (message: string): BackendFailure => new BackendFailure("invalid_input", message);
-const reported = (cause: unknown): unknown => cause instanceof WritingError ? cause.failure() : cause;
 
 function manuscriptIdOf(record: Readonly<Record<string, JsonValue>>): string {
   return requireString(record, "manuscriptId", "稿件标识无效").trim();
@@ -46,19 +45,6 @@ function assignmentsOf(value: JsonValue | undefined, message: string): readonly 
       to: requireString(item, "to", at),
     };
   });
-}
-
-async function writeOperation<T>(context: OperationContext, manuscriptId: string, body: (runtime: BibliographyRuntime) => Promise<T>): Promise<T> {
-  const runtime = new BibliographyRuntime(context, manuscriptId);
-  try {
-    await runtime.files.recover();
-    const value = await body(runtime);
-    if (runtime.files.touched) await runtime.files.markApplied();
-    return value;
-  } catch (cause) {
-    await runtime.files.compensate().catch(() => undefined);
-    throw reported(cause);
-  }
 }
 
 export function createWritingBibliographyHandlers(): Readonly<Record<string, OperationHandler>> {

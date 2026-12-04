@@ -82,12 +82,25 @@ export function rewriteBibtexKey(raw: string, key: string): string {
   return raw.replace(/^(\s*@\w+\s*[({]\s*)[^,}\s]+/u, `$1${key}`);
 }
 
+/** Every `\cite`-like command and `\nocite` key list of a TeX source. */
+const CITATION_KEYS = /(\\(?:[A-Za-z]*cite[A-Za-z]*|nocite)\*?(?:\s*\[[^\]]*\]\s*)*\{)([^{}]*)(\})/gu;
+
 /** Rewrites the keys of every `\cite`-like command and `\nocite`. */
 export function rewriteCitationKeys(text: string, mapping: Readonly<Record<string, string>>): string {
   return text.replace(
-    /(\\(?:[A-Za-z]*cite[A-Za-z]*|nocite)\*?(?:\s*\[[^\]]*\]\s*)*\{)([^{}]*)(\})/gu,
+    CITATION_KEYS,
     (_all, prefix: string, keys: string, suffix: string) => `${prefix}${keys.split(",").map(key => mapping[key.trim()] ?? key.trim()).join(",")}${suffix}`,
   );
+}
+
+/** Whether a TeX source cites one of the keys. They are compared by name:
+ * the spacing inside a key list is not a change. */
+export function citesAnyKey(source: string, keys: Iterable<string>): boolean {
+  const wanted = new Set(keys);
+  for (const match of source.matchAll(CITATION_KEYS)) {
+    for (const key of (match[2] ?? "").split(",")) if (wanted.has(key.trim())) return true;
+  }
+  return false;
 }
 
 /** Rewrites the keys an entry names in its cross-reference fields. */

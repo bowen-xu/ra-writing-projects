@@ -10,6 +10,7 @@ import {createWritingCatalogAndExportHandlers} from "./operations-catalog-export
 import {createWritingCompileHandlers} from "./operations-compile.ts";
 import {createWritingDirectoryHandlers} from "./operations-directories.ts";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
+import {createWritingTransferHandlers} from "./operations-transfer.ts";
 import {createWritingWorkspaceHandlers} from "./operations-workspace.ts";
 import {
   compileRunNotFound,
@@ -67,6 +68,7 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
     ...createWritingCompileHandlers(),
     ...createWritingDirectoryHandlers(),
     ...createWritingExtraHandlers(),
+    ...createWritingTransferHandlers(),
     ...createWritingWorkspaceHandlers(),
     async list_runtime_manuscripts(context) {
       requireObject(context.payload, "稿件列表请求无效。");

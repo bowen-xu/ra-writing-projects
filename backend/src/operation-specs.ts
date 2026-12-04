@@ -4,9 +4,16 @@
 import type {OperationSpec} from "./statement-specs.ts";
 
 export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
+/** The capability of the import preview alone: it reads a user's path and
+ * reports what an import would bring in, without changing anything. */
+export const WRITING_IMPORT_PREVIEW_CAPABILITY = "writing.import-preview";
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "preview_runtime_writing_project_import", capability: WRITING_IMPORT_PREVIEW_CAPABILITY, access: "read"},
+  {name: "import_runtime_manuscript_resources", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "import_runtime_manuscript_project", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "duplicate_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "get_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "create_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "update_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},

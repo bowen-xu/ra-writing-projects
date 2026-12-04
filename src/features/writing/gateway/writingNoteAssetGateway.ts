@@ -3,16 +3,28 @@ import type {WritingNoteAssetGateway} from "@research-assistant/data/writing";
 
 let active: {readonly transport?: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
 
+let writeRequestCounter = 0;
+function createWriteRequestId(operation: string): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  writeRequestCounter += 1;
+  return `${operation}-${Date.now()}-${writeRequestCounter}`;
+}
+
 export function createTransportWritingNoteAssetGateway(transport: PluginTransport): WritingNoteAssetGateway {
-  const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>) =>
-    transport.request<T>({capability: "writing.project-files", operation, payload});
+  const request = <T>(operation: string, payload: Readonly<Record<string, unknown>>, isWrite = false) =>
+    transport.request<T>({
+      capability: "writing.project-files",
+      operation,
+      payload,
+      ...(isWrite ? {requestId: createWriteRequestId(operation)} : {}),
+    });
   const gateway: WritingNoteAssetGateway = {
     importAsset: requestImport,
     readAsset: (manuscriptId, assetId) => request<readonly number[]>("read_runtime_writing_note_asset", {manuscriptId, assetId}),
     exportAsset: (payload) => request<{readonly destinationPath: string}>("export_runtime_writing_note_asset", payload),
   };
   async function requestImport(payload: Parameters<WritingNoteAssetGateway["importAsset"]>[0]) {
-    return request<Awaited<ReturnType<WritingNoteAssetGateway["importAsset"]>>>("import_runtime_writing_note_asset", payload);
+    return request<Awaited<ReturnType<WritingNoteAssetGateway["importAsset"]>>>("import_runtime_writing_note_asset", payload, true);
   }
   return gateway;
 }

@@ -65,6 +65,10 @@ export function integerParam(value: bigint): DataValue {
   return {kind: "integer", value};
 }
 
+export function optionalIntegerParam(value: bigint | null): DataValue {
+  return value === null ? {kind: "null", value: null} : {kind: "integer", value};
+}
+
 export function manuscriptNotFound(): BackendFailure {
   return new BackendFailure("not_found", "稿件不存在");
 }

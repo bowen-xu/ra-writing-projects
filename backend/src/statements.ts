@@ -410,6 +410,62 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text, text],
     columns: [],
   },
+  {
+    id: "project-compile-root",
+    path: "data/project-compile-root.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text],
+  },
+  {
+    id: "project-compile-create",
+    path: "data/project-compile-create.v1.sql",
+    access: "write",
+    parameters: [text, text, text, text],
+    columns: [],
+  },
+  {
+    id: "project-compile-running",
+    path: "data/project-compile-running.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-compile-artifact-insert",
+    path: "data/project-compile-artifact-insert.v1.sql",
+    access: "write",
+    parameters: [text, text, text, nullableText, nullableText, integer],
+    columns: [],
+  },
+  {
+    id: "project-compile-diagnostic-insert",
+    path: "data/project-compile-diagnostic-insert.v1.sql",
+    access: "write",
+    parameters: [text, text, text, text, nullableText, nullableInteger, nullableInteger, integer],
+    columns: [],
+  },
+  {
+    id: "project-compile-finish",
+    path: "data/project-compile-finish.v1.sql",
+    access: "write",
+    parameters: [text, text, text, text, text, nullableInteger],
+    columns: [],
+  },
+  {
+    id: "project-compile-last-success",
+    path: "data/project-compile-last-success.v1.sql",
+    access: "write",
+    parameters: [text],
+    columns: [],
+  },
+  {
+    id: "project-compile-synctex-context",
+    path: "data/project-compile-synctex-context.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, nullableText, nullableText],
+  },
 ];
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
@@ -440,12 +496,17 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "list_runtime_manuscript_citation_bindings", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_runtime_manuscript_bibliography_status", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "detect_runtime_latex_toolchain", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "start_runtime_manuscript_compile", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "get_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_latest_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "get_latest_pdf_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "is_runtime_manuscript_compile_current", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "read_runtime_manuscript_compile_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "cancel_runtime_manuscript_compile", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "forward_runtime_manuscript_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "inverse_runtime_manuscript_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "import_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "read_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
 ];
 
 export const WRITING_ON_DELETE = [

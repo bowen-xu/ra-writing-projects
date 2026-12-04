@@ -17,8 +17,6 @@ await buildFrontendPlugin({
     "duplicate_runtime_manuscript",
     "export_runtime_manuscript_source",
     "export_runtime_manuscript_pdf",
-    "import_runtime_writing_note_asset",
-    "read_runtime_writing_note_asset",
     "export_runtime_writing_note_asset",
     "list_runtime_manuscript_bibliography_entries",
     "sync_runtime_manuscript_bibliography",
@@ -31,9 +29,6 @@ await buildFrontendPlugin({
     "restore_runtime_manuscript_bibliography",
     "prepare_runtime_writing_note_catalog",
     "query_runtime_writing_note_catalog",
-    "forward_runtime_manuscript_synctex",
-    "inverse_runtime_manuscript_synctex",
-    "start_runtime_manuscript_compile",
   ],
   pluginData: WRITING_PLUGIN_DATA,
 });

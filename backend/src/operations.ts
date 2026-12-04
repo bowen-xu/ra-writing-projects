@@ -5,6 +5,7 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {createWritingCompileHandlers} from "./operations-compile.ts";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
 import {createWritingWorkspaceHandlers} from "./operations-workspace.ts";
 import {
@@ -59,6 +60,7 @@ async function loadCompileRun(context: OperationContext, runId: string): Promise
 
 export function createWritingBackendHandlers(): Readonly<Record<string, OperationHandler>> {
   return {
+    ...createWritingCompileHandlers(),
     ...createWritingExtraHandlers(),
     ...createWritingWorkspaceHandlers(),
     async list_runtime_manuscripts(context) {

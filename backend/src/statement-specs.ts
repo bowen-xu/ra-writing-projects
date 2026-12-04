@@ -1,3 +1,9 @@
+/** The SQL statements this package declares for Core. Each spec names a
+ * reviewed resource under `backend/data`, its access, and the parameters and
+ * columns Core verifies when the statement is prepared. */
+
+import {WRITING_BIBLIOGRAPHY_STATEMENTS} from "./bibliography-statement-specs.ts";
+
 export interface StatementFieldSpec {
   readonly dataType: "integer" | "real" | "text" | "blob";
   readonly nullable: boolean;
@@ -17,8 +23,6 @@ export interface OperationSpec {
   readonly access: "read" | "write";
 }
 
-export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
-
 const text: StatementFieldSpec = {dataType: "text", nullable: false};
 const nullableText: StatementFieldSpec = {dataType: "text", nullable: true};
 const integer: StatementFieldSpec = {dataType: "integer", nullable: false};
@@ -28,93 +32,6 @@ const MANUSCRIPT_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, tex
 const SESSION_COLUMNS: readonly StatementFieldSpec[] = [text, text, nullableText, text, text, text];
 const DRAFT_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, text, text];
 const CITATION_BINDING_COLUMNS: readonly StatementFieldSpec[] = [text, text, text, text, text, text, text];
-
-export const WRITING_ADOPTED_TABLES: readonly string[] = [
-  "citation_bindings",
-  "managed_bibliographies",
-  "manuscript_bibliography_entries",
-  "manuscript_bibliography_files",
-  "manuscript_bibliography_members",
-  "manuscript_citation_key_bases",
-  "manuscript_citation_key_writes",
-  "manuscript_compile_artifacts",
-  "manuscript_compile_diagnostics",
-  "manuscript_compile_runs",
-  "manuscript_files",
-  "manuscript_recovery_drafts",
-  "manuscripts",
-  "writing_agent_delivery_proofs",
-  "writing_agent_delivery_results",
-  "writing_agent_delivery_tool_calls",
-  "writing_agent_file_deliveries",
-  "writing_agent_workspace_generations",
-  "writing_document_checkpoints",
-  "writing_note_catalog",
-  "writing_note_catalog_body",
-  "writing_note_catalog_body_search",
-  "writing_note_catalog_body_search_config",
-  "writing_note_catalog_body_search_data",
-  "writing_note_catalog_body_search_docsize",
-  "writing_note_catalog_body_search_idx",
-  "writing_note_catalog_counts",
-  "writing_note_catalog_metadata_search",
-  "writing_note_catalog_metadata_search_config",
-  "writing_note_catalog_metadata_search_data",
-  "writing_note_catalog_metadata_search_docsize",
-  "writing_note_catalog_metadata_search_idx",
-  "writing_note_catalog_state",
-  "writing_sessions",
-];
-
-export const WRITING_FOREIGN_KEY_TARGETS: readonly string[] = [
-  "agent_execution_workspaces",
-  "agent_submissions",
-  "content_objects",
-  "research_projects",
-];
-
-export const WRITING_TRIGGERS: readonly string[] = [
-  "citation_binding_source_removed",
-  "writing_agent_delivery_proofs_immutable",
-  "writing_agent_delivery_proofs_no_delete",
-  "writing_agent_delivery_results_immutable",
-  "writing_agent_delivery_results_no_delete",
-  "writing_agent_delivery_tool_calls_immutable",
-  "writing_agent_delivery_tool_calls_no_delete",
-  "writing_agent_workspace_generation_identity_immutable",
-  "writing_agent_workspace_generation_state_guard",
-  "writing_note_catalog_body_generation_delete",
-  "writing_note_catalog_body_generation_insert",
-  "writing_note_catalog_body_generation_update",
-  "writing_note_catalog_body_search_delete",
-  "writing_note_catalog_body_search_insert",
-  "writing_note_catalog_body_search_update",
-  "writing_note_catalog_counts_delete",
-  "writing_note_catalog_counts_insert",
-  "writing_note_catalog_counts_update",
-  "writing_note_catalog_generation_delete",
-  "writing_note_catalog_generation_insert",
-  "writing_note_catalog_generation_update",
-  "writing_note_catalog_search_delete",
-  "writing_note_catalog_search_insert",
-  "writing_note_catalog_search_update",
-];
-
-// writing_note_catalog_file_values and the three writing_note_catalog_{file,manuscript}_*
-// triggers call Core's ra_* collation/folding SQL functions (migration 0201); Core's
-// transitive hostTrigger authorization allows them without exposing internal Core views in reads.
-export const WRITING_VIEWS: readonly string[] = [];
-
-export const WRITING_READS: readonly string[] = [];
-
-export const WRITING_PARTICIPANTS: readonly string[] = [
-  "core.content-objects",
-  "core.external-files",
-  "core.notes",
-  "core.process",
-  "core.projects",
-  "core.workspace-files",
-];
 
 export const WRITING_STATEMENTS: readonly StatementSpec[] = [
   {
@@ -537,73 +454,5 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text],
     columns: [text, text, text],
   },
+  ...WRITING_BIBLIOGRAPHY_STATEMENTS,
 ];
-
-export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
-  {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "get_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "create_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "update_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "archive_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "restore_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "delete_runtime_manuscript", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "list_runtime_manuscript_files", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "read_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "save_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "create_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "rename_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "delete_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "list_runtime_manuscript_directories", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "create_runtime_manuscript_directory", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "rename_runtime_manuscript_directory", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "delete_runtime_manuscript_directory", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "get_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "save_runtime_writing_session", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "list_runtime_manuscript_recovery_drafts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "save_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "clear_runtime_manuscript_recovery_draft", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "list_runtime_writing_document_checkpoints", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "save_runtime_writing_document_checkpoint", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "list_runtime_manuscript_citation_bindings", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "get_runtime_manuscript_bibliography_status", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "detect_runtime_latex_toolchain", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "start_runtime_manuscript_compile", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "get_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "get_latest_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "get_latest_pdf_runtime_manuscript_compile_run", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "is_runtime_manuscript_compile_current", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "read_runtime_manuscript_compile_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "cancel_runtime_manuscript_compile", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "forward_runtime_manuscript_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "inverse_runtime_manuscript_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "import_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "read_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "export_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "export_runtime_manuscript_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "export_runtime_manuscript_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-  {name: "prepare_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
-  {name: "query_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
-];
-
-export const WRITING_ON_DELETE = [
-  {
-    entity: "source.item",
-    statements: [
-      "source-delete-detach-citation-bindings",
-      "source-delete-detach-bibliography-entries",
-    ],
-  },
-] as const;
-
-export const WRITING_PLUGIN_DATA = {
-  adopts: WRITING_ADOPTED_TABLES,
-  foreignKeyTargets: WRITING_FOREIGN_KEY_TARGETS,
-  triggers: WRITING_TRIGGERS,
-  views: WRITING_VIEWS,
-  reads: WRITING_READS,
-  participants: WRITING_PARTICIPANTS,
-  migrations: [] as readonly {readonly version: number; readonly path: string}[],
-  statements: WRITING_STATEMENTS,
-  operations: WRITING_BACKEND_OPERATIONS,
-  onDelete: WRITING_ON_DELETE,
-} as const;

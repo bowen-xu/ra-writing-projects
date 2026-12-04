@@ -127,7 +127,18 @@ export function rowOptionalI32(row: Row, index: number, group: string): number |
   return Number(value.value);
 }
 
-export function decodeManuscript(row: Row, expectedId?: string): {readonly [key: string]: JsonValue} {
+/** One manuscript row as the handlers return it. */
+export type ManuscriptRecord = {
+  readonly id: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly rootPath: string;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export function decodeManuscript(row: Row, expectedId?: string): ManuscriptRecord {
   if (row.length !== 7) throw rowStorageError("manuscript row column count");
   const id = rowText(row, 0, "manuscript");
   if (expectedId !== undefined && id !== expectedId) throw rowStorageError("manuscript identity mismatch");
@@ -142,7 +153,17 @@ export function decodeManuscript(row: Row, expectedId?: string): {readonly [key:
   };
 }
 
-export function decodeSession(row: Row, expectedId: string): {readonly [key: string]: JsonValue} {
+/** One writing-session row as the handlers return it. */
+export type SessionRecord = {
+  readonly manuscriptId: string;
+  readonly openPaths: readonly string[];
+  readonly activePath: string | null;
+  readonly cursorState: JsonValue;
+  readonly layoutState: JsonValue;
+  readonly updatedAt: string;
+};
+
+export function decodeSession(row: Row, expectedId: string): SessionRecord {
   if (row.length !== 6) throw rowStorageError("session row column count");
   const manuscriptId = rowText(row, 0, "session");
   if (manuscriptId !== expectedId) throw rowStorageError("session manuscript mismatch");

@@ -1,5 +1,5 @@
 import {buildFrontendPlugin} from "../.dependencies/sdk/tooling/frontend-plugin-build.mjs";
-import {WRITING_PLUGIN_DATA} from "../backend/src/statements.ts";
+import {WRITING_PLUGIN_DATA} from "../backend/src/plugin-data.ts";
 
 await buildFrontendPlugin({
   role: "project",

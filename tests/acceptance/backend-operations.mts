@@ -15,7 +15,7 @@ import {RuntimePluginCatalog} from '../../../../ra-workbench/services/core/src/r
 import {PluginDataService} from '../../../../ra-workbench/services/core/src/plugin-data/service.mts';
 import {dispatchPluginOperation} from '../../../../ra-workbench/services/core/src/runtime-plugins/host-operations/index.mts';
 import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
-import {WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/statements.ts';
+import {WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/operation-specs.ts';
 
 const writingRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const uuid = (digit: string) => `${digit.repeat(8)}-0000-4000-8000-${digit.repeat(12)}`;

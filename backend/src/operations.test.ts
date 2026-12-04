@@ -9,7 +9,8 @@ import {
   type OperationContext,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingBackendHandlers} from "./operations.ts";
-import {WRITING_BACKEND_OPERATIONS, WRITING_STATEMENTS} from "./statements.ts";
+import {WRITING_BACKEND_OPERATIONS} from "./operation-specs.ts";
+import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -45,6 +46,9 @@ function makeContext(options: {
     },
     async notifyDelete() {
       return 0n;
+    },
+    async callParticipant(participant, action) {
+      throw new Error(`unexpected participant call: ${participant}.${action}`);
     },
   };
   return {context, calls};

@@ -17,12 +17,16 @@ function generatedInput(input: string | undefined): boolean {
 export function parseInverseCandidates(rawOutput: string): InverseCandidates {
   const items: InverseCandidate[] = [];
   let current: {input: string; line?: number; column: number | null} | null = null;
+  // A record counts only once SyncTeX reported a line for it.
+  const settle = (): void => {
+    if (current !== null && current.line !== undefined) items.push({input: current.input, line: current.line, column: current.column});
+  };
   let generated = false;
   for (const line of rawOutput.split(/\r?\n/u)) {
     const [key, raw] = line.split(/:(.*)/u).map(value => value?.trim());
     if (key === "Input") {
       generated ||= generatedInput(current?.input);
-      if (current?.line !== undefined) items.push(current);
+      settle();
       current = {input: raw ?? "", column: null};
     } else if (current !== null && key === "Line") {
       current.line = Number(raw);
@@ -34,6 +38,6 @@ export function parseInverseCandidates(rawOutput: string): InverseCandidates {
     }
   }
   generated ||= generatedInput(current?.input);
-  if (current?.line !== undefined) items.push(current);
+  settle();
   return {items, generatedInput: generated};
 }

@@ -1,174 +1,25 @@
 // End-to-end acceptance test for writing_projects' formatVersion 3 PluginBackend
-// executing its 14 pure-SQL operations through Core's dispatchPluginOperation
-// and PluginDataService WITHOUT PluginNativeOperationService registered.
+// executing its manuscript, file, compile, checkpoint and note-catalog
+// operations through Core's dispatchPluginOperation and PluginDataService
+// WITHOUT PluginNativeOperationService registered. The bibliography
+// operations have their own run in `bibliography-operations.mts`.
 import assert from 'node:assert/strict';
-import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {mkdir, readFile, rm} from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-import type {CommandContext} from '../../../../ra-workbench/services/core/src/app/command-context.mts';
-import {NodeApplicationHandle} from '../../../../ra-workbench/services/core/src/runtime/app-handle.mts';
-import {RuntimeEvents} from '../../../../ra-workbench/services/core/src/runtime-events.mts';
-import {AppStore} from '../../../../ra-workbench/services/core/src/storage/app-store.mts';
-import {AppStorePorts} from '../../../../ra-workbench/services/core/src/storage/ports.mts';
-import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
-import {RuntimePluginCatalog} from '../../../../ra-workbench/services/core/src/runtime-plugins/index.mts';
-import {PluginDataService} from '../../../../ra-workbench/services/core/src/plugin-data/service.mts';
-import {dispatchPluginOperation} from '../../../../ra-workbench/services/core/src/runtime-plugins/host-operations/index.mts';
-import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
 import {WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/operation-specs.ts';
+import {at, callOp, createProfile, openProfile, uuid} from './writing-backend-harness.mts';
+import {checkLiveCompile} from './writing-backend-compile-check.mts';
+import {manuscriptId, otherManuscriptId, projectId, runOldId, runPdfId, runTimedOutId, seedFixtureData, sourceItemId} from './writing-backend-fixture.mts';
 
-const writingRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const uuid = (digit: string) => `${digit.repeat(8)}-0000-4000-8000-${digit.repeat(12)}`;
-const projectId = uuid('1');
-const manuscriptId = uuid('2');
-const otherManuscriptId = uuid('3');
-const sourceItemId = uuid('4');
-const runOldId = uuid('5');
-const runTimedOutId = uuid('6');
-const runPdfId = uuid('7');
-const at = '2026-12-01T00:00:00.000Z';
-
-function buildCommandContext(root: string, catalog: RuntimePluginCatalog, dataService: PluginDataService): CommandContext {
-  const unavailable = (): never => {throw new Error('TEST_UNEXPECTED_PHYSICAL_PORT');};
-  const application = new NodeApplicationHandle({
-    identifier: 'com.bowenxu.research-assistant',
-    version: '0.8.0',
-    isDebugBuild: false,
-    usesDevelopmentData: false,
-    paths: {
-      data: path.join(root, 'data'),
-      configuration: path.join(root, 'configuration'),
-      cache: path.join(root, 'cache'),
-      home: root,
-      resources: path.join(root, 'resources'),
-      development: root,
-    },
-    runtimeEvents: new RuntimeEvents(() => undefined),
-  });
-  application.manage('RuntimePluginCatalog', catalog);
-  application.manage('PluginDataService', dataService);
-  // Intentionally do NOT register PluginNativeOperationService so every call
-  // MUST execute inside writing_projects' own PluginBackend via PluginDataService.
-  return {
-    application,
-    webview: {
-      resources: {entries: () => new Map<number, object>().entries(), add: unavailable, get: unavailable, take: unavailable},
-      windowResources: {entries: () => new Map<number, object>().entries(), add: unavailable, get: unavailable, take: unavailable},
-    } as unknown as CommandContext['webview'],
-    attachments: {revealItemsInDirectory: unavailable},
-    updates: {check: unavailable, emit: unavailable, restart: unavailable},
-    dictionary: {get: unavailable},
-    download: {downloadDirectory: unavailable},
-    noteExport: {assetResolver: unavailable},
-    compile: {agentCompileSynctex: unavailable},
-    confirmQuit: unavailable,
-  };
-}
-
-async function callOp(
-  context: CommandContext,
-  packageKey: string,
-  operation: string,
-  payload: Readonly<Record<string, unknown>> = {},
-  requestId?: string,
-) {
-  const reply = await dispatchPluginOperation(
-    context,
-    `wire-${operation}-${requestId ?? 'read'}`,
-    Buffer.from(JSON.stringify({
-      packageKey,
-      capability: WRITING_PROJECT_FILES_CAPABILITY,
-      operation,
-      payload,
-      ...(requestId === undefined ? {} : {requestId}),
-    })),
-  );
-  if (reply.ok) {
-    assert.equal(reply.result.kind, 'json');
-    return {ok: true as const, value: JSON.parse(Buffer.from(reply.result.bytes).toString('utf8')) as unknown};
-  }
-  if (reply.error.kind === 'declared') {
-    return {ok: false as const, error: JSON.parse(Buffer.from(reply.error.bytes).toString('utf8')) as Record<string, unknown>};
-  }
-  throw new Error(`Unexpected runtime error for ${operation}: ${JSON.stringify(reply.error)}`);
-}
-
-async function installBuiltWritingPlugin(packagesDir: string): Promise<void> {
-  const pointer = JSON.parse(await readFile(path.join(writingRoot, 'artifacts/plugin/latest.json'), 'utf8')) as {package: string};
-  const builtPackage = path.resolve(writingRoot, 'artifacts/plugin', pointer.package);
-  const manifest = JSON.parse(await readFile(path.join(builtPackage, 'manifest.json'), 'utf8')) as {
-    formatVersion: number;
-    backend?: {protocolVersion: number; entry: string};
-    native?: {operations?: readonly string[]};
-    data?: {operations?: readonly {name: string}[]};
-  };
-  assert.equal(manifest.formatVersion, 3);
-  assert.deepEqual(manifest.backend, {protocolVersion: 1, entry: 'backend/main.mjs'});
-  const declaredOps = new Set((manifest.data?.operations ?? []).map(item => item.name));
-  for (const op of WRITING_BACKEND_OPERATIONS) {
-    assert.equal(declaredOps.has(op.name), true, `missing data.operations entry: ${op.name}`);
-    assert.equal((manifest.native?.operations ?? []).includes(op.name), false, `operation still in native.operations: ${op.name}`);
-  }
-  await cp(builtPackage, path.join(packagesDir, 'writing_projects'), {recursive: true});
-}
-
-async function seedFixtureData(store: AppStore): Promise<void> {
-  const guard = await store.connection();
-  try {
-    const db = guard.raw;
-    await db.run("insert into research_projects(id,title,summary,created_at) values(?1,'Writing Backend Test','synthetic',?2)", [projectId, at]);
-    await db.run("insert into manuscripts(id,project_id,title,root_path,status,created_at,updated_at) values(?1,?2,'Active Paper','main.tex','active',?3,'2026-12-02T00:00:00.000Z')", [manuscriptId, projectId, at]);
-    await db.run("insert into manuscripts(id,project_id,title,root_path,status,created_at,updated_at) values(?1,?2,'Second Paper','paper.tex','archived',?3,'2026-12-03T00:00:00.000Z')", [otherManuscriptId, projectId, at]);
-    await db.run("insert into manuscript_files(manuscript_id,relative_path,file_kind,byte_size,sha256,modified_at) values(?1,'main.tex','tex',128,?2,?3)", [manuscriptId, 'a'.repeat(64), at]);
-    await db.run("insert into citation_bindings(manuscript_id,literature_item_id,source_item_id,citation_key,bibtex_entry,state,pinned_at,updated_at) values(?1,?2,?2,'smith2026','@article{smith2026}','active',?3,?3)", [manuscriptId, sourceItemId, at]);
-    await db.run("insert into managed_bibliographies(manuscript_id,relative_path,content_hash,generated_at,status) values(?1,'references.bib',?2,?3,'ready')", [manuscriptId, 'c'.repeat(64), at]);
-    await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'pdflatex','main.tex','succeeded','ok',0,?3,?3,'2026-12-01T00:00:01.000Z')", [runOldId, manuscriptId, at]);
-    await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'xelatex','main.tex','succeeded','pdf-ok',0,?3,?3,'2026-12-01T00:00:02.000Z')", [runPdfId, manuscriptId, at]);
-    const pdfBytes = Buffer.from('%PDF-1.7\n%synthetic\n');
-    const pdfRel = `dd/${'d'.repeat(64)}`;
-    await mkdir(path.join(store.contentDirectory(), 'dd'), {recursive: true});
-    await writeFile(path.join(store.contentDirectory(), pdfRel), pdfBytes);
-    await db.run("insert into content_objects(sha256,relative_path,mime_type,byte_size,created_at) values(?1,?2,'application/pdf',?3,?4)", ['d'.repeat(64), pdfRel, pdfBytes.byteLength, at]);
-    await db.run("insert into manuscript_compile_artifacts(id,run_id,artifact_kind,content_sha256,cache_relative_path,byte_size) values(?1,?2,'pdf',?3,null,?4)", [uuid('8'), runPdfId, 'd'.repeat(64), pdfBytes.byteLength]);
-    await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,raw_output,exit_code,started_at,finished_at,created_at) values(?1,?2,'lualatex','main.tex','timed_out','timeout log',124,?3,?3,'2026-12-01T00:00:03.000Z')", [runTimedOutId, manuscriptId, at]);
-    await db.run("insert into manuscript_compile_runs(id,manuscript_id,engine,root_path,status,created_at) values(?1,?2,'pdflatex','main.tex','running','2026-12-01T00:00:00.000Z')", [uuid('a'), manuscriptId]);
-    await db.run("insert into manuscript_compile_diagnostics(id,run_id,severity,message,relative_path,line,column_number,position) values(?1,?2,'error','Timed out','main.tex',42,7,0)", [uuid('9'), runTimedOutId]);
-  } finally {
-    await guard.close();
-  }
-}
-
-const root = await mkdtemp(path.join('/tmp', 'ra-writing-backend-'));
-const projection = await openNoteProjectionRuntime();
-const dataDir = path.join(root, 'data');
-const packagesDir = path.join(root, 'packages');
-await mkdir(dataDir, {recursive: true});
-await mkdir(packagesDir, {recursive: true});
-await installBuiltWritingPlugin(packagesDir);
-
-async function openRuntime() {
-  const catalog = new RuntimePluginCatalog(packagesDir).withNativeWritingPreview(true);
-  const listing = await catalog.discover();
-  const writingPkg = listing.packages.find(item => item.manifest.id === 'writing_projects');
-  assert.ok(writingPkg, `writing_projects package discovered: ${JSON.stringify(listing, (_k, v) => typeof v === 'bigint' ? v.toString() : v)}`);
-  const dataService = new PluginDataService(catalog);
-  const writingData = await dataService.declaration(writingPkg.packageKey);
-  assert.ok(writingData, 'writing_projects plugin data declaration loaded');
-  const store = await AppStore.openWithPaths(
-    {dataDirectory: dataDir, agentConfigurationDirectory: path.join(root, 'configuration')},
-    AppStorePorts.withEvents(new RuntimeEvents(() => {}), {...sources(), noteProjectionRuntime: projection, pluginData: [writingData]}),
-  );
-  dataService.attach(store);
-  const schema = store.pluginSchema('writing_projects');
-  assert.equal(schema?.kind, 'ready', schema?.kind === 'refused' ? `${schema.error.code}: ${JSON.stringify(schema.error.details)}` : 'ready');
-  const context = buildCommandContext(root, catalog, dataService);
-  return {catalog, dataService, store, context, packageKey: writingPkg.packageKey};
-}
+const profile = await createProfile();
+const dataDir = path.join(profile.root, 'data');
 
 try {
-  // Phase 1: open, seed, and execute all 14 operations via writing_projects PluginBackend.
+  // Phase 1: open, seed, and execute every declared operation through the writing_projects PluginBackend.
   {
-    const {dataService, store, context, packageKey} = await openRuntime();
+    const runtime = await openProfile(profile);
+    const {dataService, store, context, packageKey} = runtime;
     try {
       for (const op of WRITING_BACKEND_OPERATIONS) {
         assert.equal(await dataService.serves(packageKey, WRITING_PROJECT_FILES_CAPABILITY, op.name), true, `serves(${op.name})`);
@@ -375,6 +226,8 @@ try {
       }, 'req-save-main-1');
       assert.equal(savedMain.ok, true, savedMain.ok ? '' : JSON.stringify(savedMain.error));
       const savedMainSha = (savedMain.value as {sha256: string}).sha256;
+      const rereadMain = await callOp(context, packageKey, 'read_runtime_manuscript_file', {manuscriptId: newMsId, relativePath: 'main.tex'});
+      assert.equal(rereadMain.ok && (rereadMain.value as {sha256: string}).sha256 === savedMainSha, true, 'the returned hash is the stored file');
 
       const staleSave = await callOp(context, packageKey, 'save_runtime_manuscript_file', {
         request: {manuscriptId: newMsId, relativePath: 'main.tex', content: 'stale', expectedSha256: mainSha},
@@ -465,7 +318,6 @@ try {
       assert.equal(delFileOk.ok, true, delFileOk.ok ? '' : JSON.stringify(delFileOk.error));
 
       // is_runtime_manuscript_compile_current (matches sourceManifestHash excluding .ranote)
-      const {createHash} = await import('node:crypto');
       const expectedManifestHash = createHash('sha256')
         .update('sections/background.tex').update(Buffer.from([0]))
         .update('\\section{Intro}\n').update(Buffer.from([0]))
@@ -521,61 +373,14 @@ try {
       assert.deepEqual(readAsset.value, assetBytes);
 
       // 36-38. REAL LaTeX compile + PDF readback + forward & inverse SyncTeX via core.process + core.workspace-files + core.content-objects!
-      const texPaper = await callOp(context, packageKey, 'create_runtime_manuscript', {
-        draft: {projectId, title: 'Live Compile Paper', rootPath: null},
-      }, 'req-create-tex');
-      assert.equal(texPaper.ok, true);
-      const texMsId = (texPaper.value as {id: string}).id;
-      await callOp(context, packageKey, 'save_runtime_manuscript_file', {
-        request: {
-          manuscriptId: texMsId,
-          relativePath: 'main.tex',
-          content: '\\documentclass{article}\n\\begin{document}\nHello PluginBackend LaTeX Compile and SyncTeX!\n\\end{document}\n',
-          expectedSha256: null,
-        },
-      }, 'req-save-tex');
-
-      const badEngine = await callOp(context, packageKey, 'start_runtime_manuscript_compile', {
-        manuscriptId: texMsId, engine: 'badengine',
-      }, 'req-compile-bad-engine');
-      assert.equal(badEngine.ok, false);
-      assert.equal(badEngine.error.code, 'invalid_input');
-
-      const hasPdflatex = (toolchain.value as {supportedEngines: string[]}).supportedEngines.includes('pdflatex');
-      if (hasPdflatex) {
-        const compiled = await callOp(context, packageKey, 'start_runtime_manuscript_compile', {
-          manuscriptId: texMsId, engine: 'pdflatex', options: {stopOnFirstError: true, draft: false, fromScratch: false},
-        }, 'req-compile-real-1');
-        assert.equal(compiled.ok, true, compiled.ok ? '' : JSON.stringify(compiled.error));
-        const runVal = compiled.value as {id: string; status: string; artifacts: {kind: string; byteSize: number}[]};
-        assert.equal(runVal.status, 'succeeded', JSON.stringify(compiled.value));
-        assert.equal(runVal.artifacts.some(a => a.kind === 'pdf' && a.byteSize > 100), true);
-        assert.equal(runVal.artifacts.some(a => a.kind === 'synctex'), true);
-
-        const compiledPdf = await callOp(context, packageKey, 'read_runtime_manuscript_compile_pdf', {runId: runVal.id});
-        assert.equal(compiledPdf.ok, true, compiledPdf.ok ? '' : JSON.stringify(compiledPdf.error));
-        assert.equal(Buffer.from(compiledPdf.value as number[]).subarray(0, 5).toString('utf8'), '%PDF-');
-
-        const compiledCur = await callOp(context, packageKey, 'is_runtime_manuscript_compile_current', {runId: runVal.id});
-        assert.equal(compiledCur.ok, true);
-        assert.equal(compiledCur.value, true);
-
-        const forward = await callOp(context, packageKey, 'forward_runtime_manuscript_synctex', {
-          runId: runVal.id, relativePath: 'main.tex', line: 3, column: 1,
-        });
-        assert.equal(forward.ok, true, forward.ok ? '' : JSON.stringify(forward.error));
-        const fwdLoc = (forward.value as {page: number; x: number; y: number}[])[0];
-        assert.ok(fwdLoc && fwdLoc.page === 1, JSON.stringify(forward.value));
-
-        const inverse = await callOp(context, packageKey, 'inverse_runtime_manuscript_synctex', {
-          runId: runVal.id, page: fwdLoc.page, x: fwdLoc.x, y: fwdLoc.y,
-        });
-        assert.equal(inverse.ok, true, inverse.ok ? '' : JSON.stringify(inverse.error));
-        assert.equal((inverse.value as {relativePath: string; line: number}[])[0]?.relativePath, 'main.tex');
-      }
+      await checkLiveCompile({
+        call: (operation, payload, requestId) => callOp(context, packageKey, operation, payload, requestId),
+        projectId,
+        supportedEngines: (toolchain.value as {supportedEngines: string[]}).supportedEngines,
+      });
 
       // 39-43. export asset, export PDF, export source directory, prepare & query writing note catalog
-      const exportDir = path.join(root, 'exports');
+      const exportDir = path.join(profile.root, 'exports');
       await mkdir(exportDir, {recursive: true});
       const expAsset = await callOp(context, packageKey, 'export_runtime_writing_note_asset', {
         manuscriptId: newMsId, assetId, destinationPath: path.join(exportDir, 'fig-out.png'),
@@ -613,16 +418,15 @@ try {
       });
       assert.equal(queriedCat.ok, true, queriedCat.ok ? '' : JSON.stringify(queriedCat.error));
       assert.equal((queriedCat.value as {items: {target: {path: string}}[]}).items.some(item => item.target.path === 'outline.ranote'), true);
-      void savedMainSha;
     } finally {
-      await dataService.shutdown();
-      await store.sharedAgentConnection().close();
+      await runtime.close();
     }
   }
 
   // Phase 2: cold reopen verifies persistence and receipt replay without native service.
   {
-    const {dataService, store, context, packageKey} = await openRuntime();
+    const runtime = await openProfile(profile);
+    const {dataService, store, context, packageKey} = runtime;
     try {
       const session = await callOp(context, packageKey, 'get_runtime_writing_session', {manuscriptId});
       assert.equal(session.ok, true);
@@ -636,8 +440,7 @@ try {
       assert.equal(replayAfterReopen.ok, true);
       assert.equal((replayAfterReopen.value as {status: string}).status, 'active');
     } finally {
-      await dataService.shutdown();
-      await store.sharedAgentConnection().close();
+      await runtime.close();
     }
   }
 
@@ -648,6 +451,5 @@ try {
     coldReopenVerified: true,
   }));
 } finally {
-  await projection.close();
-  await rm(root, {recursive: true, force: true});
+  await rm(profile.root, {recursive: true, force: true});
 }

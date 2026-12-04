@@ -109,6 +109,14 @@ const BACKEND_WRITE_OPERATIONS = new Set<string>([
   "start_runtime_manuscript_compile",
   "cancel_runtime_manuscript_compile",
   "prepare_runtime_writing_note_catalog",
+  "list_runtime_manuscript_bibliography_entries",
+  "sync_runtime_manuscript_bibliography",
+  "rekey_runtime_manuscript_citations",
+  "bind_runtime_manuscript_citation",
+  "update_runtime_manuscript_bibliography_entry",
+  "link_runtime_manuscript_bibliography_entry",
+  "remove_unused_runtime_imported_bibliography_entries",
+  "restore_runtime_manuscript_bibliography",
 ]);
 
 let requestCounter = 0;

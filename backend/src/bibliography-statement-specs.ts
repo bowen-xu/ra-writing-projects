@@ -57,7 +57,7 @@ export const WRITING_BIBLIOGRAPHY_STATEMENTS: readonly StatementSpec[] = [
   write("project-bibliography-record-status", [text, nullableText, text, text]),
 
   read("project-bibliography-proof-files", manuscript, [text, text, text]),
-  read("project-bibliography-proof-entries", manuscript, [text, text, text, text, text, text, text, nullableText]),
+  read("project-bibliography-proof-entries", manuscript, [text, text, text, text, text, text, nullableText, nullableText]),
   read("project-bibliography-proof-members", manuscript, [text, text]),
   read("project-bibliography-proof-bindings", manuscript, [text, text, text, text]),
 

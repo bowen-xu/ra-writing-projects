@@ -5,6 +5,7 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {createWritingBibliographyHandlers} from "./operations-bibliography.ts";
 import {createWritingCatalogAndExportHandlers} from "./operations-catalog-export.ts";
 import {createWritingCompileHandlers} from "./operations-compile.ts";
 import {createWritingDirectoryHandlers} from "./operations-directories.ts";
@@ -12,7 +13,6 @@ import {createWritingExtraHandlers} from "./operations-extra.ts";
 import {createWritingWorkspaceHandlers} from "./operations-workspace.ts";
 import {
   compileRunNotFound,
-  decodeBibliographyStatus,
   decodeCitationBinding,
   decodeCompileRun,
   decodeManuscript,
@@ -62,6 +62,7 @@ async function loadCompileRun(context: OperationContext, runId: string): Promise
 
 export function createWritingBackendHandlers(): Readonly<Record<string, OperationHandler>> {
   return {
+    ...createWritingBibliographyHandlers(),
     ...createWritingCatalogAndExportHandlers(),
     ...createWritingCompileHandlers(),
     ...createWritingDirectoryHandlers(),
@@ -190,14 +191,6 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
       await requireManuscriptRow(context, manuscriptId);
       const rows = await context.read("project-citation-bindings", [textParam(manuscriptId)]);
       return rows.map(row => decodeCitationBinding(row, manuscriptId));
-    },
-
-    async get_runtime_manuscript_bibliography_status(context) {
-      const record = requireObject(context.payload, "参考文献状态请求无效。");
-      const manuscriptId = requireString(record, "manuscriptId", "稿件标识无效").trim();
-      await requireManuscriptRow(context, manuscriptId);
-      const rows = await context.read("project-bibliography-status", [textParam(manuscriptId)]);
-      return decodeBibliographyStatus(rows);
     },
 
     async get_runtime_manuscript_compile_run(context) {

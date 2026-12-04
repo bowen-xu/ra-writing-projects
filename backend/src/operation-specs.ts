@@ -49,4 +49,13 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "export_runtime_manuscript_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "prepare_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "query_runtime_writing_note_catalog", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "list_runtime_manuscript_bibliography_entries", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "sync_runtime_manuscript_bibliography", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "rekey_runtime_manuscript_citations", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "bind_runtime_manuscript_citation", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "search_runtime_manuscript_citations", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: "update_runtime_manuscript_bibliography_entry", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "link_runtime_manuscript_bibliography_entry", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "remove_unused_runtime_imported_bibliography_entries", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
+  {name: "restore_runtime_manuscript_bibliography", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
 ];

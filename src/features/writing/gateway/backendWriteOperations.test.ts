@@ -40,6 +40,71 @@ it("sends every plugin operation through a gateway that attaches request ids", (
   expect(senders).toEqual(GATEWAYS);
 });
 
+/** Top-level arguments of a call that opens at `open`, with strings kept whole. */
+function argumentsOf(text: string, open: number): string[] {
+  const parts: string[] = [];
+  let depth = 0, current = "", quote = "";
+  for (let index = open + 1; index < text.length; index += 1) {
+    const character = text[index]!;
+    if (quote !== "") {
+      if (character === "\\") {current += text.slice(index, index + 2); index += 1; continue;}
+      if (character === quote) quote = "";
+    } else if (character === '"' || character === "'" || character === "`") quote = character;
+    else if ("([{".includes(character)) depth += 1;
+    else if (")]}".includes(character)) {if (depth === 0) {parts.push(current.trim()); return parts;} depth -= 1;}
+    else if (character === "," && depth === 0) {parts.push(current.trim()); current = ""; continue;}
+    current += character;
+  }
+  throw new Error("unbalanced call");
+}
+
+/** The first argument of each `name(...)` or `name<...>(...)`, as written. */
+function firstArguments(text: string, name: string): string[] {
+  const found: string[] = [];
+  for (const match of text.matchAll(new RegExp(`(?<![\\w.])${name}(?=<|\\()`, "gu"))) {
+    let open = match.index! + match[0].length;
+    if (text[open] === "<") {
+      // Skip the generic argument list: nested `<` and `>` only.
+      let depth = 0;
+      for (; open < text.length; open += 1) {
+        if (text[open] === "<") depth += 1;
+        else if (text[open] === ">" && --depth === 0) break;
+      }
+      open += 1;
+    }
+    found.push(argumentsOf(text, open)[0] ?? "");
+  }
+  return found;
+}
+
+it("sends only operations the backend declares, each under its declared capability", () => {
+  const spec = source("../../../../backend/src/operation-specs.ts");
+  const entries = [...spec.matchAll(/\{name:\s*"(\w+)",\s*capability:\s*([\w.]+),\s*access:\s*"\w+"\}/gu)];
+  const declared = new Map(entries.map(([, name, capability]) => [name!, capability!]));
+  const literal = (argument: string): string | undefined => /^"\w+"$/u.test(argument) ? argument.slice(1, -1) : undefined;
+
+  const gateway = source("./transportWritingGateway.ts");
+  const mapping = new Map([...gateway.slice(gateway.indexOf("const RUNTIME_OPERATIONS"))
+    .matchAll(/^\s+(\w+): "(\w+)",$/gmu)].map(([, method, operation]) => [method!, operation!]));
+  const body = gateway.slice(gateway.indexOf("export function createTransportWritingGateway"));
+  const invoked = firstArguments(body, "invoke").map(literal).filter((name): name is string => name !== undefined);
+  const previewed = firstArguments(body, "preview").map(literal).filter((name): name is string => name !== undefined);
+  expect(invoked.length).toBeGreaterThan(40);
+  for (const method of invoked) expect(declared.get(mapping.get(method) ?? method), method).toBe("WRITING_PROJECT_FILES_CAPABILITY");
+  for (const operation of previewed) expect(declared.get(operation), operation).toBe("WRITING_IMPORT_PREVIEW_CAPABILITY");
+  for (const [method, operation] of mapping) if (invoked.includes(method)) expect(declared.get(operation), method).toBe("WRITING_PROJECT_FILES_CAPABILITY");
+
+  // The gateways with their own request helper name their operations literally.
+  const dedicated: readonly (readonly [string, string])[] = [
+    ["writingCheckpointGateway.ts", "WRITING_PROJECT_FILES_CAPABILITY"], ["writingNoteAssetGateway.ts", "WRITING_PROJECT_FILES_CAPABILITY"],
+  ];
+  for (const [file, capability] of dedicated) {
+    const named = new Set([...source(file).matchAll(/"([a-z]+_runtime_[a-z_]+)"/gu)].map(([, operation]) => operation!));
+    expect(named.size).toBeGreaterThan(0);
+    for (const operation of named) expect(declared.get(operation), `${file}: ${operation}`).toBe(capability);
+  }
+});
+
 it("attaches a request id to the checkpoint save and the note-asset import, and none to their reads", async () => {
   const requests: PluginTransportRequest[] = [];
   const request = vi.fn(async (input: PluginTransportRequest): Promise<unknown> => {

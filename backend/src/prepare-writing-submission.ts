@@ -11,11 +11,11 @@
  * compaction. Selections of other kinds are materialized by the shared engine, which the
  * package asks (`materializeContext`), as they are its to read.
  *
- * NOT YET PROVIDED: the workspace instruction layering, configuration and skill discovery
- * of a TRUSTED workspace (the untrusted shape — empty layers, application skills only — is
- * produced faithfully). A trusted workspace is refused with `unavailable` until the
- * layering moves in, so no record is ever produced that differs from the host's own. This
- * operation is inert until Core routes preparations of the kind to it.
+ * The workspace instruction layers, configuration and skills of a trusted workspace are
+ * materialized by `preparation-instructions.ts` over the file primitives, with the trust
+ * Core keeps matched against the workspace identity and the user layer of the resolution
+ * chain frozen by the host. This operation is inert until Core routes preparations of the
+ * kind to it.
  *
  * A failure of records is reported with the class of the host's SQL operations (`invalid`,
  * `conflict`, `corrupt`, `unavailable`), the phase of its step and a cause without private
@@ -27,6 +27,7 @@ import {readContextSource} from "../../host/src/context-source.mts";
 import {PREPARE_WRITING_SUBMISSION, LOOKUP_WRITING_PREPARATION} from "./operation-specs.ts";
 import {decodeManuscript, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
+import {workspaceFs, materializeWorkspaceInstructions, LayerError, type TrustState} from "./preparation-instructions.ts";
 
 const SESSIONS = "core.agent-sessions";
 const invalid = (message: string): BackendFailure => new BackendFailure("invalid_input", message);
@@ -72,6 +73,8 @@ interface Preparation {
     readonly userInput: readonly JsonValue[];
     readonly files: readonly {readonly relativePath: string; readonly expectedDiskSha256: string}[];
     readonly resources: readonly JsonValue[];
+    readonly sessionConfig: JsonValue | null;
+    readonly turnConfig: JsonValue | null;
   };
   readonly host: JsonValue | undefined;
   /** The queue part of a preparation that continues queued compaction, as Core states it. */
@@ -97,6 +100,8 @@ function preparation(payload: JsonValue): Preparation {
     request: {
       text: string(request, "text", "提交文本无效。"),
       manuscript: string(context, "manuscriptId", "稿件标识无效"),
+      sessionConfig: request.sessionConfig === undefined || request.sessionConfig === null ? null : object(request.sessionConfig, "会话配置无效。") as JsonValue,
+      turnConfig: request.turnConfig === undefined || request.turnConfig === null ? null : object(request.turnConfig, "回合配置无效。") as JsonValue,
       userInput: list(request, "userInput", "提交输入无效。"),
       files,
       resources: list(request, "resources", "上下文选择无效。"),
@@ -214,20 +219,46 @@ async function otherContext(context: OperationContext, p: Preparation, phase: st
   }
 }
 
-/** The workspace instruction layers, configuration and skills of a TRUSTED workspace are
- * not provided by this package yet; the untrusted shape is empty, as the host's own flow
- * produced for an untrusted workspace. */
+/** The workspace instruction layers, configuration and skills of the manuscript, as the
+ * layering classifies the workspace: unauthorized, or read through the file primitives. */
 async function workspaceParts(context: OperationContext, p: Preparation, phase: string, fence: Fence | null):
     Promise<{readonly instructions: readonly JsonValue[]; readonly instructionConfigs: readonly JsonValue[]; readonly skills: readonly JsonValue[]; readonly skillInstructions: readonly JsonValue[]}> {
-  const answer = await ask<{readonly trust: {readonly granted: boolean} | null}>(context, "readInstructionTrust", {resourceId: p.request.manuscript, phase}, phase, fence);
-  if (answer.trust !== null) {
-    // A granted trust record exists: the workspace was granted its instruction layers. The
-    // layering is not provided by this package yet, so no record is prepared at all rather
-    // than one that differs from the host's own.
-    throw failed("unavailable", phase, "writing_instructions_layering_not_provided", fence);
+  const answer = await ask<{readonly trust: TrustState | null}>(context, "readInstructionTrust", {resourceId: p.request.manuscript, phase}, phase, fence);
+  const overrides: [{max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null, {max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null] = [
+    configPatchOf(p.request.sessionConfig), configPatchOf(p.request.turnConfig)];
+  // No record, or a revoked one: the untrusted shape — empty layers, application skills only;
+  // a configuration override the workspace is not trusted for is refused, as the host's own
+  // materialization refused it.
+  if (answer.trust === null || answer.trust.granted !== true) {
+    if (overrides.some(patch => patch !== null)) throw failed("conflict", phase, "writing_instructions_unauthorized", fence);
+    return {instructions: [], instructionConfigs: [], skills: [], skillInstructions: []};
   }
-  // No record, or a revoked one: the untrusted shape — empty layers, application skills only.
-  return {instructions: [], instructionConfigs: [], skills: [], skillInstructions: []};
+  const fs = workspaceFs(context, p.request.manuscript);
+  const rootIdentity = await fs.identity("source").catch(() => {throw failed("unavailable", phase, "writing_instructions_unavailable", fence);});
+  const host = object(p.host!, "提交的宿主部分无效。") as {userLayer?: {origin: {tier: string; source_id: string; revision: string}; instructions: {max_bytes: bigint | null; fallback_filenames: readonly string[] | null}} | null};
+  try {
+    return await materializeWorkspaceInstructions(fs, rootIdentity, answer.trust,
+      {userLayer: host.userLayer ?? null},
+      p.request.files.map(file => ({resourceId: file.relativePath})),
+      p.request.text, overrides, p.request.manuscript) as unknown as {instructions: readonly JsonValue[]; instructionConfigs: readonly JsonValue[]; skills: readonly JsonValue[]; skillInstructions: readonly JsonValue[]};
+  } catch (cause) {
+    if (cause instanceof LayerError) {
+      void phase; void fence;
+      throw new BackendFailure(cause.kind, "提交准备的记录未能结算。", {code: cause.kind, phase: "writing-instructions", safeCause: cause.cause_});
+    }
+    throw cause;
+  }
+}
+/** The session or turn configuration patch of the request, as the record's parts name it. */
+function configPatchOf(value: JsonValue | undefined): {max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null {
+  if (value === null || value === undefined) return null;
+  const patch = object(value, "提交的配置覆盖无效。");
+  const maxBytes = patch.max_bytes;
+  const filenames = patch.fallback_filenames;
+  return {
+    max_bytes: maxBytes === null || maxBytes === undefined ? null : typeof maxBytes === "string" ? BigInt(maxBytes) : BigInt(maxBytes as number),
+    fallback_filenames: Array.isArray(filenames) ? filenames.filter((name): name is string => typeof name === "string") : null,
+  };
 }
 
 /** The sources of the submission: the file context first, then the selections of other

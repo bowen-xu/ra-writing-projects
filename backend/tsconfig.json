@@ -23,6 +23,12 @@
       ],
       "@research-assistant/agent-api/*": [
         "../.dependencies/sdk/web/agent-api/lib/*"
+      ],
+      "@research-assistant/agent-core": [
+        "../.dependencies/sdk/web/agent-core/lib/index.d.mts"
+      ],
+      "@research-assistant/agent-core/*": [
+        "../.dependencies/sdk/web/agent-core/lib/index.d.mts"
       ]
     }
   },

@@ -1,0 +1,162 @@
+// A writing session over the built writing package, end to end. The store is composed
+// from the built package the way the application composes it. The manuscript is created
+// through the package's own operations; a conversation is bound to it; a writing
+// submission is really prepared over the manuscript's file; the first model request is
+// recorded; the turn waits on the model after a tool call; the application restarts and
+// reads the frozen parts and the history by their original bytes. Recorded before the
+// manuscript kind moved from Core into this package (plan 5.18, fourth step) and repeated
+// after it: the test states what the application stores and sends, not who answers.
+// Real store, preparation and session service; a synthetic transport; synthetic data
+// under `/tmp`.
+import assert from 'node:assert/strict';
+import {createHash, randomUUID} from 'node:crypto';
+import {mkdir, rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {executionProfileForHost} from '../../../../ra-workbench/services/core/src/agent/execution-profile.mts';
+import {JsonCredentialStore} from '../../../../ra-workbench/services/core/src/ai/credential.mts';
+import {AgentModelResolver} from '../../../../ra-workbench/services/core/src/agent/model.mts';
+import {AgentSessionService} from '../../../../ra-workbench/services/core/src/agent/service.mts';
+import * as execution from '../../../../ra-workbench/services/core/src/agent/writing-submission/execution.mts';
+import * as submission from '../../../../ra-workbench/services/core/src/agent/writing-submission.mts';
+import {SqliteConversationStore} from '../../../../ra-workbench/services/core/src/agent/repository/index.mts';
+import {carried, digest, names, WaitingTransport} from '../../../../ra-workbench/services/core/tests/contracts/session-start-fixture.mts';
+import {WRITING_PREAMBLE} from '../../backend/src/writing-preamble.ts';
+import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
+
+const ok = (reply: OpReply): unknown => {
+  assert.equal(reply.ok, true, reply.ok ? '' : JSON.stringify(reply.error));
+  return reply.value;
+};
+const MODEL = {providerId: 'deepseek', modelId: 'deepseek-v4-pro', revision: null};
+const MODE = 'deepSeekNonThinking';
+const BODY = '\\documentclass{article}\nZephyr rises over the ridge.\n';
+/** The instructions of the first request of a writing session, recorded on 2026-12-05 at
+ * Core `22641317`, before the manuscript kind moved into this package: one system message,
+ * the preamble this package declares followed by the fragments every host shares. */
+const RECORDED = {system: ['3548964843049a20e15ab74c9047d075563c298d5b3c13a3ea91a186336e5d03']};
+/** The tools of that request, recorded with it: what a writing session is offered over a store
+ * of this schema, by the names the model sees and by the digest of their definitions. */
+const RECORDED_TOOLS: readonly string[] = ['research_apply_patch', 'research_forward_synctex', 'research_list_sources', 'research_read_compile_diagnostics',
+  'research_read_file', 'research_read_source', 'research_review_workspace_changes', 'research_search_sources'];
+const RECORDED_TOOLS_DIGEST = '35e29beb04f190eef46e3f13b322762da8729ab6765c438d9f416fbe04291234';
+
+const profile = await createProfile();
+let runtime: Runtime | undefined, models: AgentModelResolver | undefined;
+const cleanups: (() => Promise<void>)[] = [];
+try {
+  /** A fresh or reopened profile whose store is composed from the built packages, with the
+   * model routes and the credential Core's own fixtures use; no provider is called. */
+  const open = async (): Promise<void> => {
+    runtime = await openProfile(profile, {compose: true});
+    const guard = await runtime.store.connection();
+    try {
+      await guard.raw.run("insert into llm_provider_configs(provider_id,enabled,base_url,timeout_ms,updated_at) values ('deepseek',1,'',60000,'now') on conflict(provider_id) do update set enabled=1,base_url=''", []);
+      for (const [kind, id, model] of [['default', 'text', 'default-fixture'], ['use_case', 'note_agent', 'note-fixture']]) {
+        await guard.raw.run("insert into llm_model_routes(route_kind,route_id,model_kind,provider_id,model_id,updated_at) values (?1,?2,'text','deepseek',?3,'now') on conflict(route_kind,route_id) do update set provider_id='deepseek',model_id=excluded.model_id", [kind, id, model]);
+      }
+    } finally {await guard.close();}
+    const credentials = JsonCredentialStore.fromPath(join(profile.root, 'credentials.json'));
+    await credentials.set('deepseek', 'synthetic-writing-fixture');
+    models = AgentModelResolver.fromAppStore(runtime.store, credentials);
+  };
+  await open();
+  const current = (): Runtime => {assert.ok(runtime !== undefined); return runtime;};
+  const resolver = (): AgentModelResolver => {assert.ok(models !== undefined); return models;};
+
+  // 1. The kind of submission this package provides, as the application composes it.
+  const kinds = current().store.sessionKinds();
+  assert.ok(kinds !== null, 'the built package provides no kind of submission');
+  const kind = kinds.provider('manuscript');
+  assert.deepEqual([kind?.pluginId, kind?.check.operation, kind?.prepare], ['writing_projects', 'check_writing_scope', undefined], 'the manuscript kind is not provided as this package declares it');
+  // The instructions Core composes for the kind from this package's preamble are the recorded ones.
+  assert.equal(digest(kinds.instructions('manuscript') ?? ''), RECORDED.system[0], 'the declared preamble does not compose the recorded instructions');
+
+  // 2. A manuscript through the package's own operations, and a conversation bound to it.
+  const manuscriptId = (ok(await callOp(current().context, current().packageKey, 'create_runtime_manuscript', {draft: {title: 'Scope', rootPath: 'main.tex'}}, 'req-create-1')) as {id: string}).id;
+  ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: BODY}}, 'req-save-1'));
+  const conversation = randomUUID();
+  {
+    const guard = await current().store.connection();
+    try {
+      await guard.raw.run("insert into agent_conversations(id,title) values (?1,'Scope')", [conversation]);
+      await guard.raw.run("insert into agent_conversation_bindings(conversation_id,resource_kind,resource_id) values (?1,'manuscript',?2)", [conversation, manuscriptId]);
+    } finally {await guard.close();}
+  }
+
+  // 3. A real preparation of a writing submission over the manuscript's file.
+  const preparedOnce = await submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), {
+    resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text: 'Explain', sessionConfig: null, turnConfig: null,
+    model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
+    context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null,
+  });
+  const record = preparedOnce.record;
+  const receipt = {conversation_id: conversation, request_id: record.request_id, manuscript_id: manuscriptId};
+  /** What the application stored for the conversation: the frozen parts in full, the history by its items. */
+  const stored = async () => {
+    const guard = await current().store.connection();
+    try {
+      const db = guard.raw;
+      return {
+        submission: await db.all('select * from agent_submissions where conversation_id=?1', [conversation]),
+        workspaces: await db.all('select * from agent_execution_workspaces where conversation_id=?1', [conversation]),
+        binding: await db.all('select * from agent_conversation_bindings where conversation_id=?1', [conversation]),
+        items: await db.all('select ordinal,payload_json from agent_items where conversation_id=?1 order by ordinal', [conversation]),
+      };
+    } finally {await guard.close();}
+  };
+  const frozen = (state: Awaited<ReturnType<typeof stored>>) => JSON.stringify({submission: state.submission, workspaces: state.workspaces, binding: state.binding});
+  const restore = async () => submission.WritingSubmissionService.fromAppStore(current().store).restoreRecord(receipt);
+
+  // 4. Prepared, not started.
+  const prepared = await stored();
+  assert.equal(prepared.submission.length, 1, 'the preparation saved no submission');
+  await current().close();
+  // The application stops here and starts again on the same data.
+  await open();
+  assert.equal(frozen(await stored()), frozen(prepared), 'the prepared submission changed across the restart');
+  assert.deepEqual(await restore(), record, 'the submission is not read by its original bytes');
+
+  // 5. The first model request, and a turn waiting on the model after a tool call.
+  await mkdir(current().store.contentDirectory(), {recursive: true});
+  const store = current().store, sessions = await AgentSessionService.fromAppStore(store);
+  const executionProfile = executionProfileForHost(record.input.model, MODE, 'Writing').withSubmissionCompaction(record.input);
+  const waiting = new WaitingTransport(record.input.context[0]!.sourceId);
+  const admitted = await execution.startTransport(submission.WritingSubmissionService.fromAppStore(store), sessions, record, executionProfile, waiting);
+  assert.equal(admitted.kind, 'Started'); if (admitted.kind !== 'Started') assert.fail('the turn must start');
+  // The turn that was waiting ends when its owner is asked to stop.
+  cleanups.push(async () => {await sessions.shutdown().catch(() => undefined); await admitted.owned.task.wait().catch(() => 'settled');});
+  await waiting.waiting;
+  assert.equal(waiting.requests.length, 2, 'the source was read and the model is asked again');
+  const first = carried(waiting.requests[0]!);
+  assert.equal(first.system.length, RECORDED.system.length, `the system messages changed: ${JSON.stringify({system: first.system.map(digest)})}`);
+  assert.ok(first.system[0]!.startsWith(WRITING_PREAMBLE), 'the instructions are not those this package declares');
+  assert.deepEqual(first.system.map(digest), RECORDED.system, `the system message changed: ${JSON.stringify({system: first.system.map(digest)})}`);
+  const offered = names(first.tools);
+  assert.deepEqual(offered, [...RECORDED_TOOLS].sort(), `the tools changed: ${JSON.stringify(offered)}`);
+  assert.equal(digest(first.tools as never), RECORDED_TOOLS_DIGEST, `a tool definition changed: ${JSON.stringify({digest: digest(first.tools as never)})}`);
+  const beforeRestart = await stored();
+  assert.ok(beforeRestart.items.length > prepared.items.length, 'the turn stored its items');
+
+  // 6. The application stops here, with the model unanswered.
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  await current().close();
+  await open();
+  const afterRestart = await stored();
+  assert.equal(frozen(afterRestart), frozen(beforeRestart), 'the frozen parts changed across the restart');
+  assert.equal(JSON.stringify(afterRestart.items.slice(0, beforeRestart.items.length)), JSON.stringify(beforeRestart.items), 'the stored history is not read by its original bytes');
+  assert.deepEqual(await restore(), record, 'the submission is not read by its original bytes after the restart');
+
+  // A session service started afresh reads the conversation without rewriting its history.
+  const fresh = await AgentSessionService.fromAppStore(current().store);
+  cleanups.push(() => fresh.shutdown().then(() => undefined, () => undefined));
+  const history = await fresh.open(conversation as never);
+  assert.ok(history.seq() > 0n, 'the conversation is read');
+  assert.equal(JSON.stringify((await stored()).items.slice(0, beforeRestart.items.length)), JSON.stringify(beforeRestart.items), 'reading the conversation rewrote its history');
+
+  console.info(JSON.stringify({status: 'passed', writingSessionRestart: true, realPreparation: true, realStore: true, realPackage: true, unfinishedTurn: true, firstRequestRecorded: true,
+    syntheticModel: true, syntheticData: true, itemsBeforeRestart: beforeRestart.items.length, tools: offered.length}));
+} finally {
+  for (const cleanup of cleanups.reverse()) await cleanup();
+  await runtime?.close();
+  await rm(profile.root, {recursive: true, force: true});
+}

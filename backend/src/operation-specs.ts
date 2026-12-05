@@ -2,6 +2,7 @@
  * that grants it. A write operation needs a request id from the gateway. */
 
 import type {OperationSpec} from "./statement-specs.ts";
+import {WRITING_PREAMBLE} from "./writing-preamble.ts";
 
 export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
 /** The capability of the import preview alone: it reads a user's path and
@@ -9,9 +10,15 @@ export const WRITING_PROJECT_FILES_CAPABILITY = "writing.project-files";
 export const WRITING_IMPORT_PREVIEW_CAPABILITY = "writing.import-preview";
 /** The operation by which an Agent session reads a manuscript file (`context-source.ts`). */
 export const READ_CONTEXT_SOURCE = "read_context_source";
+/** The operation by which Core confirms the scope of a writing session (`session-kind.ts`). */
+export const CHECK_WRITING_SCOPE = "check_writing_scope";
 /** What this package offers Agent sessions: the current content of a manuscript file
- * named by a context. Core checks the declaration with the package's data. */
-export const WRITING_AGENT = {contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]} as const;
+ * named by a context, and sessions bound to one manuscript. Core checks both
+ * declarations with the package's data. */
+export const WRITING_AGENT = {
+  contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}],
+  submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE}],
+} as const;
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
@@ -29,6 +36,8 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "read_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   /** Read for Agent sessions over the package's declared context source; Core calls it directly. */
   {name: "read_context_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  /** Read for Agent sessions bound to a manuscript; Core asks it before it binds a conversation and before a request. */
+  {name: "check_writing_scope", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "save_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "create_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "rename_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},

@@ -12,6 +12,7 @@ import {RuntimeEvents} from '../../../../ra-workbench/services/core/src/runtime-
 import {AppStore} from '../../../../ra-workbench/services/core/src/storage/app-store.mts';
 import {AppStorePorts} from '../../../../ra-workbench/services/core/src/storage/ports.mts';
 import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
+import {attachPluginData, attachWritingContext, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatform} from '../../../../ra-workbench/services/core/src/app/runtime-plugins.mts';
 import {RuntimePluginCatalog} from '../../../../ra-workbench/services/core/src/runtime-plugins/index.mts';
 import type {PluginData} from '../../../../ra-workbench/services/core/src/plugin-data/declaration.mts';
 import {PluginDataService} from '../../../../ra-workbench/services/core/src/plugin-data/service.mts';
@@ -138,17 +139,60 @@ export interface Runtime {
   /** The writing package's content-addressed key. */
   readonly packageKey: string;
   readonly dataService: PluginDataService;
+  /** What the composition reported about the packages; empty when nothing was composed or reported. */
+  readonly reports: readonly string[];
   readonly store: AppStore;
   readonly context: CommandContext;
   /** Shuts the store and the plugin backends down. The profile stays. */
   close(): Promise<void>;
 }
 
-/** Opens the profile's store and plugin data service. Opening the same
- * profile again is a cold reopen. */
-export async function openProfile(profile: Profile): Promise<Runtime> {
+/** The platform every composition of these runs uses: its scheme handler is registered and
+ * never asked anything; what it reports is collected for the run to inspect. */
+function platformOf(root: string, reports: string[]): RuntimePluginPlatform {
+  return {protocol: {handle() {}}, resourceDirectory: async () => path.join(root, 'resources'),
+    appDataDirectory: async () => path.join(root, 'data'), resolveAsset: async () => null, configuredHeaders: undefined,
+    report(message: string) {reports.push(message);}} as unknown as RuntimePluginPlatform;
+}
+
+/** Opens the profile's store and plugin data service. Opening the same profile again is a
+ * cold reopen. With `compose`, the store is opened as the application composes it at start:
+ * `configure`, then what `attachPluginData` composes from the built packages (their data,
+ * Agent tools, context sources and kinds of submission), then the writing context
+ * `attachWritingContext` binds over the packages. */
+export async function openProfile(profile: Profile, options: {readonly compose?: boolean} = {}): Promise<Runtime> {
   const {root} = profile;
   await mkdir(path.join(root, 'data'), {recursive: true});
+  const reports: string[] = [];
+  if (options.compose === true) {
+    const prior = process.env[DIRECTORY_VARIABLE];
+    process.env[DIRECTORY_VARIABLE] = profile.packagesDir;
+    const app = configure(platformOf(root, reports)), projection = await openNoteProjectionRuntime();
+    let opened: AppStore | undefined;
+    const release = async () => {
+      await app.pluginData.shutdown().catch(() => undefined); await opened?.sharedAgentConnection().close().catch(() => undefined);
+      await app.literatureTrace.shutdown().catch(() => undefined); await app.nativePreview.shutdown().catch(() => undefined); projection.close();
+      await app.catalog[Symbol.asyncDispose]().catch(() => undefined);
+      if (prior === undefined) delete process.env[DIRECTORY_VARIABLE]; else process.env[DIRECTORY_VARIABLE] = prior;
+    };
+    try {
+      const attached = await attachPluginData(app, {...sources(), noteProjectionRuntime: projection});
+      opened = await AppStore.openWithPaths(
+        {dataDirectory: path.join(root, 'data'), agentConfigurationDirectory: path.join(root, 'configuration')},
+        AppStorePorts.withEvents(new RuntimeEvents(() => {}), attached),
+      );
+      app.pluginData.attach(opened);
+      const store = await attachWritingContext(app, opened), dataService = app.pluginData, catalog = app.catalog;
+      for (const pkg of profile.installed) {
+        const schema = store.pluginSchema(pkg.pluginId);
+        assert.equal(schema?.kind, 'ready', schema?.kind === 'refused' ? `${schema.error.code}: ${JSON.stringify(schema.error.details)}` : 'ready');
+      }
+      return {
+        profile, catalog, packageKey: profile.packageKey, dataService, store, reports, context: buildCommandContext(root, catalog, dataService),
+        close: release,
+      };
+    } catch (cause) {await release(); throw cause;}
+  }
   const {catalog} = await discover(profile.packagesDir);
   const dataService = new PluginDataService(catalog);
   const declarations: PluginData[] = [];
@@ -168,7 +212,7 @@ export async function openProfile(profile: Profile): Promise<Runtime> {
     assert.equal(schema?.kind, 'ready', schema?.kind === 'refused' ? `${schema.error.code}: ${JSON.stringify(schema.error.details)}` : 'ready');
   }
   return {
-    profile, catalog, packageKey: profile.packageKey, dataService, store, context: buildCommandContext(root, catalog, dataService),
+    profile, catalog, packageKey: profile.packageKey, dataService, store, reports, context: buildCommandContext(root, catalog, dataService),
     close: async () => {
       await dataService.shutdown();
       await store.sharedAgentConnection().close();

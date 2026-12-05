@@ -73,7 +73,7 @@ describe("the context source of a manuscript file", () => {
     expect(readFileSync(path.join(root, "data/project-context-current-file.v1.sql"), "utf8")).toBe(
       "select sha256 from manuscript_files where manuscript_id=?1 and relative_path=?2 and file_kind in ('tex','bib','style')");
     // The package declares the kind of context source this operation reads.
-    expect(WRITING_AGENT).toEqual({contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]});
+    expect(WRITING_AGENT.contextSources).toEqual([{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]);
   });
 
   it("states the file as it is on disk, with the identity and revision the Agent context has always used", async () => {

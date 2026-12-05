@@ -82,6 +82,7 @@
     "test:acceptance": "node --experimental-transform-types tests/acceptance/runtime-composition.mts",
     "test:acceptance:backend": "node --experimental-transform-types tests/acceptance/backend-operations.mts",
     "test:acceptance:context-source": "node --experimental-transform-types tests/acceptance/context-source.mts",
+    "test:acceptance:session-scope": "node --experimental-transform-types tests/acceptance/writing-session-scope.mts",
     "test:acceptance:bibliography": "node --experimental-transform-types tests/acceptance/bibliography-operations.mts",
     "test:acceptance:transfer": "node --experimental-transform-types tests/acceptance/transfer-operations.mts",
     "test:acceptance:frontend-transport": "node --experimental-transform-types tests/acceptance/frontend-transport.mts",

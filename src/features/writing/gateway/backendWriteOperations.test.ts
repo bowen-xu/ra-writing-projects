@@ -17,10 +17,15 @@ const GATEWAYS = ["features/writing/gateway/transportWritingGateway.ts", "featur
 
 it("requests a request id for exactly the write operations the backend declares", () => {
   const spec = source("../../../../backend/src/operation-specs.ts");
-  const entries = [...spec.matchAll(/\{name:\s*"(\w+)",\s*capability:\s*[\w.]+,\s*access:\s*"(\w+)"\}/gu)];
+  const entries = [...spec.matchAll(/\{name:\s*"(\w+)",\s*capability:\s*([\w.]+),\s*access:\s*"(\w+)"\}/gu)];
   // An entry the pattern does not recognise must not drop out of the comparison.
-  expect(entries).toHaveLength([...spec.matchAll(/\baccess:\s*"/gu)].length);
-  const declared = new Set(entries.filter(([, , access]) => access === "write").map(([, name]) => name));
+  // The session operations name their operations by constant, not literal; they are counted
+  // by their capability so the pattern check still recognises every entry.
+  expect(entries).toHaveLength([...spec.matchAll(/\baccess:\s*"/gu)].length
+    - [...spec.matchAll(/capability:\s*WRITING_SUBMISSIONS_CAPABILITY/gu)].length);
+  // The session operations (the preparation of a writing submission and its lookup) are
+  // Core's to call, not the web gateway's; the gateway sends the rest of the writes.
+  const declared = new Set(entries.filter(([, , capability, access]) => access === "write" && capability !== "WRITING_SUBMISSIONS_CAPABILITY").map(([, name]) => name));
   expect(new Set([...BACKEND_WRITE_OPERATIONS, ...Object.values(GATEWAY_WRITES)])).toEqual(declared);
 });
 

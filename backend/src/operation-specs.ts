@@ -12,12 +12,20 @@ export const WRITING_IMPORT_PREVIEW_CAPABILITY = "writing.import-preview";
 export const READ_CONTEXT_SOURCE = "read_context_source";
 /** The operation by which Core confirms the scope of a writing session (`session-kind.ts`). */
 export const CHECK_WRITING_SCOPE = "check_writing_scope";
+/** The capability of the session operations: the preparation of a writing submission and
+ * the lookup that tells whether one is prepared (`prepare-writing-submission.ts`). */
+export const WRITING_SUBMISSIONS_CAPABILITY = "writing.submissions";
+/** The operation by which this package prepares a writing submission in its own transaction. */
+export const PREPARE_WRITING_SUBMISSION = "prepare_writing_submission";
+/** The operation that tells whether a writing submission is prepared under a request. */
+export const LOOKUP_WRITING_PREPARATION = "lookup_writing_preparation";
 /** What this package offers Agent sessions: the current content of a manuscript file
  * named by a context, and sessions bound to one manuscript. Core checks both
  * declarations with the package's data. */
 export const WRITING_AGENT = {
   contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}],
-  submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE}],
+  submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
+    prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}],
 } as const;
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
@@ -38,6 +46,10 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "read_context_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   /** Read for Agent sessions bound to a manuscript; Core asks it before it binds a conversation and before a request. */
   {name: "check_writing_scope", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  /** Read that tells whether a writing submission is prepared under a request (`prepare-writing-submission.ts`). */
+  {name: LOOKUP_WRITING_PREPARATION, capability: WRITING_SUBMISSIONS_CAPABILITY, access: "read"},
+  /** Write that prepares a writing submission in this package's own transaction. */
+  {name: PREPARE_WRITING_SUBMISSION, capability: WRITING_SUBMISSIONS_CAPABILITY, access: "write"},
   {name: "save_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "create_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "rename_runtime_manuscript_file", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},

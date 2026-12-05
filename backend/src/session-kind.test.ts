@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {CHECK_WRITING_SCOPE, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {CHECK_WRITING_SCOPE, LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {createWritingScopeCheckHandler} from "./session-kind.ts";
 import {WRITING_PREAMBLE} from "./writing-preamble.ts";
 
@@ -39,11 +39,12 @@ async function refused(check: Promise<unknown>, code: string): Promise<void> {
 }
 
 describe("the scope of a writing session", () => {
-  it("is declared as the manuscript kind with one read operation over the manuscript statement", () => {
+  it("is declared as the manuscript kind with the scope check, the preparation and its lookup", () => {
     expect(WRITING_BACKEND_OPERATIONS.filter(op => op.name === CHECK_WRITING_SCOPE)).toEqual([
       {name: "check_writing_scope", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
     ]);
-    expect(WRITING_AGENT.submissionKinds).toEqual([{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE}]);
+    expect(WRITING_AGENT.submissionKinds).toEqual([{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
+      prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}]);
     // Core's bounds for a declared preamble: text, not blank, at most 8 KiB, no control characters but newlines.
     expect(WRITING_PREAMBLE.startsWith("You are a research writing assistant. ")).toBe(true);
     expect(WRITING_PREAMBLE.endsWith("the live manuscript was updated.\n\n")).toBe(true);

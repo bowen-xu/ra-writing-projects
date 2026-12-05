@@ -12,6 +12,7 @@ import {createWritingContextSourceHandler} from "./context-source.ts";
 import {createWritingDirectoryHandlers} from "./operations-directories.ts";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
 import {createWritingScopeCheckHandler} from "./session-kind.ts";
+import {createWritingSubmissionPreparationHandlers} from "./prepare-writing-submission.ts";
 import {createWritingTransferHandlers} from "./operations-transfer.ts";
 import {createWritingWorkspaceHandlers} from "./operations-workspace.ts";
 import {
@@ -72,6 +73,7 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
     ...createWritingDirectoryHandlers(),
     ...createWritingExtraHandlers(),
     ...createWritingScopeCheckHandler(),
+    ...createWritingSubmissionPreparationHandlers(),
     ...createWritingTransferHandlers(),
     ...createWritingWorkspaceHandlers(),
     async list_runtime_manuscripts(context) {

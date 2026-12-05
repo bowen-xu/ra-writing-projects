@@ -12,7 +12,7 @@ await buildFrontendPlugin({
   backendEntry: "backend/src/main.ts",
   // Every operation of this package is served by its PluginBackend; the
   // capabilities stay declared for what may call it.
-  nativeCapabilities: ["writing.project-files", "writing.import-preview"],
+  nativeCapabilities: ["writing.project-files", "writing.import-preview", "writing.submissions"],
   nativeOperations: [],
   pluginData: WRITING_PLUGIN_DATA,
   agent: WRITING_AGENT,

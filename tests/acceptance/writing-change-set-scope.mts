@@ -20,6 +20,8 @@ import {AgentSessionService} from '../../../../ra-workbench/services/core/src/ag
 import {PluginDataError} from '../../../../ra-workbench/services/core/src/plugin-data/errors.mts';
 import {WorkspaceError as RepositoryError} from '../../../../ra-workbench/services/core/src/agent/repository/execution-workspaces.mts';
 import * as discovery from '../../../../ra-workbench/services/core/src/agent/writing-application-commands/discovery.mts';
+import * as delivery from '../../../../ra-workbench/services/core/src/agent/writing-delivery-commands.mts';
+import {Scope} from '../../../../ra-workbench/services/core/src/agent/writing-workspace-commands.mts';
 import {Error as CommandError} from '../../../../ra-workbench/services/core/src/agent/writing-workspace-commands.mts';
 import * as submission from '../../../../ra-workbench/services/core/src/agent/writing-submission.mts';
 import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
@@ -107,7 +109,7 @@ try {
     await writeFile(join(await copy.lease.workingDirectory(), 'main.tex'), text);
     await copy.lease[Symbol.asyncDispose]();
     const review = await service().reviewWorkspace(receipt, context), proposal = await service().publishWorkspaceChanges(review.binding, review.changes);
-    return {conversation, manuscript: manuscriptId, proposal, operation: randomUUID()};
+    return {conversation, manuscript: manuscriptId, proposal, operation: randomUUID(), scope: new Scope(conversation, record.request_id, manuscriptId, context)};
   };
   const begin = (change: {proposal: string; operation: string}) => service().beginProposalApplication(conversation, change.proposal, change.operation, request());
 
@@ -213,8 +215,22 @@ try {
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-2'));
   assert.equal(await readFileOf(), BODY);
 
+  // 7. The delivery commands ask the same way: the listing about the manuscript alone — it lists nothing, without a transaction, once the
+  //    package does not confirm the manuscript — and the acknowledgement before its first connection.
+  const deliveries = () => delivery.list(store(), {manuscriptId, after: null, limit: 64});
+  const listed = await deliveries();
+  allAdmitted('the delivery listing');
+  ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-3'));
+  assert.deepEqual(await deliveries(), {schemaVersion: 1, manuscriptId, items: [], nextCursor: null});
+  allAdmitted('the delivery listing');
+  await assert.rejects(delivery.acknowledge(store(), {scope: original.scope, turnId: randomUUID()}), (cause: unknown) => cause instanceof CommandError && cause.kind === 'Denied');
+  allAdmitted('the acknowledgement');
+  ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-3'));
+  assert.deepEqual(await deliveries(), listed);
+  allAdmitted('the delivery listing');
+
   console.info(JSON.stringify({status: 'passed', realPackage: true, realStore: true, changeSetsPublished: 2, applicationBegun: true, workAskedAboutManuscriptAlone: true,
-    archivedRefusedByPackage: true, detachedConversationKeepsAdmittedWork: true, fileAppliedAndUndone: true, restartWithInterruptedApplication: true, syntheticData: true}));
+    archivedRefusedByPackage: true, detachedConversationKeepsAdmittedWork: true, fileAppliedAndUndone: true, restartWithInterruptedApplication: true, deliveryCommandsAsked: true, syntheticData: true}));
 } finally {
   await runtime?.close();
   await rm(profile.root, {recursive: true, force: true});

@@ -68,6 +68,17 @@ describe("the scope of a writing session", () => {
     await expect(setup(saved).check()).resolves.toBeNull();
   });
 
+  it("keeps work Core already admitted within the scope only while its manuscript is active, naming no conversation", async () => {
+    const admitted: JsonValue = {conversationId: null, resourceId: ID, submission: null, admitted: true};
+    await expect(setup(admitted).check()).resolves.toBeNull();
+    await refused(setup(admitted, [manuscript("archived")]).check(), "unbound");
+    await refused(setup(admitted, []).check(), "unbound");
+    // Without the mark the same request asks whether a conversation may be bound, which an archived manuscript still allows.
+    const target: JsonValue = {conversationId: null, resourceId: ID, submission: null};
+    await expect(setup(target, [manuscript("archived")]).check()).resolves.toBeNull();
+    await refused(setup({...admitted, admitted: "yes"}).check(), "invalid_input");
+  });
+
   it("reads the manuscript statement alone, and refuses a request it cannot read", async () => {
     const scoped = setup({conversationId: "22222222-2222-4222-8222-222222222222", resourceId: ID, submission: null});
     await scoped.check();

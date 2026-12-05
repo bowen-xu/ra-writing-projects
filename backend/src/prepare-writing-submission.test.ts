@@ -106,20 +106,21 @@ describe("the writing submission preparation", () => {
     expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_prepare_result_invalid"});
   });
 
-  it("a trusted workspace is refused until the layering is provided; an untrusted one prepares", async () => {
+  it("a granted workspace whose root does not match the trust is refused as unauthorized", async () => {
     const host = {remoteCompactionV2: null, userInput: [], skillInstructions: [], text: "Explain the draft",
       model: {providerId: "sample", modelId: "synthetic", revision: null}, reasoningEffort: null, serviceTier: null,
       instructions: [], instructionConfigs: [], skills: []};
-    const granted = setup(PREPARE_WRITING_SUBMISSION, PAYLOAD({host}), async (action) => {
+    const granted = setup(PREPARE_WRITING_SUBMISSION, PAYLOAD({host}), async (action, payload) => {
       if (action === "lookupPreparation") return {...FENCE, receipt: false, record: false, orphaned: false};
-      if (action === "readInstructionTrust") return {trust: {granted: true, canonicalPath: "/w", device: "1", inode: "2"}};
-      throw new Error(`unexpected participant call ${action}`);
+      if (action === "readInstructionTrust") return {trust: {granted: true, canonicalPath: "/elsewhere", device: "1", inode: "2"}};
+      if (action === "identity") return {canonicalPath: "/workspace", device: "9", inode: "9"};
+      throw new Error(`unexpected participant call ${action}:${JSON.stringify(payload)}`);
     });
     let cause: unknown;
     await granted.run().then(() => undefined, (error: unknown) => {cause = error;});
     expect(cause).toBeInstanceOf(BackendFailure);
-    expect((cause as BackendFailure).code).toBe("unavailable");
-    expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_instructions_layering_not_provided"});
+    expect((cause as BackendFailure).code).toBe("conflict");
+    expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_instructions_unauthorized"});
   });
 
   it("an untrusted workspace prepares with the host's facts and the file context, and settles the receipt", async () => {

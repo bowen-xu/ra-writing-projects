@@ -8,7 +8,9 @@
 // after it: the test states what the application stores and sends, not who answers. After the
 // move the package is also asked to confirm the scope of the session — before Core restores
 // the submission and before the model is asked anything — and decides it: archived through its
-// own operation, the manuscript hosts no session.
+// own operation, the manuscript hosts no session. The preparation itself is the package's
+// since it moved from Core: step 3 is the real operation over the built package, with its
+// refusals as the preparation's own failures.
 // Real store, preparation and session service; a synthetic transport; synthetic data
 // under `/tmp`.
 import assert from 'node:assert/strict';
@@ -26,6 +28,8 @@ import * as writingQueue from '../../../../ra-workbench/services/core/src/agent/
 import {CommandError} from '../../../../ra-workbench/services/core/src/agent/queue-contract.mts';
 import {SqliteConversationStore} from '../../../../ra-workbench/services/core/src/agent/repository/index.mts';
 import {carried, digest, names, WaitingTransport} from '../../../../ra-workbench/services/core/tests/contracts/session-start-fixture.mts';
+import {CHECK_WRITING_SCOPE, LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION, WRITING_PROJECT_FILES_CAPABILITY, WRITING_SUBMISSIONS_CAPABILITY} from '../../backend/src/operation-specs.ts';
+import {WRITING_PARTICIPANTS} from '../../backend/src/plugin-data.ts';
 import {WRITING_PREAMBLE} from '../../backend/src/writing-preamble.ts';
 import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
 
@@ -51,10 +55,16 @@ let runtime: Runtime | undefined, models: AgentModelResolver | undefined;
 /** The scope checks Core asks of the built package, each with the number of model requests made when it was asked.
  * Observed at every start, because the application restarts between the steps. */
 const checks: {payload: unknown; requests: number}[] = [];
+/** The operations of the preparation the built package is asked, in order: the lookup, then the preparation itself. */
+const preparations: string[] = [];
 let transport: WaitingTransport | undefined, refusing = false;
+/** A failure of the plugin machinery to inject once, before the named operation reaches the backend. */
+let failing: {operation: string; error: Error} | undefined;
 const observe = (opened: Runtime): void => {
   const run = opened.dataService.run.bind(opened.dataService);
   opened.dataService.run = async request => {
+    if (request.operation === LOOKUP_WRITING_PREPARATION || request.operation === PREPARE_WRITING_SUBMISSION) preparations.push(request.operation);
+    if (failing !== undefined && request.operation === failing.operation) {const failure = failing.error; failing = undefined; throw failure;}
     if (request.operation !== 'check_writing_scope') return run(request);
     checks.push({payload: request.payload, requests: transport?.requests.length ?? 0});
     if (refusing) {refusing = false; throw new PluginDataError('plugin_backend_exited', 'the backend is gone', 'notStarted');}
@@ -83,11 +93,18 @@ try {
   const current = (): Runtime => {assert.ok(runtime !== undefined); return runtime;};
   const resolver = (): AgentModelResolver => {assert.ok(models !== undefined); return models;};
 
-  // 1. The kind of submission this package provides, as the application composes it.
+  // 1. The kind of submission this package provides, as the application composes it: the scope check, and — since
+  // the preparation moved from Core into the package — the preparation and its lookup, each as the package declares it.
   const kinds = current().store.sessionKinds();
   assert.ok(kinds !== null, 'the built package provides no kind of submission');
   const kind = kinds.provider('manuscript');
-  assert.deepEqual([kind?.pluginId, kind?.check.operation, kind?.prepare], ['writing_projects', 'check_writing_scope', undefined], 'the manuscript kind is not provided as this package declares it');
+  const declared = (operation: {readonly name?: string; readonly operation?: string; readonly capability: string} | undefined): unknown =>
+    operation === undefined ? undefined : [operation.name ?? operation.operation, operation.capability];
+  assert.deepEqual([kind?.pluginId, declared(kind?.check), declared(kind?.prepare?.operation), declared(kind?.prepare?.lookup)],
+    ['writing_projects', [CHECK_WRITING_SCOPE, WRITING_PROJECT_FILES_CAPABILITY], [PREPARE_WRITING_SUBMISSION, WRITING_SUBMISSIONS_CAPABILITY], [LOOKUP_WRITING_PREPARATION, WRITING_SUBMISSIONS_CAPABILITY]],
+  'the manuscript kind is not provided as this package declares it');
+  // The records and the receipt the preparation settles are Core's, reached through the participant the package declares.
+  assert.ok(WRITING_PARTICIPANTS.includes('core.agent-sessions'), 'the package does not declare the participant its preparation calls');
   // The instructions Core composes for the kind from this package's preamble are the recorded ones.
   assert.equal(digest(kinds.instructions('manuscript') ?? ''), RECORDED.system[0], 'the declared preamble does not compose the recorded instructions');
 
@@ -112,7 +129,34 @@ try {
     context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null,
   });
   const record = preparedOnce.record;
-  assert.deepEqual(checks.splice(0), [{payload: scope, requests: 0}], 'the package was not asked to confirm the scope before the preparation');
+  // The preparation is the package's own since it moved from Core: Core asks its lookup, then its preparation, and no
+  // separate scope check before either — the operation judges the scope itself. A manuscript archived through the
+  // package hosts no preparation, exactly as it hosts no session; restored, it does again.
+  assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION], 'the preparation did not go through the package as it declares it');
+  assert.deepEqual(checks.splice(0), [], 'a separate scope check was asked before the preparation');
+  const requestOf = (text: string) => ({resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text, sessionConfig: null, turnConfig: null,
+    model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
+    context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null});
+  const prepareAgain = (text: string) => submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), requestOf(text));
+  /** The preparation's own refusal, as Core gave the same refusal when it materialized the submission itself: a storage failure of the class and the cause named. */
+  const refusedPreparation = (cause: unknown, kind: string, safeCause: string): boolean => {
+    assert.ok(cause instanceof submission.WritingSubmissionError && cause.kind === 'Storage', `the refusal is not the preparation's own: ${String(cause)}`);
+    const failure = (cause.original as {failure: {kind: string; reason: {safeCause?: string}}}).failure;
+    assert.deepEqual([failure.kind, failure.reason.safeCause], [kind, safeCause]);
+    return true;
+  };
+  // Archived through its own operation, the manuscript hosts no preparation; the refusal is the preparation's own, of the class and the cause Core gave when it materialized the submission itself.
+  ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-0'));
+  await assert.rejects(prepareAgain('Archived'), (cause: unknown) => refusedPreparation(cause, 'Invalid', 'writing_binding_unavailable'), 'a preparation was admitted for an archived manuscript');
+  ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-0'));
+  // A file that changed since the request stated its digest refuses the preparation as a conflict; the phase and the cause are the package's own.
+  const CHANGED = '\\documentclass{article}\nZephyr falls into the sea.\n';
+  ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: CHANGED}}, 'req-save-0'));
+  await assert.rejects(prepareAgain('Changed'), (cause: unknown) => refusedPreparation(cause, 'Conflict', 'writing_context_conflict'), 'a preparation was admitted over a file that changed');
+  ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: BODY}}, 'req-save-0b'));
+  // A backend that fails before the preparation starts leaves it unavailable; the cause names the plugin machinery, not the package.
+  failing = {operation: PREPARE_WRITING_SUBMISSION, error: new PluginDataError('plugin_backend_exited', 'the backend is gone', 'notStarted')};
+  await assert.rejects(prepareAgain('Unanswered'), (cause: unknown) => refusedPreparation(cause, 'Unavailable', 'plugin_operation_unavailable'), 'a preparation was admitted although its package never ran');
   const receipt = {conversation_id: conversation, request_id: record.request_id, manuscript_id: manuscriptId};
   /** What the application stored for the conversation: the frozen parts in full, the history by its items. */
   const stored = async () => {
@@ -132,7 +176,7 @@ try {
 
   // 4. Prepared, not started.
   const prepared = await stored();
-  assert.equal(prepared.submission.length, 1, 'the preparation saved no submission');
+  assert.equal(prepared.submission.length, 1, 'the preparation saved no submission, or a refused one left a record behind');
   await current().close();
   // The application stops here and starts again on the same data.
   await open();
@@ -216,6 +260,7 @@ try {
   assert.equal((await writingQueue.agentReadWritingInputQueue(service, queueRequest)).queue.inputs.length, 1, 'the queue is not read again once the package confirms the scope');
 
   console.info(JSON.stringify({status: 'passed', writingSessionRestart: true, realPreparation: true, realStore: true, realPackage: true, unfinishedTurn: true, firstRequestRecorded: true, scopeConfirmedByPackage: true, archivedRefusedByPackage: true,
+    preparationRefusals: ['unbound', 'conflict', 'machinery'], participantsDeclared: WRITING_PARTICIPANTS.length,
     syntheticModel: true, syntheticData: true, itemsBeforeRestart: beforeRestart.items.length, tools: offered.length}));
 } finally {
   for (const cleanup of cleanups.reverse()) await cleanup();

@@ -79,7 +79,12 @@ export const WRITING_TRIGGERS: readonly string[] = [
 // transitive hostTrigger authorization allows them without exposing internal Core views in reads.
 export const WRITING_VIEWS: readonly string[] = [];
 export const WRITING_READS: readonly string[] = [];
+// Every participant the backend names is declared here, and `participants.test.ts` holds
+// the two lists equal. The preparation of a submission (`prepare-writing-submission.ts`)
+// settles its records and receipt through `core.agent-sessions`; a backend that names a
+// participant it does not declare is refused by Core at the call.
 export const WRITING_PARTICIPANTS: readonly string[] = [
+  "core.agent-sessions",
   "core.content-objects",
   "core.external-files",
   "core.notes",

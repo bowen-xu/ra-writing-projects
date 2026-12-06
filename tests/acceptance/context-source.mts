@@ -197,6 +197,17 @@ try {
         abort.abort();
         await assert.rejects(canceledRead, cause => typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'Canceled');
 
+        const finalAbort = new AbortController();
+        const finalTools = new ResourceTools(store, record, null);
+        const evaluateWith = finalTools.evaluateWith.bind(finalTools);
+        finalTools.evaluateWith = async (...args) => {
+          const result = await evaluateWith(...args);
+          finalAbort.abort();
+          return result;
+        };
+        await assert.rejects(finalTools.runtimeSourceRead(call('research_read_source', {sourceId}), finalAbort.signal),
+          cause => typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'Canceled');
+
         // The resource search asks the package for the files: the candidates the operation gives, and nothing of Core's own.
         const candidate = (path_: string) => ({resource: {kind: 'manuscriptFile', resourceId: manuscriptId, path: path_}, label: `Context Source · ${path_}`});
         assert.deepEqual(await searchResources(store, 'context source'), [candidate('chapters/second.tex'), candidate('main.tex')]);

@@ -13,7 +13,7 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
-import {LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
+import {INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
 import {requireObject, requireString, rowText, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
 
@@ -26,6 +26,16 @@ const REFUSAL: Readonly<Record<ContextRejection, string>> = {
 
 export function createWritingContextSourceHandler(): Readonly<Record<string, OperationHandler>> {
   return {
+    async [INVENTORY_CONTEXT_GROUP](context) {
+      const request = requireObject(requireObject(context.payload, "清单问询无效。").request, "清单问询无效。");
+      if (request.question !== "inventory" || request.kind !== "manuscript") throw new BackendFailure("invalid_input", "清单种类无效。");
+      const resourceId = requireString(request, "resourceId", "稿件标识无效");
+      const rows = await context.read("project-context-text-paths", [textParam(resourceId)]);
+      return {kind: request.kind, resourceId, members: rows.map(row => {
+        const path = rowText(row, 0, "context group inventory");
+        return {id: path, label: path};
+      })};
+    },
     async [LABEL_CONTEXT_RESOURCE](context) {
       const request = requireObject(requireObject(context.payload, "标签问询无效。").request, "标签问询无效。");
       const resource = requireObject(request.resource, "资源无效。");

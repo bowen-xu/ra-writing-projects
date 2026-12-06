@@ -4,7 +4,7 @@ import path from "node:path";
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingContextSourceHandler} from "./context-source.ts";
-import {LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -77,7 +77,7 @@ describe("the context source of a manuscript file", () => {
     // question over whole manuscripts.
     expect(WRITING_AGENT.contextSources).toEqual([
       {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
-      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE},
+      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP},
     ]);
   });
 
@@ -115,6 +115,24 @@ describe("the context source of a manuscript file", () => {
     await refused(other.read(), "unavailable");
     expect(other.asked).toEqual([]);
     await refused(setup({}, BODY, {kind: "manuscriptFile", resourceId: ID}).read(), "invalid_input");
+  });
+});
+
+describe("context group inventory", () => {
+  it("returns the ordered text paths of the requested manuscript", async () => {
+    const asked: string[] = [];
+    const context: OperationContext = {
+      operation: INVENTORY_CONTEXT_GROUP, access: "read", payload: {request: {question: "inventory", kind: "manuscript", resourceId: ID}},
+      async read(statement, args) {asked.push(`${statement} ${JSON.stringify(args)}`); return [[text("chapters/main.tex")], [text("refs.bib")]];},
+      async write() {throw new Error("read must not write");}, async notifyDelete() {throw new Error("read must not delete");},
+      async callParticipant() {throw new Error("read needs no participant");},
+    };
+    const handler = createWritingContextSourceHandler()[INVENTORY_CONTEXT_GROUP]!;
+    expect(await handler(context)).toEqual({kind: "manuscript", resourceId: ID, members: [
+      {id: "chapters/main.tex", label: "chapters/main.tex"}, {id: "refs.bib", label: "refs.bib"},
+    ]});
+    expect(asked).toEqual([`project-context-text-paths ${JSON.stringify([text(ID)])}`]);
+    await refused(handler({...context, payload: {request: {question: "inventory", kind: "paperGroup", resourceId: ID}}}), "invalid_input");
   });
 });
 

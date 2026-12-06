@@ -13,7 +13,7 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
-import {READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
+import {LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
 import {requireObject, requireString, rowText, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
 
@@ -26,6 +26,17 @@ const REFUSAL: Readonly<Record<ContextRejection, string>> = {
 
 export function createWritingContextSourceHandler(): Readonly<Record<string, OperationHandler>> {
   return {
+    async [LABEL_CONTEXT_RESOURCE](context) {
+      const request = requireObject(requireObject(context.payload, "标签问询无效。").request, "标签问询无效。");
+      const resource = requireObject(request.resource, "资源无效。");
+      if (request.question !== "label" || (resource.kind !== "manuscript" && resource.kind !== "manuscriptFile")) throw new BackendFailure("invalid_input", "标签种类无效。");
+      const id = requireString(resource, "resourceId", "稿件标识无效");
+      const rows = resource.kind === "manuscript"
+        ? await context.read("project-context-label", [textParam(id)])
+        : await context.read("project-context-file-label", [textParam(id), textParam(requireString(resource, "path", "路径无效"))]);
+      if (rows.length > 1) throw new BackendFailure("storage_error", "标签记录重复。");
+      return {resource, label: rows.length === 0 ? null : rowText(rows[0]!, 0, "context label")};
+    },
     async [READ_CONTEXT_SOURCE](context) {
       const record = requireObject(context.payload, "上下文来源读取请求无效。");
       const request = requireObject(record.request, "上下文来源无效。");

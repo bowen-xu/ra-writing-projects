@@ -4,7 +4,7 @@ import path from "node:path";
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingContextSourceHandler} from "./context-source.ts";
-import {READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -76,8 +76,8 @@ describe("the context source of a manuscript file", () => {
     // content read and the search question over the files, and the directory
     // question over whole manuscripts.
     expect(WRITING_AGENT.contextSources).toEqual([
-      {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES},
-      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS},
+      {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
+      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE},
     ]);
   });
 
@@ -115,6 +115,23 @@ describe("the context source of a manuscript file", () => {
     await refused(other.read(), "unavailable");
     expect(other.asked).toEqual([]);
     await refused(setup({}, BODY, {kind: "manuscriptFile", resourceId: ID}).read(), "invalid_input");
+  });
+});
+
+describe("context resource labels", () => {
+  it("returns the same identity and distinguishes an absent registered file", async () => {
+    const asked: string[] = [];
+    const resource = {kind: "manuscriptFile", resourceId: ID, path: "main.tex"};
+    const context: OperationContext = {
+      operation: LABEL_CONTEXT_RESOURCE, access: "read", payload: {request: {question: "label", resource}},
+      async read(statement, args) {asked.push(`${statement} ${JSON.stringify(args)}`); return [[text("main.tex")]];},
+      async write() {throw new Error("read must not write");}, async notifyDelete() {throw new Error("read must not delete");},
+      async callParticipant() {throw new Error("read needs no participant");},
+    };
+    const handler = createWritingContextSourceHandler()[LABEL_CONTEXT_RESOURCE]!;
+    expect(await handler(context)).toEqual({resource, label: "main.tex"});
+    expect(asked).toEqual([`project-context-file-label ${JSON.stringify([text(ID), text("main.tex")])}`]);
+    expect(await handler({...context, async read() {return [];}})).toEqual({resource, label: null});
   });
 });
 

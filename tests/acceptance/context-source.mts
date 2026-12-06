@@ -13,6 +13,7 @@ import {attachPluginData, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatf
 import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
 import {grants} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-grants.mts';
 import {ResourceTools} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-tools.mts';
+import {ContextSourceProviders} from '../../../../ra-workbench/services/core/src/agent/context-session/source-providers.mts';
 import {searchResources} from '../../../../ra-workbench/services/core/src/agent/context-session/index.mts';
 import {insertIn} from '../../../../ra-workbench/services/core/src/agent/repository/submissions.mts';
 import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
@@ -137,14 +138,64 @@ try {
         const sourceId = listed.sources.find(source => source.name === 'main.tex')?.sourceId;
         assert.ok(sourceId !== undefined, 'the context lists the file');
 
-        // The read tool states the file as the package reads it now.
-        const read = answer(await tools.authorizeAndExecute(call('research_read_source', {sourceId})));
-        assert.equal(read.isError, false, JSON.stringify(read.value));
-        assert.equal((read.value.text as string).includes(CHANGED.trim()), true, String(read.value.text));
-        // The search tool reads the same way.
-        const found = answer(await tools.authorizeAndExecute(call('research_search_sources', {query: 'changed behind'})));
-        assert.equal(found.isError, false, JSON.stringify(found.value));
-        assert.equal(found.value.total, 1);
+        const observeGuard = await store.connection(), raw = observeGuard.raw, originalGet = raw.get.bind(raw), rawGet = raw.get;
+        const observed: string[] = [];
+        raw.get = async <T,>(sql: string, ...parameters: unknown[]) => {observed.push(sql); return originalGet<T>(sql, ...parameters);};
+        await observeGuard.close();
+        try {
+          const read = answer(await tools.authorizeAndExecute(call('research_read_source', {sourceId})));
+          assert.equal(read.isError, false, JSON.stringify(read.value));
+          assert.equal((read.value.text as string).includes(CHANGED.trim()), true, String(read.value.text));
+          const found = answer(await tools.authorizeAndExecute(call('research_search_sources', {query: 'changed behind'})));
+          assert.equal(found.isError, false, JSON.stringify(found.value));
+          assert.equal(found.value.total, 1);
+          assert.ok(!observed.some(sql => sql.includes('f.relative_path as label')), 'content tool queried Core label SQL');
+        } finally {raw.get = rawGet;}
+
+        assert.ok(providers);
+        const provided = providers.provider('manuscriptFile');
+        assert.ok(provided);
+        let contentRead!: () => void, releaseRead!: () => void;
+        const readArrived = new Promise<void>(resolve => {contentRead = resolve;});
+        const readGate = new Promise<void>(resolve => {releaseRead = resolve;});
+        let labelQuestions = 0, beforePublish = 0;
+        const delayed = ContextSourceProviders.new([{pluginId: provided.pluginId, packageKey: provided.packageKey, contextSources: [provided]}], async input => {
+          if (input.question !== undefined) {labelQuestions += 1; return providers.question(input.resource.kind, 'label', input.question, input.signal);}
+          const source = await providers.read(input.resource, input.signal);
+          beforePublish = labelQuestions; contentRead(); await readGate;
+          return source;
+        }).providers;
+        assert.ok(delayed);
+        const pendingRead = new ResourceTools(store.withContextSourceProviders(delayed), record, null).authorizeAndExecute(call('research_read_source', {sourceId}));
+        await readArrived;
+        const deadline = setTimeout(releaseRead, 5000);
+        try {
+          await app.pluginData.run({packageKey: key, capability: CAPABILITY, operation: 'archive_runtime_manuscript', payload: {manuscriptId}, requestId: 'req-archive-during-read'});
+          releaseRead();
+          const blocked = answer(await pendingRead);
+          assert.equal(blocked.isError, true);
+          assert.equal(blocked.value.error, 'selected source unavailable or changed');
+          assert.ok(labelQuestions > beforePublish, 'final authorization did not refresh the label');
+          assert.equal(JSON.stringify(blocked.value).includes(CHANGED.trim()), false);
+        } finally {
+          clearTimeout(deadline);
+          releaseRead();
+          await app.pluginData.run({packageKey: key, capability: CAPABILITY, operation: 'restore_runtime_manuscript', payload: {manuscriptId}, requestId: 'req-restore-after-read'});
+        }
+
+        let labelEntered!: () => void;
+        const labelArrived = new Promise<void>(resolve => {labelEntered = resolve;});
+        const cancelLabels = ContextSourceProviders.new([{pluginId: provided.pluginId, packageKey: provided.packageKey, contextSources: [provided]}], async input => {
+          assert.ok(input.question !== undefined && input.signal);
+          labelEntered();
+          await new Promise<void>((_resolve, reject) => input.signal!.addEventListener('abort', () => reject(input.signal!.reason), {once: true}));
+        }).providers;
+        assert.ok(cancelLabels);
+        const abort = new AbortController();
+        const canceledRead = new ResourceTools(store.withContextSourceProviders(cancelLabels), record, null).authorizeAndExecute(call('research_read_source', {sourceId}), abort.signal);
+        await labelArrived;
+        abort.abort();
+        await assert.rejects(canceledRead, cause => typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'Canceled');
 
         // The resource search asks the package for the files: the candidates the operation gives, and nothing of Core's own.
         const candidate = (path_: string) => ({resource: {kind: 'manuscriptFile', resourceId: manuscriptId, path: path_}, label: `Context Source · ${path_}`});

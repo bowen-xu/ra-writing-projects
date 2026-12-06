@@ -20,6 +20,7 @@ import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/
 import {AppStore} from '../../../../ra-workbench/services/core/src/storage/app-store.mts';
 import {AppStorePorts} from '../../../../ra-workbench/services/core/src/storage/ports.mts';
 import {RuntimeEvents} from '../../../../ra-workbench/services/core/src/runtime-events.mts';
+import {source as writingFixture} from '../../../../ra-workbench/services/core/tests/original/writing-resources/test-sources.mts';
 import {callOp, createProfile, openProfile, type OpReply} from './writing-backend-harness.mts';
 
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -153,6 +154,58 @@ try {
         } finally {raw.get = rawGet;}
 
         assert.ok(providers);
+        const groupProvider = providers.provider('manuscript');
+        const fileProvider = providers.provider('manuscriptFile');
+        assert.ok(groupProvider && fileProvider);
+        const groupGuard = await store.connection();
+        let groupContext;
+        try {
+          groupContext = await grants(groupGuard.raw, [{kind: 'manuscript', resourceId: manuscriptId, parts: [], newMemberAccess: 'readOnly', groupAccess: 'readOnly'}], writingFixture());
+        } finally {await groupGuard.close();}
+        const groupRecord = {...record, input: {...record.input, context: groupContext}};
+        const groupStore = store.withContextSourceProviders(providers);
+        groupStore.writingResourceSource = () => writingFixture();
+        const groupTools = new ResourceTools(groupStore, groupRecord, null);
+        const groupList = await groupTools.evaluate(call('research_list_sources', {})) as {sources: {sourceId: string; name: string}[]};
+        const groupSource = groupList.sources.find(source => source.name === 'main.tex')?.sourceId;
+        assert.ok(groupSource);
+        await assert.rejects(groupTools.evaluate(call('research_read_source', {sourceId: groupSource})),
+          cause => typeof cause === 'object' && cause !== null && 'kind' in cause && cause.kind === 'SourceUnavailable');
+        let inventoryQuestions = 0;
+        let afterRead = false;
+        let race: 'none' | 'removed' | 'added' = 'none';
+        const observedProviders = ContextSourceProviders.new([{pluginId: fileProvider.pluginId, packageKey: fileProvider.packageKey, contextSources: [groupProvider, fileProvider]}], async input => {
+          if (input.question !== undefined) {
+            inventoryQuestions += 1;
+            const result = await providers.question(input.resource.kind, 'inventory', input.question, input.signal) as {kind: string; resourceId: string; members: {id: string; label: string}[]};
+            if (race === 'removed' && afterRead) return {...result, members: result.members.filter(member => member.id !== 'main.tex')};
+            if (race === 'added' && !afterRead) return {...result, members: result.members.filter(member => member.id !== 'chapters/second.tex')};
+            return result;
+          }
+          const result = await providers.read(input.resource, input.signal);
+          afterRead = true;
+          return result;
+        }).providers;
+        assert.ok(observedProviders);
+        const observedStore = store.withContextSourceProviders(observedProviders);
+        observedStore.writingResourceSource = () => writingFixture();
+        const observedTools = new ResourceTools(observedStore, groupRecord, null);
+        const groupRead = await observedTools.runtimeSourceRead(call('research_read_source', {sourceId: groupSource}));
+        assert.ok(groupRead);
+        assert.equal(answer(groupRead).isError, false);
+        assert.equal(inventoryQuestions, 2);
+        race = 'removed'; afterRead = false; inventoryQuestions = 0;
+        const removedRead = await observedTools.runtimeSourceRead(call('research_read_source', {sourceId: groupSource}));
+        assert.ok(removedRead);
+        assert.equal(answer(removedRead).isError, true);
+        assert.equal(JSON.stringify(answer(removedRead).value).includes(CHANGED.trim()), false);
+        assert.equal(inventoryQuestions, 2);
+        race = 'added'; afterRead = false; inventoryQuestions = 0;
+        const addedSearch = await observedTools.runtimeSourceRead(call('research_search_sources', {query: 'changed behind'}));
+        assert.ok(addedSearch);
+        assert.equal(answer(addedSearch).isError, true);
+        assert.equal(inventoryQuestions, 2);
+
         const provided = providers.provider('manuscriptFile');
         assert.ok(provided);
         let contentRead!: () => void, releaseRead!: () => void;

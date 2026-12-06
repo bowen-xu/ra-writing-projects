@@ -90,6 +90,7 @@
     "test:acceptance:frontend-transport": "node --experimental-transform-types tests/acceptance/frontend-transport.mts",
     "test:acceptance:references": "node --experimental-transform-types tests/acceptance/core-reference-upgrade.mts",
     "test:acceptance:source-references": "node --experimental-transform-types tests/acceptance/source-reference-upgrade.mts",
+    "test:acceptance:preparation": "node --experimental-transform-types tests/acceptance/writing-preparation.mts",
     "test:acceptance:electron": "node --experimental-transform-types tests/acceptance/electron-runtime-composition.mts",
     "test:acceptance:electron:plugin-market": "node --experimental-transform-types tests/acceptance/electron-plugin-market.mts",
     "test:acceptance:electron:plugin-transport": "node --experimental-transform-types tests/acceptance/electron-plugin-transport.mts",

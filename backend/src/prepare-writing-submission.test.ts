@@ -9,6 +9,12 @@ const CONVERSATION = "22222222-2222-4222-8222-222222222222";
 const REQUEST = "33333333-3333-4333-8333-333333333333";
 const MANUSCRIPT = "44444444-4444-4444-8444-444444444444";
 const RECEIPT = {kind: "agent.writing.submission.prepare", version: 1, fingerprint: "a".repeat(64)};
+const COMPACTION_RECEIPT = {kind: "agent.queue.compaction.prepare", version: 1, fingerprint: "b".repeat(64)};
+const INPUT = "55555555-5555-4555-8555-555555555555", PREVIOUS = "66666666-6666-4666-8666-666666666666";
+const COMMAND = "{\"kind\":\"queuedCompactionPrepare:v1\"}";
+/** The user layer as Core's payload states it over the backend's wire: plain JSON, the byte bound a number. */
+const USER_LAYER = {origin: {tier: "user", source_id: "agent/config.toml", revision: "u1"}, instructions: {max_bytes: 4096, fallback_filenames: ["TEAM.md"]}};
+const ROOT = {canonicalPath: "/workspace", device: "1", inode: "2"};
 const REQUEST_OF = (overrides: object = {}): JsonValue => ({
   conversationId: CONVERSATION, requestId: REQUEST, text: "Explain the draft", userInput: [],
   context: {manuscriptId: MANUSCRIPT, files: []}, resources: [], retrieval: null, model: null, sessionConfig: null, turnConfig: null, ...overrides,
@@ -66,8 +72,8 @@ const HOST = {remoteCompactionV2: null, userInput: [], skillInstructions: [], te
   instructions: [], instructionConfigs: [], skills: []};
 /** A preparation over an untrusted workspace whose one file is the draft on disk, the request
  * freezing it at `expectedDiskSha256`; `record` answers what comes after the file was read. */
-function preparing(expectedDiskSha256: string, record: (action: string, payload: JsonValue) => Promise<JsonValue>) {
-  const payload = PAYLOAD({host: HOST, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256, buffer: null, selection: null}]}})});
+function preparing(expectedDiskSha256: string, record: (action: string, payload: JsonValue) => Promise<JsonValue>, stated: object = {}) {
+  const payload = PAYLOAD({host: HOST, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256, buffer: null, selection: null}]}}), ...stated});
   return setup(PREPARE_WRITING_SUBMISSION, payload, async (action, asked) => {
     if (action === "lookupPreparation") return {...FENCE, receipt: false, record: false, orphaned: false};
     if (action === "readInstructionTrust") return {trust: null};
@@ -75,6 +81,16 @@ function preparing(expectedDiskSha256: string, record: (action: string, payload:
     return record(action, asked);
   });
 }
+/** What the settled record was asked as, by a preparation that comes to the record. */
+async function inserted(run: Promise<JsonValue>, asked: readonly {action: string; payload: JsonValue}[]): Promise<Record<string, unknown>> {
+  await run;
+  return asked.find(entry => entry.action === "insertSubmission")!.payload as Record<string, unknown>;
+}
+const settled = async (action: string): Promise<JsonValue> => {
+  if (action === "insertSubmission") return {turnId: "turn-1"};
+  if (action === "recordReceipt") return FENCE;
+  throw new Error(`unexpected participant call ${action}`);
+};
 
 describe("the writing submission preparation", () => {
   it("is declared beside the scope check, each under the sessions capability", () => {
@@ -168,6 +184,14 @@ describe("the writing submission preparation", () => {
     }
   });
 
+  it("declares a refusal Core reported about the record of one of the queue's families as Core stated it: Core states that refusal for the family itself", async () => {
+    const {run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "insertSubmission") throw new BackendFailure("invalid", "Core refused the record.", {phase: "writing-prepare", safeCause: "submission_empty"});
+      throw new Error(`unexpected participant call ${action}`);
+    }, {receipt: COMPACTION_RECEIPT, compactRevision: null, inputId: INPUT, expectedQueueRevision: "3", queueCommand: COMMAND, expectedRevision: "7", previousRequestId: null});
+    expect(await refusal(run())).toEqual({code: "invalid", phase: "writing-prepare", safeCause: "submission_empty", epoch: undefined, sqlFence: undefined, sqliteCode: undefined, sqliteExtendedCode: undefined});
+  });
+
   it("keeps a failure of the record's SQL as Core reported it: the record's step, the cause and SQLite's codes", async () => {
     const {run} = preparing(DRAFT_DIGEST, async action => {
       if (action === "insertSubmission") throw new BackendFailure("unavailable", "The record was not written.",
@@ -182,7 +206,7 @@ describe("the writing submission preparation", () => {
     const host = {remoteCompactionV2: null, userInput: [], skillInstructions: [], text: "Explain the draft",
       model: {providerId: "sample", modelId: "synthetic", revision: null}, reasoningEffort: null, serviceTier: null,
       instructions: [], instructionConfigs: [], skills: []};
-    const payload = PAYLOAD({host, compaction: {expectedRevision: null}, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}})});
+    const payload = PAYLOAD({host, compactRevision: "5", request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}})});
     const calls: string[] = [];
     const {asked, run} = setup(PREPARE_WRITING_SUBMISSION, payload, async (action) => {
       calls.push(action);
@@ -204,7 +228,92 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
     // The source identity the context source has always given: the digest of the manuscript and path.
     const sourceId = `writing:${createHash("sha256").update(`${MANUSCRIPT}/main.tex`).digest("hex")}`;
     expect(record.context.map(source => source.sourceId)).toEqual([sourceId]);
-    expect(record.compaction).toEqual({expectedRevision: null});
+    // The revision Core states for a manual compaction, as the decimal text Core states it.
+    expect(record.compaction).toEqual({expectedRevision: "5"});
     expect(record.identity.scope).toBe("writing");
+  });
+
+  it("states the queue's part of a queued compaction with the identity of the receipt it is settled under, and no compaction of its own", async () => {
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {receipt: COMPACTION_RECEIPT, compactRevision: null, inputId: INPUT, expectedQueueRevision: "3", queueCommand: COMMAND,
+      expectedRevision: "7", previousRequestId: PREVIOUS});
+    const record = await inserted(run(), asked);
+    expect(record.family).toBe("agent.queue.compaction.prepare");
+    expect(record.version).toBe(1);
+    expect(record.fingerprint).toBe("b".repeat(64));
+    expect(record.queue).toEqual({inputId: INPUT, expectedQueueRevision: "3", command: COMMAND, expectedRevision: "7", previousRequestId: PREVIOUS});
+    expect("compaction" in record).toBe(false);
+  });
+
+  it("states a preview's queue part — the input and the queue's revision — with the identity of the queue's receipt", async () => {
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {receipt: {kind: "agent.queue.preview.prepare", version: 1, fingerprint: "c".repeat(64)}, compactRevision: null,
+      inputId: INPUT, expectedQueueRevision: "3", queueCommand: "{\"kind\":\"queuePreviewPrepare:v1\"}"});
+    const record = await inserted(run(), asked);
+    expect(record.family).toBe("agent.queue.preview.prepare");
+    expect(record.fingerprint).toBe("c".repeat(64));
+    expect(record.queue).toEqual({inputId: INPUT, expectedQueueRevision: "3", command: "{\"kind\":\"queuePreviewPrepare:v1\"}"});
+    expect("compaction" in record).toBe(false);
+  });
+
+  it("refuses a queue revision Core did not state as the decimal text of an integer, before anything is read", async () => {
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {receipt: COMPACTION_RECEIPT, compactRevision: null, inputId: INPUT, expectedQueueRevision: "03", queueCommand: COMMAND, expectedRevision: "7"});
+    let cause: unknown;
+    await run().then(() => undefined, (error: unknown) => {cause = error;});
+    expect(cause).toBeInstanceOf(BackendFailure);
+    expect((cause as BackendFailure).code).toBe("invalid_input");
+    expect(asked).toEqual([]);
+  });
+
+  it("freezes the user layer Core states — the layer of the configuration directory — into the configuration snapshots of a trusted workspace", async () => {
+    const files = {content: DRAFT, sha256: DRAFT_DIGEST, byteSize: Buffer.byteLength(DRAFT, "utf8")};
+    const payload = PAYLOAD({host: HOST, userLayer: USER_LAYER, compactRevision: null, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}})});
+    const {asked, run} = setup(PREPARE_WRITING_SUBMISSION, payload, async (action, asked) => {
+      if (action === "lookupPreparation") return {...FENCE, receipt: false, record: false, orphaned: false};
+      if (action === "readInstructionTrust") return {trust: {granted: true, ...ROOT}};
+      if (action === "identity") return ROOT;
+      if (action === "list") return {entries: []};
+      if (action === "readText") {
+        // The draft through the context source's own read; no instruction document, configuration or skill of the workspace.
+        if ((asked as {relativePath?: string}).relativePath === "source/main.tex") return files;
+        throw {code: "not_found"};
+      }
+      return settled(action);
+    });
+    const record = await inserted(run(), asked);
+    const snapshots = record.instructionConfigs as {environment_id: string; layers: {origin: {tier: string; source_id: string}; instructions: {max_bytes: number | null; fallback_filenames: readonly string[] | null}}[]}[];
+    expect(snapshots.map(snapshot => snapshot.environment_id)).toEqual([`manuscript:${MANUSCRIPT}`]);
+    // The chain of the workspace's root: the application's layer, then the user layer as Core stated it.
+    expect(snapshots[0]!.layers.map(layer => layer.origin.tier)).toEqual(["application", "user"]);
+    expect(snapshots[0]!.layers[1]!.origin).toEqual({tier: "user", source_id: "agent/config.toml", revision: "u1"});
+    expect(snapshots[0]!.layers[1]!.instructions).toEqual({max_bytes: 4096, fallback_filenames: ["TEAM.md"]});
+    // The record is plain JSON, as the backend's wire carries it: no integer of the layering is left in it.
+    expect(JSON.parse(JSON.stringify(record.instructionConfigs))).toEqual(record.instructionConfigs);
+    expect(() => JSON.stringify(record)).not.toThrow();
+  });
+
+  it("refuses a user layer whose byte bound is not an integer, before anything is read", async () => {
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {userLayer: {...USER_LAYER, instructions: {max_bytes: 4096.5, fallback_filenames: null}}});
+    let cause: unknown;
+    await run().then(() => undefined, (error: unknown) => {cause = error;});
+    expect(cause).toBeInstanceOf(BackendFailure);
+    expect((cause as BackendFailure).code).toBe("invalid_input");
+    expect(asked).toEqual([]);
+  });
+
+  it("prepares a trusted workspace with no user layer stated as a chain of the application's layer alone", async () => {
+    const payload = PAYLOAD({host: HOST, userLayer: null, compactRevision: null, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}})});
+    const {asked, run} = setup(PREPARE_WRITING_SUBMISSION, payload, async (action, asked) => {
+      if (action === "lookupPreparation") return {...FENCE, receipt: false, record: false, orphaned: false};
+      if (action === "readInstructionTrust") return {trust: {granted: true, ...ROOT}};
+      if (action === "identity") return ROOT;
+      if (action === "list") return {entries: []};
+      if (action === "readText") {
+        if ((asked as {relativePath?: string}).relativePath === "source/main.tex") return {content: DRAFT, sha256: DRAFT_DIGEST, byteSize: Buffer.byteLength(DRAFT, "utf8")};
+        throw {code: "not_found"};
+      }
+      return settled(action);
+    });
+    const record = await inserted(run(), asked);
+    const snapshots = record.instructionConfigs as {layers: {origin: {tier: string}}[]}[];
+    expect(snapshots[0]!.layers.map(layer => layer.origin.tier)).toEqual(["application"]);
   });
 });

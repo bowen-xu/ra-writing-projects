@@ -94,6 +94,29 @@ const MANUSCRIPT_ROOT = "manuscripts";
 export interface TrustState {readonly granted: boolean; readonly canonicalPath: string; readonly device: string; readonly inode: string}
 /** One configuration layer of the resolution chain. */
 export interface Layer {readonly origin: {readonly tier: string; readonly source_id: string; readonly revision: string}; readonly instructions: {readonly max_bytes: bigint | null; readonly fallback_filenames: readonly string[] | null}}
+/** A configuration layer as the wire states it — its origin and its instruction patch, every
+ * integer a JSON number — read into the layer's own integers. The user layer arrives this
+ * way, as Core states it beside the request. */
+export function layerOf(value: unknown, refused: () => never): Layer {
+  if (!isObject(value) || !isObject(value.origin) || !isObject(value.instructions)) throw refused();
+  const origin = value.origin as {tier?: unknown; source_id?: unknown; revision?: unknown}, instructions = value.instructions as {max_bytes?: unknown; fallback_filenames?: unknown};
+  if (typeof origin.tier !== "string" || typeof origin.source_id !== "string" || typeof origin.revision !== "string") throw refused();
+  const stated = {origin: {tier: origin.tier, source_id: origin.source_id, revision: origin.revision}}, names = namesOf(instructions.fallback_filenames), maxBytes = instructions.max_bytes;
+  if (maxBytes === null || maxBytes === undefined) return {origin: stated.origin, instructions: {max_bytes: null, fallback_filenames: names}};
+  if (typeof maxBytes === "bigint" || typeof maxBytes === "number" && Number.isSafeInteger(maxBytes) || typeof maxBytes === "string" && /^-?(?:0|[1-9][0-9]*)$/u.test(maxBytes)) {
+    return {origin: stated.origin, instructions: {max_bytes: BigInt(maxBytes), fallback_filenames: names}};
+  }
+  throw refused();
+}
+const namesOf = (value: unknown): readonly string[] | null => Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : null;
+/** The configuration snapshots as the backend's wire carries them: plain JSON, whose
+ * integers are numbers. The layering keeps byte bounds as integers of its own; every bound
+ * the configuration accepts is far below 2^53, so a number states it exactly. */
+export function wireSnapshots(snapshots: readonly {environment_id: string; layers: readonly Layer[]}[]): unknown[] {
+  return snapshots.map(snapshot => ({environment_id: snapshot.environment_id,
+    layers: snapshot.layers.map(layer => ({origin: {...layer.origin}, instructions: {max_bytes: layer.instructions.max_bytes === null ? null : Number(layer.instructions.max_bytes),
+      fallback_filenames: layer.instructions.fallback_filenames === null ? null : [...layer.instructions.fallback_filenames]}}))}));
+}
 /** What the layering produces, as the record's package-side parts. */
 export interface WorkspaceParts {
   readonly instructions: readonly {readonly origin: {readonly tier: string; readonly source_id: string; readonly revision: string}; readonly text: string}[];

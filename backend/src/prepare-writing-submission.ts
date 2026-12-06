@@ -1,21 +1,25 @@
 /** The preparation of a writing submission, in a transaction of this package (plan 5.18,
- * fourth step, seventh slice). Core states the request and the identity of the receipt it
- * computed, and — when it asks for a preparation — the host's part of the record: the
- * frozen application facts (the remote-compaction freeze, the application skills and their
- * prompts, the user input, the text and the model). This package decides the manuscript's
- * scope and materializes the parts of its own kind — the file context, the workspace
- * instruction layers and configuration, the workspace skills and their prompts, with the
- * trust Core keeps matched against the identity of the workspace — and settles Core's
- * records through the `core.agent-sessions` participant: the receipt with its epoch, the
- * submission with its grants, and the queue part of a preparation that continues queued
- * compaction. Selections of other kinds are materialized by the shared engine, which the
- * package asks (`materializeContext`), as they are its to read.
+ * fourth step). Core states the request and the identity of the receipt it computed, and —
+ * when it asks for a preparation — the host's part of the record: the frozen application
+ * facts (the remote-compaction freeze, the application skills and their prompts, the user
+ * input, the text and the model) and the user layer of the configuration directory. What
+ * the preparation is for is stated with it: the revision of the conversation a manual
+ * compaction is prepared against (`compactRevision`), or the queue's part of a preparation
+ * of one of the queue's families — a queued message's preview or a queued compaction — (the
+ * input it claims, the revisions it expects and Core's frozen command of the request). This
+ * package decides the manuscript's scope and materializes the parts of its own kind — the
+ * file context, the workspace instruction layers and configuration, the workspace skills and
+ * their prompts, with the trust Core keeps matched against the identity of the workspace —
+ * and settles Core's records through the `core.agent-sessions` participant: the receipt with
+ * its epoch, the submission with its grants, and — with the submission, in the same step —
+ * the queue's admission before the record and its records after it. Selections of other
+ * kinds are materialized by the shared engine, which the package asks (`materializeContext`),
+ * as they are its to read.
  *
  * The workspace instruction layers, configuration and skills of a trusted workspace are
  * materialized by `preparation-instructions.ts` over the file primitives, with the trust
  * Core keeps matched against the workspace identity and the user layer of the resolution
- * chain frozen by the host. This operation is inert until Core routes preparations of the
- * kind to it.
+ * chain frozen by the host (`userLayer`, as Core states it beside the request).
  *
  * A failure of records is reported with the class of the host's SQL operations (`invalid`,
  * `conflict`, `corrupt`, `unavailable`), the phase of its step and a cause without private
@@ -31,7 +35,7 @@ import {readContextSource} from "../../host/src/context-source.mts";
 import {PREPARE_WRITING_SUBMISSION, LOOKUP_WRITING_PREPARATION} from "./operation-specs.ts";
 import {decodeManuscript, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
-import {workspaceFs, materializeWorkspaceInstructions, LayerError, type TrustState} from "./preparation-instructions.ts";
+import {workspaceFs, materializeWorkspaceInstructions, layerOf, wireSnapshots, LayerError, type Layer, type TrustState} from "./preparation-instructions.ts";
 
 const SESSIONS = "core.agent-sessions";
 const invalid = (message: string): BackendFailure => new BackendFailure("invalid_input", message);
@@ -81,10 +85,11 @@ const RECORD_REFUSALS: ReadonlyMap<string, string> = new Map([
  * stays. One Core placed at a step of its own — the record's SQL (`RECORD-record`), the
  * compaction check (`RECORD-materialize`) — is already in these names. One at the record's
  * step is the materialization's refusal or the grants' failure: the phase of that step and,
- * where this preparation has its own word for it, its cause. */
-function recordFailure(cause: BackendFailure): BackendFailure {
+ * where this preparation has its own word for it, its cause. A preparation of one of the
+ * queue's families is not restated: Core states such a refusal for the family itself. */
+function recordFailure(cause: BackendFailure, queue: boolean): BackendFailure {
   const details = cause.details;
-  if (!isRecord(details) || details.phase !== RECORD) return cause;
+  if (queue || !isRecord(details) || details.phase !== RECORD) return cause;
   const named = RECORD_REFUSALS.get(String(details.safeCause));
   const phase = details.safeCause === "submission_grants_unavailable" ? RECORD + "-grants" : MATERIALIZATION;
   return new BackendFailure(cause.code, cause.message, {...details, phase, ...(named === undefined ? {} : {safeCause: named})});
@@ -96,6 +101,9 @@ interface Preparation {
   readonly requestId: string;
   readonly receipt: {readonly kind: string; readonly version: number; readonly fingerprint: string};
   readonly expectedEpoch: string | null;
+  /** The user layer of the configuration directory as Core freezes it — its origin and its
+   * instruction patch — or null when the directory has none. */
+  readonly userLayer: Layer | null;
   readonly request: {
     readonly text: string;
     readonly manuscript: string;
@@ -106,8 +114,20 @@ interface Preparation {
     readonly turnConfig: JsonValue | null;
   };
   readonly host: JsonValue | undefined;
-  /** The queue part of a preparation that continues queued compaction, as Core states it. */
+  /** The revision of the conversation a manual compaction is prepared against, as Core
+   * states it; a preparation of one of the queue's families states none. */
   readonly compaction: {readonly expectedRevision: string | null} | undefined;
+  /** The queue's part of a preparation of one of the queue's families, as Core states it:
+   * the input it claims, the revisions it expects and Core's frozen command of the request.
+   * `expectedRevision` is named only by a queued compaction. */
+  readonly queue: {readonly inputId: string; readonly expectedQueueRevision: string; readonly command: string;
+    readonly expectedRevision?: string; readonly previousRequestId?: string | null} | undefined;
+}
+/** A revision as Core states it: the decimal text of the integer SQLite keeps. */
+function revision(record: {readonly [key: string]: JsonValue}, field: string, message: string): string {
+  const value = string(record, field, message);
+  if (!/^(?:0|[1-9][0-9]*)$/u.test(value)) throw invalid(message);
+  return value;
 }
 function preparation(payload: JsonValue): Preparation {
   const stated = object(payload, "提交准备请求无效。");
@@ -136,9 +156,16 @@ function preparation(payload: JsonValue): Preparation {
       resources: list(request, "resources", "上下文选择无效。"),
     },
     host: stated.host,
-    compaction: stated.compaction === undefined ? undefined
-      : {expectedRevision: object(stated.compaction, "压缩准备无效。").expectedRevision == null ? null
-          : string(object(stated.compaction, "压缩准备无效。"), "expectedRevision", "压缩期望修订无效。")},
+    userLayer: stated.userLayer === undefined || stated.userLayer === null ? null : layerOf(stated.userLayer, () => {throw invalid("用户配置层无效。");}),
+    compaction: stated.compactRevision === undefined || stated.compactRevision === null ? undefined : {expectedRevision: revision(stated, "compactRevision", "压缩期望修订无效。")},
+    // The queue's part: stated by the input it claims; a command Core did not state names none.
+    queue: stated.inputId === undefined ? undefined : {
+      inputId: string(stated, "inputId", "队列输入项标识无效。"),
+      expectedQueueRevision: revision(stated, "expectedQueueRevision", "队列期望修订无效。"),
+      command: string(stated, "queueCommand", "队列命令无效。"),
+      ...(stated.expectedRevision === undefined ? {} : {expectedRevision: revision(stated, "expectedRevision", "压缩期望修订无效。"),
+        previousRequestId: stated.previousRequestId === undefined || stated.previousRequestId === null ? null : string(stated, "previousRequestId", "先前的提交标识无效。")}),
+    },
   };
 }
 
@@ -264,10 +291,9 @@ async function workspaceParts(context: OperationContext, p: Preparation, phase: 
   }
   const fs = workspaceFs(context, p.request.manuscript);
   const rootIdentity = await fs.identity("source").catch(() => {throw failed("unavailable", phase, "writing_instructions_unavailable", fence);});
-  const host = object(p.host!, "提交的宿主部分无效。") as {userLayer?: {origin: {tier: string; source_id: string; revision: string}; instructions: {max_bytes: bigint | null; fallback_filenames: readonly string[] | null}} | null};
   try {
     return await materializeWorkspaceInstructions(fs, rootIdentity, answer.trust,
-      {userLayer: host.userLayer ?? null},
+      {userLayer: p.userLayer},
       p.request.files.map(file => ({resourceId: file.relativePath})),
       p.request.text, overrides, p.request.manuscript) as unknown as {instructions: readonly JsonValue[]; instructionConfigs: readonly JsonValue[]; skills: readonly JsonValue[]; skillInstructions: readonly JsonValue[]};
   } catch (cause) {
@@ -322,7 +348,9 @@ function canonicalJson(value: unknown): string {
 const contextIdentity = (sources: readonly ContextText[]): string =>
   "sha256:" + createHash("sha256").update(Buffer.from(canonicalJson(sources), "utf8")).digest("hex");
 /** Prepares the submission: the sources are the manuscript's files and the selections of
- * other kinds; Core stores the record with its grants and the queue part, and then the
+ * other kinds; Core stores the record with its grants — in the same step admitting a
+ * preparation of one of the queue's families before the record and booking the queue's
+ * records after it, under the identity of the receipt it is settled under — and then the
  * receipt of the request. */
 async function materialize(context: OperationContext, p: Preparation, host: JsonValue, fence: Fence): Promise<{readonly epoch: string; readonly sqlFence: string}> {
   const phase = RECORD;
@@ -338,12 +366,16 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
   const record = {
     conversationId: p.conversationId, requestId: p.requestId, host, context: sources, images: [],
     identity: {scope: "writing", resourceId: p.request.manuscript, revision: contextIdentity(sources)}, phase,
-    ...(p.compaction === undefined ? {} : {compaction: p.compaction}),
-    instructions: parts.instructions, instructionConfigs: parts.instructionConfigs, skills: parts.skills, skillInstructions: parts.skillInstructions,
+    ...(p.queue === undefined ? (p.compaction === undefined ? {} : {compaction: p.compaction})
+      : {family: p.receipt.kind, version: p.receipt.version, fingerprint: p.receipt.fingerprint,
+        queue: {inputId: p.queue.inputId, expectedQueueRevision: p.queue.expectedQueueRevision, command: p.queue.command,
+          ...(p.queue.expectedRevision === undefined ? {} : {expectedRevision: p.queue.expectedRevision, previousRequestId: p.queue.previousRequestId ?? null})}}),
+    instructions: parts.instructions, instructionConfigs: wireSnapshots(parts.instructionConfigs as unknown as readonly {environment_id: string; layers: readonly Layer[]}[]) as unknown as JsonValue,
+    skills: parts.skills, skillInstructions: parts.skillInstructions,
   };
   let saved: {readonly turnId?: JsonValue} | null;
   try {saved = await ask<{readonly turnId?: JsonValue} | null>(context, "insertSubmission", record, phase, fence);}
-  catch (cause) {throw cause instanceof BackendFailure ? recordFailure(cause) : cause;}
+  catch (cause) {throw cause instanceof BackendFailure ? recordFailure(cause, p.queue !== undefined) : cause;}
   if (saved === null || typeof saved.turnId !== "string") throw failed("unavailable", phase, "writing_preparation_unavailable", fence);
   const receipt = await ask<Fence>(context, "recordReceipt", {operationId: p.requestId, family: p.receipt.kind, version: p.receipt.version, fingerprint: p.receipt.fingerprint, phase}, phase, fence);
   return {epoch: receipt.epoch, sqlFence: receipt.sqlFence};
@@ -365,7 +397,8 @@ export function createWritingSubmissionPreparationHandlers(): Readonly<Record<st
      * answers the epoch and fence of the receipt that settles it. The manuscript is within
      * the scope of the work, as the scope check judges; the sources are this package's and
      * the shared engine's; the record carries the host's facts beside the parts this
-     * package materialized. */
+     * package materialized, and the stated purpose: the revision of a manual compaction, or
+     * the queue's part of a preparation of one of the queue's families. */
     async [PREPARE_WRITING_SUBMISSION](context) {
       const p = preparation(context.payload), phase = RECORD;
       const host = p.host;

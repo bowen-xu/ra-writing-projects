@@ -4,7 +4,7 @@ import path from "node:path";
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingContextSourceHandler} from "./context-source.ts";
-import {READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -73,9 +73,10 @@ describe("the context source of a manuscript file", () => {
     expect(readFileSync(path.join(root, "data/project-context-current-file.v1.sql"), "utf8")).toBe(
       "select sha256 from manuscript_files where manuscript_id=?1 and relative_path=?2 and file_kind in ('tex','bib','style')");
     // The package declares the kinds of context source it answers: the file's
-    // content read, and the directory question over whole manuscripts.
+    // content read and the search question over the files, and the directory
+    // question over whole manuscripts.
     expect(WRITING_AGENT.contextSources).toEqual([
-      {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE},
+      {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES},
       {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS},
     ]);
   });
@@ -114,5 +115,77 @@ describe("the context source of a manuscript file", () => {
     await refused(other.read(), "unavailable");
     expect(other.asked).toEqual([]);
     await refused(setup({}, BODY, {kind: "manuscriptFile", resourceId: ID}).read(), "invalid_input");
+  });
+});
+
+describe("the context resource search over the manuscript files", () => {
+  /** One search over the rows the test supplies; nothing else may be asked of Core. */
+  function search(request: JsonValue, rows: readonly (readonly DataValue[])[] = []) {
+    const asked: string[] = [];
+    const context: OperationContext = {
+      operation: SEARCH_CONTEXT_FILES,
+      access: "read",
+      payload: {request},
+      async read(statement, args) {
+        asked.push(`${statement} ${JSON.stringify(args)}`);
+        return statement === "project-context-file-search" ? [...rows] : [];
+      },
+      async write() {throw new Error("a read must not write");},
+      async notifyDelete() {throw new Error("a read must not notify a delete");},
+      async callParticipant() {throw new Error("the search asks no participant");},
+    };
+    return {asked, read: () => createWritingContextSourceHandler()[SEARCH_CONTEXT_FILES]!(context)};
+  }
+  const row = (id: string, path: string, title: string): readonly DataValue[] => [text(id), text(path), text(title)];
+  const REQUEST: JsonValue = {question: "search", kind: "manuscriptFile", query: "main"};
+
+  it("is declared as one read operation over one statement, the search the Workbench ran over the same tables", () => {
+    expect(WRITING_BACKEND_OPERATIONS.filter(op => op.name === SEARCH_CONTEXT_FILES)).toEqual([
+      {name: SEARCH_CONTEXT_FILES, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+    ]);
+    const column = {dataType: "text", nullable: false};
+    expect(WRITING_STATEMENTS.filter(statement => statement.id === "project-context-file-search")).toEqual([
+      {id: "project-context-file-search", path: "data/project-context-file-search.v1.sql", access: "read", parameters: [column], columns: [column, column, column]},
+    ]);
+    expect(readFileSync(path.join(root, "data/project-context-file-search.v1.sql"), "utf8")).toBe(
+      "select m.id, f.relative_path, m.title\n" +
+      "         from manuscripts m join manuscript_files f on f.manuscript_id=m.id\n" +
+      "         where m.status='active' and f.file_kind in ('tex','bib','style')\n" +
+      "           and instr(lower(m.title||' '||f.relative_path),lower(?1))>0\n" +
+      "         order by m.updated_at desc,f.relative_path limit 60\n");
+  });
+
+  it("answers with each file as the context names it, in the statement's order, with the label the search always gave", async () => {
+    const {read, asked} = search(REQUEST, [row(ID, "chapters/main.tex", "Paper"), row(ID, "main.tex", "Paper")]);
+    expect(await read()).toEqual({candidates: [
+      {resource: {kind: "manuscriptFile", resourceId: ID, path: "chapters/main.tex"}, label: "Paper · chapters/main.tex"},
+      {resource: {kind: "manuscriptFile", resourceId: ID, path: "main.tex"}, label: "Paper · main.tex"},
+    ]});
+    // The query is the statement's one bound parameter.
+    expect(asked).toEqual(['project-context-file-search [{"kind":"text","value":"main"}]']);
+  });
+
+  it("answers with no candidate when no file matches", async () => {
+    expect(await search(REQUEST).read()).toEqual({candidates: []});
+  });
+
+  it("refuses another question or kind, a query it cannot read, and one over the bound, before it reads", async () => {
+    // Another question, or a question about another kind: not this package's to answer.
+    const others: readonly JsonValue[] = [{question: "search", kind: "paper", query: "x"}, {question: "search", query: "x"}, {question: "list"}, {question: "title", id: ID}];
+    for (const request of others) {
+      const {read, asked} = search(request);
+      await refused(read(), "unavailable");
+      expect(asked).toEqual([]);
+    }
+    // A query that is not text.
+    const unreadable: readonly JsonValue[] = [{question: "search", kind: "manuscriptFile", query: 7}, {question: "search", kind: "manuscriptFile"}];
+    for (const request of unreadable) {
+      const {read, asked} = search(request);
+      await refused(read(), "invalid_input");
+      expect(asked).toEqual([]);
+    }
+    const {read, asked} = search({question: "search", kind: "manuscriptFile", query: "x".repeat(513)});
+    await refused(read(), "invalid_input");
+    expect(asked).toEqual([]);
   });
 });

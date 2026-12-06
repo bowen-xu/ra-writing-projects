@@ -1,9 +1,10 @@
 // The writing package's context source for Agent sessions, end to end. First the
 // operation itself through Core by the real backend over a real manuscript: the
-// file's current content as a context states it, and the refusals. Then as the
-// application composes it: the package's declaration builds Core's table of context
-// source providers, and a session's read and search tools reach the file through it.
-// Data is synthetic and lives under `/tmp`.
+// file's current content as a context states it, and the refusals; then the resource
+// search's question, the files of the active manuscripts that match a query. Then as
+// the application composes it: the package's declaration builds Core's table of context
+// source providers, a session's read and search tools reach the file through it, and
+// the resource search asks it for the files. Data is synthetic and lives under `/tmp`.
 import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
 import {rm, writeFile} from 'node:fs/promises';
@@ -12,6 +13,7 @@ import {attachPluginData, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatf
 import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
 import {grants} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-grants.mts';
 import {ResourceTools} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-tools.mts';
+import {searchResources} from '../../../../ra-workbench/services/core/src/agent/context-session/index.mts';
 import {insertIn} from '../../../../ra-workbench/services/core/src/agent/repository/submissions.mts';
 import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
 import {AppStore} from '../../../../ra-workbench/services/core/src/storage/app-store.mts';
@@ -61,9 +63,23 @@ try {
       ok(await callOp(context, packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: CHANGED}}, 'req-save-2'));
       assert.deepEqual(ok(await callOp(context, packageKey, 'read_context_source', request)), source(CHANGED));
 
-      // A manuscript that is not active has no current file to read.
+      // The resource search's question (plan 6.5): the text files of the active manuscripts that match
+      // a query in the manuscript's title or the file's path, without regard to case, by path — as the
+      // search always listed them. The query is the statement's one bound parameter.
+      assert.equal(await dataService.serves(packageKey, CAPABILITY, 'search_context_manuscript_files'), true);
+      ok(await callOp(context, packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'chapters/second.tex', content: BODY}}, 'req-save-3'));
+      const question = (query: string) => ({request: {question: 'search', kind: 'manuscriptFile', query}});
+      const candidate = (path_: string) => ({resource: {kind: 'manuscriptFile', resourceId: manuscriptId, path: path_}, label: `Context Source · ${path_}`});
+      assert.deepEqual(ok(await callOp(context, packageKey, 'search_context_manuscript_files', question('context source'))), {candidates: [candidate('chapters/second.tex'), candidate('main.tex')]});
+      assert.deepEqual(ok(await callOp(context, packageKey, 'search_context_manuscript_files', question('SECOND.TEX'))), {candidates: [candidate('chapters/second.tex')]});
+      assert.deepEqual(ok(await callOp(context, packageKey, 'search_context_manuscript_files', question('%'))), {candidates: []});
+      // Another kind's question is not this package's to answer.
+      refused(await callOp(context, packageKey, 'search_context_manuscript_files', {request: {question: 'search', kind: 'paper', query: 'source'}}), 'unavailable');
+
+      // A manuscript that is not active has no current file to read, and none the search lists.
       ok(await callOp(context, packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-1'));
       refused(await callOp(context, packageKey, 'read_context_source', request), 'unavailable');
+      assert.deepEqual(ok(await callOp(context, packageKey, 'search_context_manuscript_files', question('context source'))), {candidates: []});
     } finally {
       await runtime.close();
     }
@@ -86,8 +102,11 @@ try {
         app.pluginData.attach(store);
         assert.deepEqual(reports, []);
         const providers = store.contextSourceProviders();
-        assert.deepEqual(providers?.provider('manuscriptFile') === null ? null : [providers?.provider('manuscriptFile')?.pluginId, providers?.provider('manuscriptFile')?.operation],
-          ['writing_projects', 'read_context_source']);
+        assert.deepEqual(providers?.provider('manuscriptFile') === null ? null : [providers?.provider('manuscriptFile')?.pluginId, providers?.provider('manuscriptFile')?.operation,
+          providers?.provider('manuscriptFile')?.search], ['writing_projects', 'read_context_source', 'search_context_manuscript_files']);
+        // The whole-manuscript directory question leaves whole manuscripts to Core's own read of their files.
+        assert.deepEqual(providers?.provider('manuscript') === null ? null : [providers?.provider('manuscript')?.pluginId, providers?.provider('manuscript')?.operation,
+          providers?.provider('manuscript')?.directory], ['writing_projects', undefined, 'list_context_manuscripts']);
         const key = (await app.catalog.discover()).packages.find(package_ => (package_.manifest as {id: string}).id === 'writing_projects')!.packageKey;
         await app.pluginData.run({packageKey: key, capability: CAPABILITY, operation: 'restore_runtime_manuscript', payload: {manuscriptId}, requestId: 'req-restore-1'});
 
@@ -127,6 +146,14 @@ try {
         assert.equal(found.isError, false, JSON.stringify(found.value));
         assert.equal(found.value.total, 1);
 
+        // The resource search asks the package for the files: the candidates the operation gives, and nothing of Core's own.
+        const candidate = (path_: string) => ({resource: {kind: 'manuscriptFile', resourceId: manuscriptId, path: path_}, label: `Context Source · ${path_}`});
+        assert.deepEqual(await searchResources(store, 'context source'), [candidate('chapters/second.tex'), candidate('main.tex')]);
+        assert.deepEqual(await searchResources(store, 'SECOND.TEX'), [candidate('chapters/second.tex')]);
+        assert.deepEqual(await searchResources(store, 'nothing here'), []);
+        // Without the provider Core's own rows answer the same, as they always did.
+        assert.deepEqual(await searchResources(store.withContextSourceProviders(undefined), 'context source'), [candidate('chapters/second.tex'), candidate('main.tex')]);
+
         // Changed behind its registered digest: an error result for the model that names
         // the package's own refusal. The tools offer the file as before; only the package knows.
         await writeFile(path.join(profile.root, 'data', 'manuscripts', manuscriptId, 'source', 'main.tex'), 'changed again behind the package\n');
@@ -144,7 +171,8 @@ try {
       if (prior === undefined) delete process.env[DIRECTORY_VARIABLE]; else process.env[DIRECTORY_VARIABLE] = prior;
     }
   }
-  console.info(JSON.stringify({status: 'passed', operation: 'read_context_source', operationCases: 5, sessionCases: 4, realPackage: true, realBackend: true, syntheticData: true}));
+  console.info(JSON.stringify({status: 'passed', operations: ['read_context_source', 'search_context_manuscript_files'], operationCases: 11, sessionCases: 4, searchCases: 4,
+    realPackage: true, realBackend: true, syntheticData: true}));
 } finally {
   await rm(profile.root, {recursive: true, force: true});
 }

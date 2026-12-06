@@ -209,6 +209,15 @@ export const WRITING_STATEMENTS: readonly StatementSpec[] = [
     parameters: [text, text],
     columns: [text],
   },
+  // The context resource search's question (`context-source.ts`): the text,
+  // bibliography and style files of the active manuscripts that match a query.
+  {
+    id: "project-context-file-search",
+    path: "data/project-context-file-search.v1.sql",
+    access: "read",
+    parameters: [text],
+    columns: [text, text, text],
+  },
   {
     id: "project-checkpoint-paths",
     path: "data/project-checkpoint-paths.v1.sql",

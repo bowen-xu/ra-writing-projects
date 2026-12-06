@@ -16,6 +16,10 @@ export const CHECK_WRITING_SCOPE = "check_writing_scope";
  * manuscripts (plan 6.5, first slice): the whole list, or one manuscript's
  * identity and title. Core asks it instead of reading the manuscript tables. */
 export const LIST_CONTEXT_MANUSCRIPTS = "list_context_manuscripts";
+/** The operation answering the context resource search's question over the files
+ * of the active manuscripts (plan 6.5, second slice). Core asks it instead of
+ * reading the manuscript tables, and keeps the candidates it returns. */
+export const SEARCH_CONTEXT_FILES = "search_context_manuscript_files";
 /** The capability of the session operations: the preparation of a writing submission and
  * the lookup that tells whether one is prepared (`prepare-writing-submission.ts`). */
 export const WRITING_SUBMISSIONS_CAPABILITY = "writing.submissions";
@@ -24,10 +28,10 @@ export const PREPARE_WRITING_SUBMISSION = "prepare_writing_submission";
 /** The operation that tells whether a writing submission is prepared under a request. */
 export const LOOKUP_WRITING_PREPARATION = "lookup_writing_preparation";
 /** What this package offers Agent sessions: the current content of a manuscript file
- * named by a context, and sessions bound to one manuscript. Core checks both
- * declarations with the package's data. */
+ * named by a context, the candidates of a search over those files, and sessions
+ * bound to one manuscript. Core checks both declarations with the package's data. */
 export const WRITING_AGENT = {
-  contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE},
+  contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES},
     {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS}],
   submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
     prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}],
@@ -51,6 +55,8 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "read_context_source", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   /** Read answering the context directory's questions; Core asks it instead of the manuscript tables. */
   {name: LIST_CONTEXT_MANUSCRIPTS, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  /** Read answering the context resource search's question over the manuscript files; Core asks it instead of the manuscript tables. */
+  {name: SEARCH_CONTEXT_FILES, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   /** Read for Agent sessions bound to a manuscript; Core asks it before it binds a conversation and before a request. */
   {name: "check_writing_scope", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   /** Read that tells whether a writing submission is prepared under a request (`prepare-writing-submission.ts`). */

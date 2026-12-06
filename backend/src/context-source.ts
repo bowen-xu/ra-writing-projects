@@ -1,8 +1,10 @@
-/** The context source this package provides to Agent sessions: the current content
- * of one manuscript file. Core names the source as the session's context froze it
- * and evaluates the tool over the answer; which file is current, whether the project
- * is active and the file registered, and what the source states are decided here,
- * by the same decisions the host gives over the ProjectFiles protocol. */
+/** The context sources this package provides to Agent sessions: the current content
+ * of one manuscript file, and the candidates of the resource search over those
+ * files. Core names the source as the session's context froze it, or asks the search
+ * with its query, and evaluates the tool over the answer; which file is current,
+ * whether the project is active and the file registered, and what the source states
+ * are decided here, by the same decisions the host gives over the ProjectFiles
+ * protocol. */
 
 import {
   BackendFailure,
@@ -11,8 +13,8 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
-import {READ_CONTEXT_SOURCE} from "./operation-specs.ts";
-import {requireObject, requireString, textParam} from "./rows.ts";
+import {READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
+import {requireObject, requireString, rowText, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
 
 const REFUSAL: Readonly<Record<ContextRejection, string>> = {
@@ -53,6 +55,25 @@ export function createWritingContextSourceHandler(): Readonly<Record<string, Ope
       const source = read.sources[0];
       if (source === undefined || read.sources.length !== 1) throw new BackendFailure("unavailable", REFUSAL.unavailable, {path: relativePath});
       return source as unknown as JsonValue;
+    },
+
+    /** The context resource search's question (plan 6.5): the text, bibliography
+     * and style files of the active manuscripts whose manuscript title or path
+     * contains the query, without regard to case, the newest manuscript first and
+     * by path among its files — the candidates the search always listed, at most
+     * sixty. The query is the statement's one bound parameter. */
+    async [SEARCH_CONTEXT_FILES](context) {
+      const record = requireObject(context.payload, "上下文来源搜索请求无效。");
+      const request = requireObject(record.request, "上下文来源无效。");
+      if (request.question !== "search" || request.kind !== "manuscriptFile") throw new BackendFailure("unavailable", "这个包不回答这类搜索问询。");
+      const query = requireString(request, "query", "搜索词无效");
+      if (Buffer.byteLength(query) > 512) throw new BackendFailure("invalid_input", "搜索词超过长度上限。");
+      const rows = await context.read("project-context-file-search", [textParam(query)]);
+      return {candidates: rows.map(row => {
+        const path = rowText(row, 1, "context file search");
+        return {resource: {kind: "manuscriptFile", resourceId: rowText(row, 0, "context file search"), path},
+          label: `${rowText(row, 2, "context file search")} · ${path}`};
+      })};
     },
   };
 }

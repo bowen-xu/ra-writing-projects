@@ -137,7 +137,12 @@ try {
   const requestOf = (text: string) => ({resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text, sessionConfig: null, turnConfig: null,
     model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
     context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null});
-  const prepareAgain = (text: string) => submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), requestOf(text));
+  let lastRequestId = '';
+  const prepareAgain = (text: string) => {
+    const request = requestOf(text);
+    lastRequestId = request.requestId;
+    return submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), request);
+  };
   /** The preparation's own refusal, as Core gave the same refusal when it materialized the submission itself: a storage failure of the class and the cause named. */
   const refusedPreparation = (cause: unknown, kind: string, safeCause: string): boolean => {
     assert.ok(cause instanceof submission.WritingSubmissionError && cause.kind === 'Storage', `the refusal is not the preparation's own: ${String(cause)}`);
@@ -145,14 +150,30 @@ try {
     assert.deepEqual([failure.kind, failure.reason.safeCause], [kind, safeCause]);
     return true;
   };
+  // The application reads a failed preparation as rejected — one that left nothing behind — only by these facts of the
+  // refusal: the materialization's phase, a class and a cause it documents for that class, the request's own identity and
+  // every field of the diagnostic (`apps/web/src/core/features/agent/writingPreparationRejection.ts`). By any other name it is an
+  // outcome the application cannot confirm. The names are the host's own: the package kept them when the preparation moved into it.
+  const DOCUMENTED: Readonly<Record<string, readonly string[]>> = {Conflict: ['writing_context_changed', 'writing_input_changed', 'writing_instructions_unauthorized'],
+    Invalid: ['writing_binding_unavailable', 'writing_context_invalid', 'writing_context_budget_exceeded', 'writing_input_invalid', 'writing_instructions_scope_invalid',
+      'writing_instructions_budget_exceeded', 'writing_instructions_encoding_invalid']};
+  const rejectedPreparation = (cause: unknown, kind: string, safeCause: string): boolean => {
+    assert.ok(refusedPreparation(cause, kind, safeCause));
+    const detail = (cause as {original: {failure: {reason: object}}}).original.failure.reason;
+    assert.equal((detail as {phase?: string}).phase, 'writing-prepare-materialize');
+    assert.ok((DOCUMENTED[kind] ?? []).includes(safeCause), `${kind}: ${safeCause}`);
+    assert.equal((detail as {operationId?: string}).operationId, lastRequestId);
+    assert.deepEqual(Object.keys(detail).sort(), ['epoch', 'operationId', 'phase', 'safeCause', 'sqlFence', 'sqliteCode', 'sqliteExtendedCode']);
+    return true;
+  };
   // Archived through its own operation, the manuscript hosts no preparation; the refusal is the preparation's own, of the class and the cause Core gave when it materialized the submission itself.
   ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-0'));
-  await assert.rejects(prepareAgain('Archived'), (cause: unknown) => refusedPreparation(cause, 'Invalid', 'writing_binding_unavailable'), 'a preparation was admitted for an archived manuscript');
+  await assert.rejects(prepareAgain('Archived'), (cause: unknown) => rejectedPreparation(cause, 'Invalid', 'writing_binding_unavailable'), 'a preparation was admitted for an archived manuscript');
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-0'));
-  // A file that changed since the request stated its digest refuses the preparation as a conflict; the phase and the cause are the package's own.
+  // A file that changed since the request stated its digest refuses the preparation as a conflict, with the phase and the cause the host's own preparation gave it.
   const CHANGED = '\\documentclass{article}\nZephyr falls into the sea.\n';
   ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: CHANGED}}, 'req-save-0'));
-  await assert.rejects(prepareAgain('Changed'), (cause: unknown) => refusedPreparation(cause, 'Conflict', 'writing_context_conflict'), 'a preparation was admitted over a file that changed');
+  await assert.rejects(prepareAgain('Changed'), (cause: unknown) => rejectedPreparation(cause, 'Conflict', 'writing_context_changed'), 'a preparation was admitted over a file that changed');
   ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: BODY}}, 'req-save-0b'));
   // A backend that fails before the preparation starts leaves it unavailable; the cause names the plugin machinery, not the package.
   failing = {operation: PREPARE_WRITING_SUBMISSION, error: new PluginDataError('plugin_backend_exited', 'the backend is gone', 'notStarted')};
@@ -260,7 +281,7 @@ try {
   assert.equal((await writingQueue.agentReadWritingInputQueue(service, queueRequest)).queue.inputs.length, 1, 'the queue is not read again once the package confirms the scope');
 
   console.info(JSON.stringify({status: 'passed', writingSessionRestart: true, realPreparation: true, realStore: true, realPackage: true, unfinishedTurn: true, firstRequestRecorded: true, scopeConfirmedByPackage: true, archivedRefusedByPackage: true,
-    preparationRefusals: ['unbound', 'conflict', 'machinery'], participantsDeclared: WRITING_PARTICIPANTS.length,
+    preparationRefusals: ['unbound', 'changed', 'machinery'], participantsDeclared: WRITING_PARTICIPANTS.length,
     syntheticModel: true, syntheticData: true, itemsBeforeRestart: beforeRestart.items.length, tools: offered.length}));
 } finally {
   for (const cleanup of cleanups.reverse()) await cleanup();

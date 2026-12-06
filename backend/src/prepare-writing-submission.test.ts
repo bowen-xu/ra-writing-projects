@@ -52,6 +52,29 @@ function setup(action: string, payload: JsonValue, participant: (action: string,
   };
   return {asked, run: () => createWritingSubmissionPreparationHandlers()[action]!(context)};
 }
+/** The declared failure of an operation: its code, with the phase and the cause it reports,
+ * the fence of its transaction and, for a failure of the SQL layer, SQLite's codes. */
+async function refusal(run: Promise<JsonValue>) {
+  let cause: unknown;
+  await run.then(() => undefined, (error: unknown) => {cause = error;});
+  expect(cause).toBeInstanceOf(BackendFailure);
+  const details = (cause as BackendFailure).details as {phase?: string; safeCause?: string; epoch?: string; sqlFence?: string; sqliteCode?: string; sqliteExtendedCode?: number};
+  return {code: (cause as BackendFailure).code, phase: details.phase, safeCause: details.safeCause, epoch: details.epoch, sqlFence: details.sqlFence, sqliteCode: details.sqliteCode, sqliteExtendedCode: details.sqliteExtendedCode};
+}
+const HOST = {remoteCompactionV2: null, userInput: [], skillInstructions: [], text: "Explain the draft",
+  model: {providerId: "sample", modelId: "synthetic", revision: null}, reasoningEffort: null, serviceTier: null,
+  instructions: [], instructionConfigs: [], skills: []};
+/** A preparation over an untrusted workspace whose one file is the draft on disk, the request
+ * freezing it at `expectedDiskSha256`; `record` answers what comes after the file was read. */
+function preparing(expectedDiskSha256: string, record: (action: string, payload: JsonValue) => Promise<JsonValue>) {
+  const payload = PAYLOAD({host: HOST, request: REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256, buffer: null, selection: null}]}})});
+  return setup(PREPARE_WRITING_SUBMISSION, payload, async (action, asked) => {
+    if (action === "lookupPreparation") return {...FENCE, receipt: false, record: false, orphaned: false};
+    if (action === "readInstructionTrust") return {trust: null};
+    if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
+    return record(action, asked);
+  });
+}
 
 describe("the writing submission preparation", () => {
   it("is declared beside the scope check, each under the sessions capability", () => {
@@ -121,6 +144,38 @@ describe("the writing submission preparation", () => {
     expect(cause).toBeInstanceOf(BackendFailure);
     expect((cause as BackendFailure).code).toBe("conflict");
     expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_instructions_unauthorized"});
+    // The application reads it as a rejected preparation by this phase with that class and cause.
+    expect((cause as BackendFailure).details as {phase?: string}).toMatchObject({phase: "writing-prepare-materialize"});
+  });
+
+  // The application reads a failed preparation as rejected only by the materialization's phase with a class and a cause it
+  // documents for it — the ones the host's own preparation gave the same refusals (`apps/web/src/core/features/agent/writingPreparationRejection.ts`).
+  it("refuses a file the request froze at another digest as changed, at the materialization's phase and with the host's cause", async () => {
+    const {run} = preparing("0".repeat(64), async action => {throw new Error(`the record must not be asked for: ${action}`);});
+    expect(await refusal(run())).toEqual({code: "conflict", phase: "writing-prepare-materialize", safeCause: "writing_context_changed", epoch: "epoch-1", sqlFence: "7"});
+  });
+
+  it("declares a refusal of the record's content Core reported under its own name with this preparation's name, at the materialization's phase", async () => {
+    const cases = [["invalid", "submission_context_invalid", "writing_input_invalid", "writing-prepare-materialize"],
+      ["conflict", "submission_conflict", "writing_input_changed", "writing-prepare-materialize"],
+      ["unavailable", "submission_grants_unavailable", "submission_grants_unavailable", "writing-prepare-grants"]] as const;
+    for (const [code, reported, named, phase] of cases) {
+      const {run} = preparing(DRAFT_DIGEST, async action => {
+        if (action === "insertSubmission") throw new BackendFailure(code, "Core refused the record.", {phase: "writing-prepare", safeCause: reported});
+        throw new Error(`unexpected participant call ${action}`);
+      });
+      expect(await refusal(run())).toEqual({code, phase, safeCause: named, epoch: undefined, sqlFence: undefined, sqliteCode: undefined, sqliteExtendedCode: undefined});
+    }
+  });
+
+  it("keeps a failure of the record's SQL as Core reported it: the record's step, the cause and SQLite's codes", async () => {
+    const {run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "insertSubmission") throw new BackendFailure("unavailable", "The record was not written.",
+        {phase: "writing-prepare-record", safeCause: "sql_registration_failed", sqliteCode: "ConstraintViolation", sqliteExtendedCode: 1811});
+      throw new Error(`unexpected participant call ${action}`);
+    });
+    expect(await refusal(run())).toEqual({code: "unavailable", phase: "writing-prepare-record", safeCause: "sql_registration_failed", epoch: undefined, sqlFence: undefined,
+      sqliteCode: "ConstraintViolation", sqliteExtendedCode: 1811});
   });
 
   it("an untrusted workspace prepares with the host's facts and the file context, and settles the receipt", async () => {

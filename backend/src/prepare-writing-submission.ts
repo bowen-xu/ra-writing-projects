@@ -19,7 +19,11 @@
  *
  * A failure of records is reported with the class of the host's SQL operations (`invalid`,
  * `conflict`, `corrupt`, `unavailable`), the phase of its step and a cause without private
- * data; `unbound` ends the request as unbound and `invalid_input` as invalid. */
+ * data; `unbound` ends the request as unbound and `invalid_input` as invalid. The phases and
+ * the causes are the ones the host's own preparation gave the same refusals while it
+ * materialized the submission itself (`MATERIALIZATION` for a refusal of the materialization,
+ * the record's step for Core's), because the application reads a failed preparation as rejected
+ * by them. */
 import {createHash} from "node:crypto";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import type {ContextText} from "@research-assistant/workbench-backend-sdk/agent-shapes";
@@ -60,6 +64,31 @@ const failed = (kind: Class, phase: string, cause: string, fence: Fence | null):
     ...(fence === null ? {} : {epoch: fence.epoch, sqlFence: fence.sqlFence})});
 /** What Core settled for a request: the epoch and the materialized position of the transaction. */
 interface Fence {readonly epoch: string; readonly sqlFence: string}
+/** The steps of a preparation, as the host's own preparation named them: the materialization —
+ * the manuscript's files, the workspace instruction layers and the selections of other kinds —
+ * and the record Core settles. The application reads a failed preparation as rejected — one
+ * that left nothing behind — only by the materialization's phase with a class and a cause it
+ * documents for it, or by the scope's; by any other name it is an outcome the application
+ * cannot confirm. */
+const RECORD = "writing-prepare", MATERIALIZATION = "writing-prepare-materialize";
+/** The names this preparation gives a refusal of its record's content where Core's participant
+ * reports names of its own. The class stays. */
+const RECORD_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ["submission_input_invalid", "writing_input_invalid"], ["submission_context_invalid", "writing_input_invalid"], ["submission_mentions_invalid", "writing_input_invalid"],
+  ["submission_empty", "writing_context_invalid"], ["submission_mentions_conflict", "writing_input_changed"], ["submission_conflict", "writing_input_changed"],
+]);
+/** A failure Core reported about the record, as this preparation's own failure. Its class
+ * stays. One Core placed at a step of its own — the record's SQL (`RECORD-record`), the
+ * compaction check (`RECORD-materialize`) — is already in these names. One at the record's
+ * step is the materialization's refusal or the grants' failure: the phase of that step and,
+ * where this preparation has its own word for it, its cause. */
+function recordFailure(cause: BackendFailure): BackendFailure {
+  const details = cause.details;
+  if (!isRecord(details) || details.phase !== RECORD) return cause;
+  const named = RECORD_REFUSALS.get(String(details.safeCause));
+  const phase = details.safeCause === "submission_grants_unavailable" ? RECORD + "-grants" : MATERIALIZATION;
+  return new BackendFailure(cause.code, cause.message, {...details, phase, ...(named === undefined ? {} : {safeCause: named})});
+}
 
 /** What Core states when it asks for the preparation of a request. */
 interface Preparation {
@@ -192,13 +221,13 @@ async function fileContext(context: OperationContext, p: Preparation, files: rea
           return [disk.content, disk.sha256];
         },
       });
-    } catch {throw failed("unavailable", phase, "writing_context_unavailable", fence);}
-    if (!read.ok) throw read.rejection === "conflict" ? failed("conflict", phase, "writing_context_conflict", fence)
+    } catch {throw failed("unavailable", phase, "writing_context_source_unavailable", fence);}
+    if (!read.ok) throw read.rejection === "conflict" ? failed("conflict", phase, "writing_context_changed", fence)
       : read.rejection === "budget" ? failed("invalid", phase, "writing_context_budget_exceeded", fence)
       : read.rejection === "invalidInput" ? failed("invalid", phase, "writing_context_invalid", fence)
-      : failed("unavailable", phase, "writing_context_unavailable", fence);
+      : failed("unavailable", phase, "writing_context_source_unavailable", fence);
     const digest = createHash("sha256").update(read.sources[0]!.text, "utf8").digest("hex");
-    if (digest !== file.expectedDiskSha256) throw failed("conflict", phase, "writing_context_conflict", fence);
+    if (digest !== file.expectedDiskSha256) throw failed("conflict", phase, "writing_context_changed", fence);
     sources.push(...read.sources);
   }
   return sources;
@@ -242,10 +271,8 @@ async function workspaceParts(context: OperationContext, p: Preparation, phase: 
       p.request.files.map(file => ({resourceId: file.relativePath})),
       p.request.text, overrides, p.request.manuscript) as unknown as {instructions: readonly JsonValue[]; instructionConfigs: readonly JsonValue[]; skills: readonly JsonValue[]; skillInstructions: readonly JsonValue[]};
   } catch (cause) {
-    if (cause instanceof LayerError) {
-      void phase; void fence;
-      throw new BackendFailure(cause.kind, "提交准备的记录未能结算。", {code: cause.kind, phase: "writing-instructions", safeCause: cause.cause_});
-    }
+    // The layering's own class and cause, at the materialization's phase.
+    if (cause instanceof LayerError) throw new BackendFailure(cause.kind, "提交准备的记录未能结算。", {code: cause.kind, phase: MATERIALIZATION, safeCause: cause.cause_});
     throw cause;
   }
 }
@@ -298,22 +325,25 @@ const contextIdentity = (sources: readonly ContextText[]): string =>
  * other kinds; Core stores the record with its grants and the queue part, and then the
  * receipt of the request. */
 async function materialize(context: OperationContext, p: Preparation, host: JsonValue, fence: Fence): Promise<{readonly epoch: string; readonly sqlFence: string}> {
-  const phase = "writing-prepare";
+  const phase = RECORD;
   const selected = p.request.resources.find(resource => isRecord(resource) && resource.kind === "manuscript" && resource.resourceId === p.request.manuscript);
   const grouped = isRecord(selected) && Array.isArray(selected.parts);
   const files = grouped
     ? p.request.files.filter(file => (isRecord(selected) && Array.isArray(selected.parts) ? selected.parts : []).some(part =>
         isRecord(part) && part.selected === true && isRecord(part.resource) && part.resource.kind === "manuscriptFile" && part.resource.path === file.relativePath))
     : p.request.files;
-  const parts = await workspaceParts(context, p, phase, fence);
-  const sources = mergeSources(await fileContext(context, p, files, phase, fence), await otherContext(context, p, phase, fence), grouped);
-  if (sources.length === 0) throw failed("invalid", phase, "writing_context_invalid", fence);
-  const saved = await ask<{readonly turnId?: JsonValue} | null>(context, "insertSubmission", {
+  const parts = await workspaceParts(context, p, MATERIALIZATION, fence);
+  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence), grouped);
+  if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "writing_context_invalid", fence);
+  const record = {
     conversationId: p.conversationId, requestId: p.requestId, host, context: sources, images: [],
     identity: {scope: "writing", resourceId: p.request.manuscript, revision: contextIdentity(sources)}, phase,
     ...(p.compaction === undefined ? {} : {compaction: p.compaction}),
     instructions: parts.instructions, instructionConfigs: parts.instructionConfigs, skills: parts.skills, skillInstructions: parts.skillInstructions,
-  }, phase, fence);
+  };
+  let saved: {readonly turnId?: JsonValue} | null;
+  try {saved = await ask<{readonly turnId?: JsonValue} | null>(context, "insertSubmission", record, phase, fence);}
+  catch (cause) {throw cause instanceof BackendFailure ? recordFailure(cause) : cause;}
   if (saved === null || typeof saved.turnId !== "string") throw failed("unavailable", phase, "writing_preparation_unavailable", fence);
   const receipt = await ask<Fence>(context, "recordReceipt", {operationId: p.requestId, family: p.receipt.kind, version: p.receipt.version, fingerprint: p.receipt.fingerprint, phase}, phase, fence);
   return {epoch: receipt.epoch, sqlFence: receipt.sqlFence};
@@ -337,7 +367,7 @@ export function createWritingSubmissionPreparationHandlers(): Readonly<Record<st
      * the shared engine's; the record carries the host's facts beside the parts this
      * package materialized. */
     async [PREPARE_WRITING_SUBMISSION](context) {
-      const p = preparation(context.payload), phase = "writing-prepare";
+      const p = preparation(context.payload), phase = RECORD;
       const host = p.host;
       if (host === undefined) throw invalid("提交的宿主部分无效。");
       // The conversation is bound to the manuscript and the manuscript is usable, as the scope check judged.

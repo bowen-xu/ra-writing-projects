@@ -13,6 +13,7 @@ import {attachPluginData, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatf
 import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
 import {grants} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-grants.mts';
 import {ResourceTools} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-tools.mts';
+import {attempt as metadataAttempt, Cache as MetadataCache} from '../../../../ra-workbench/services/core/src/agent/context-session/resource-tools/metadata-runtime.mts';
 import {ContextSourceProviders} from '../../../../ra-workbench/services/core/src/agent/context-session/source-providers.mts';
 import {searchResources} from '../../../../ra-workbench/services/core/src/agent/context-session/index.mts';
 import {insertIn} from '../../../../ra-workbench/services/core/src/agent/repository/submissions.mts';
@@ -158,9 +159,12 @@ try {
         const fileProvider = providers.provider('manuscriptFile');
         assert.ok(groupProvider && fileProvider);
         const groupGuard = await store.connection();
-        let groupContext;
+        let groupContext, metadataContext;
         try {
+          const paperId = randomUUID();
+          await groupGuard.raw.run("insert into bibliographic_items(id,item_type,title,created_at,updated_at) values(?1,'journalArticle','Metadata fixture',?2,?2)", [paperId, new Date().toISOString()]);
           groupContext = await grants(groupGuard.raw, [{kind: 'manuscript', resourceId: manuscriptId, parts: [], newMemberAccess: 'readOnly', groupAccess: 'readOnly'}], writingFixture());
+          metadataContext = await grants(groupGuard.raw, [{kind: 'paperMetadata', resourceId: paperId}], writingFixture());
         } finally {await groupGuard.close();}
         const groupRecord = {...record, input: {...record.input, context: groupContext}};
         const groupStore = store.withContextSourceProviders(providers);
@@ -173,10 +177,12 @@ try {
           cause => typeof cause === 'object' && cause !== null && 'kind' in cause && cause.kind === 'SourceUnavailable');
         let inventoryQuestions = 0;
         let afterRead = false;
-        let race: 'none' | 'removed' | 'added' = 'none';
+        let race: 'none' | 'removed' | 'added' | 'canceled' = 'none';
+        let metadataAbort: AbortController | undefined;
         const observedProviders = ContextSourceProviders.new([{pluginId: fileProvider.pluginId, packageKey: fileProvider.packageKey, contextSources: [groupProvider, fileProvider]}], async input => {
           if (input.question !== undefined) {
             inventoryQuestions += 1;
+            if (race === 'canceled' && inventoryQuestions === 2) metadataAbort!.abort();
             const result = await providers.question(input.resource.kind, 'inventory', input.question, input.signal) as {kind: string; resourceId: string; members: {id: string; label: string}[]};
             if (race === 'removed' && afterRead) return {...result, members: result.members.filter(member => member.id !== 'main.tex')};
             if (race === 'added' && !afterRead) return {...result, members: result.members.filter(member => member.id !== 'chapters/second.tex')};
@@ -205,6 +211,33 @@ try {
         assert.ok(addedSearch);
         assert.equal(answer(addedSearch).isError, true);
         assert.equal(inventoryQuestions, 2);
+
+        const metadataRecord = {...groupRecord, input: {...groupRecord.input, context: [...groupContext, ...metadataContext]}};
+        const metadataCall = call('research_search_sources', {query: 'changed behind'});
+        race = 'none'; afterRead = false; inventoryQuestions = 0;
+        const cache = new MetadataCache();
+        const [, firstMetadata] = await metadataAttempt(observedStore, metadataRecord, metadataCall, null, cache);
+        assert.ok(firstMetadata.ok && firstMetadata.step.kind === 'Resources');
+        assert.equal(inventoryQuestions, 2);
+        afterRead = false;
+        const [, retriedMetadata] = await metadataAttempt(observedStore, metadataRecord, metadataCall, null, cache);
+        assert.ok(retriedMetadata.ok && retriedMetadata.step.kind === 'Resources');
+        assert.equal(inventoryQuestions, 4);
+        race = 'added'; afterRead = false; inventoryQuestions = 0;
+        const [, changedMetadata] = await metadataAttempt(observedStore, metadataRecord, metadataCall, null, new MetadataCache());
+        assert.equal(changedMetadata.ok, false);
+        assert.equal(inventoryQuestions, 2);
+        race = 'canceled'; afterRead = false; inventoryQuestions = 0;
+        metadataAbort = new AbortController();
+        await assert.rejects(metadataAttempt(observedStore, metadataRecord, metadataCall, null, new MetadataCache(), metadataAbort.signal),
+          cause => typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'Canceled');
+        assert.equal(inventoryQuestions, 2);
+        race = 'none'; afterRead = false; inventoryQuestions = 0;
+        observedStore.paperMetadataSource = () => null;
+        observedStore.nativeNoteTrace = () => null;
+        const missingMetadataHost = await new ResourceTools(observedStore, metadataRecord, null).runtimeMetadataRead(metadataCall);
+        assert.ok(missingMetadataHost?.is_error);
+        assert.equal(inventoryQuestions, 3);
 
         const provided = providers.provider('manuscriptFile');
         assert.ok(provided);

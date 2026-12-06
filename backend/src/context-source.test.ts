@@ -4,7 +4,7 @@ import path from "node:path";
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingContextSourceHandler} from "./context-source.ts";
-import {READ_CONTEXT_SOURCE, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -72,8 +72,12 @@ describe("the context source of a manuscript file", () => {
     ]);
     expect(readFileSync(path.join(root, "data/project-context-current-file.v1.sql"), "utf8")).toBe(
       "select sha256 from manuscript_files where manuscript_id=?1 and relative_path=?2 and file_kind in ('tex','bib','style')");
-    // The package declares the kind of context source this operation reads.
-    expect(WRITING_AGENT.contextSources).toEqual([{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE}]);
+    // The package declares the kinds of context source it answers: the file's
+    // content read, and the directory question over whole manuscripts.
+    expect(WRITING_AGENT.contextSources).toEqual([
+      {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE},
+      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS},
+    ]);
   });
 
   it("states the file as it is on disk, with the identity and revision the Agent context has always used", async () => {

@@ -82,6 +82,23 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
       return rows.map(row => decodeManuscript(row));
     },
 
+    /** The context directory's questions (plan 6.5): active manuscripts'
+     * identities and titles, whole list or by id. Core asks this instead of
+     * reading the manuscript tables. */
+    async list_context_manuscripts(context) {
+      const record = requireObject(context.payload, "目录问询请求无效。");
+      const active = (await context.read("project-list"))
+        .map(row => decodeManuscript(row))
+        .filter(manuscript => manuscript.status === "active");
+      if (record.question === "title") {
+        const id = requireString(record, "id", "稿件标识无效").trim();
+        const found = active.filter(manuscript => manuscript.id === id).slice(0, 1)
+          .map(manuscript => ({id: manuscript.id, title: manuscript.title}));
+        return {manuscripts: found};
+      }
+      return {manuscripts: active.map(manuscript => ({id: manuscript.id, title: manuscript.title}))};
+    },
+
     async get_runtime_manuscript(context) {
       const record = requireObject(context.payload, "稿件读取请求无效。");
       const manuscriptId = requireString(record, "manuscriptId", "稿件标识无效").trim();

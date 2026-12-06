@@ -103,6 +103,8 @@ describe("writing backend declaration and handlers", () => {
     expect(list).toHaveLength(2);
     expect((list as readonly {id: string}[])[1]?.id).toBe("ms-2");
 
+
+
     const missingCtx = makeContext({
       operation: "get_runtime_manuscript",
       access: "read",
@@ -136,6 +138,32 @@ describe("writing backend declaration and handlers", () => {
     await expect(handlers.restore_runtime_manuscript!(missingRestore.context)).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+    it("answers the context directory's questions with active identities and titles", async () => {
+    const list = makeContext({
+      operation: "list_context_manuscripts",
+      access: "read",
+      payload: {question: "list"},
+      reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived"), manuscriptRow("ms-3")]},
+    });
+    expect(await handlers.list_context_manuscripts!(list.context)).toEqual({
+      manuscripts: [{id: "ms-1", title: "Paper"}, {id: "ms-3", title: "Paper"}],
+    });
+    const title = makeContext({
+      operation: "list_context_manuscripts",
+      access: "read",
+      payload: {question: "title", id: "ms-2"},
+      reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived")]},
+    });
+    expect(await handlers.list_context_manuscripts!(title.context)).toEqual({manuscripts: []});
+    const bound = makeContext({
+      operation: "list_context_manuscripts",
+      access: "read",
+      payload: {question: "title", id: " ms-1 "},
+      reads: {"project-list": [manuscriptRow("ms-1")]},
+    });
+    expect(await handlers.list_context_manuscripts!(bound.context)).toEqual({manuscripts: [{id: "ms-1", title: "Paper"}]});
   });
 
   it("reads and validates writing sessions", async () => {

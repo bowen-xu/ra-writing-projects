@@ -18,11 +18,13 @@ const GATEWAYS = ["features/writing/gateway/transportWritingGateway.ts", "featur
 it("requests a request id for exactly the write operations the backend declares", () => {
   const spec = source("../../../../backend/src/operation-specs.ts");
   const entries = [...spec.matchAll(/\{name:\s*"(\w+)",\s*capability:\s*([\w.]+),\s*access:\s*"(\w+)"\}/gu)];
-  // An entry the pattern does not recognise must not drop out of the comparison.
-  // The session operations name their operations by constant, not literal; they are counted
-  // by their capability so the pattern check still recognises every entry.
-  expect(entries).toHaveLength([...spec.matchAll(/\baccess:\s*"/gu)].length
-    - [...spec.matchAll(/capability:\s*WRITING_SUBMISSIONS_CAPABILITY/gu)].length);
+  // Some operations name their operation by a constant, not a literal: the session operations
+  // (Core's to call) and the context operations (questions Core asks). Every entry is one or the
+  // other, so none the literal pattern does not recognise drops out of the comparison below.
+  const byConstant = [...spec.matchAll(/\{name:\s*([A-Z_]+),\s*capability:\s*([\w.]+),\s*access:\s*"(\w+)"\}/gu)];
+  expect(entries.length + byConstant.length).toBe([...spec.matchAll(/\baccess:\s*"/gu)].length);
+  // An operation named by a constant is never the web gateway's to send: it is a read, or a write under the sessions capability.
+  for (const [, name, capability, access] of byConstant) expect(access === "read" || capability === "WRITING_SUBMISSIONS_CAPABILITY", `${name}: ${capability} ${access}`).toBe(true);
   // The session operations (the preparation of a writing submission and its lookup) are
   // Core's to call, not the web gateway's; the gateway sends the rest of the writes.
   const declared = new Set(entries.filter(([, , capability, access]) => access === "write" && capability !== "WRITING_SUBMISSIONS_CAPABILITY").map(([, name]) => name));

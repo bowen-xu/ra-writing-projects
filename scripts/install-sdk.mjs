@@ -2,27 +2,33 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = process.argv.slice(2).filter(value => value !== '--')[0];
-if (!source) throw new Error('Usage: pnpm sdk:install -- <SDK artifact directory>');
+const args = process.argv.slice(2).filter(value => value !== '--');
+const source = args.find(value => value !== '--artifacts-only');
+if (!source || args.filter(value => value === '--artifacts-only').length > 1
+  || args.some(value => value !== source && value !== '--artifacts-only'))
+  throw new Error('Usage: node scripts/install-sdk.mjs <SDK artifact directory> [--artifacts-only]');
 const result = spawnSync(process.execPath, ['--experimental-strip-types', path.resolve(source, 'install-sdk.mts'), path.resolve(source), root], {stdio: 'inherit'});
 if (result.error) throw result.error;
-process.exitCode = result.status ?? 1;
+if (result.status !== 0) process.exit(result.status ?? 1);
+// A clean checkout needs SDK package archives before pnpm can install the
+// project's locked dependencies; finish the bundle after that installation.
+if (args.includes('--artifacts-only')) process.exit(0);
 // The shared Agent lifecycle contracts are published beside the SDK (plan 5.18, fourth
 // step, seventh slice); this package's backend consumes them from the installed copy, so
 // the installed artifact is made self-contained here, where the bundler is available.
 const agentCore = path.join(root, '.dependencies', 'sdk', 'web', 'agent-core');
 const {createRequire} = await import('node:module');
-const vitePath = createRequire(path.join(root, 'package.json')).resolve('vite');
+let vitePath;
+try {vitePath = createRequire(path.join(root, 'package.json')).resolve('vite');}
+catch (cause) {throw new Error('plugin_build_dependency_missing: run pnpm install --frozen-lockfile in the plugin project', {cause});}
 const vite = await import(vitePath);
+const {resolveProjectBackendAliases} = await import('../.dependencies/sdk/tooling/project-build-dependencies.mjs');
 await vite.build({
   configFile: false, logLevel: 'silent', root,
   resolve: {alias: [
     {find: "@research-assistant/agent-api", replacement: path.join(root, ".dependencies/sdk/web/agent-api/lib")},
     {find: "@research-assistant/workbench-backend-sdk", replacement: path.join(root, ".dependencies/sdk/web/workbench-backend-sdk/lib")},
-    // The digest library rides the workspace's store; the tooling aliases it the same way.
-    {find: "cborg/json", replacement: path.resolve(root, "../../ra-workbench/node_modules/.pnpm/cborg@7.0.0/node_modules/cborg/lib/json/json.js")},
-    {find: "cborg", replacement: path.resolve(root, "../../ra-workbench/node_modules/.pnpm/cborg@7.0.0/node_modules/cborg/cborg.js")},
-    {find: "@noble/hashes", replacement: path.resolve(root, "../../ra-workbench/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes")},
+    ...await resolveProjectBackendAliases(root),
   ]},
   build: {
     lib: {entry: path.join(agentCore, 'lib', 'index.mjs'), formats: ['es'], fileName: () => 'index.mjs'},

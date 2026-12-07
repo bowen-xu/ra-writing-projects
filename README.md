@@ -8,13 +8,16 @@
 定位，目录内包含 `sdk-artifacts.json` 和安装器。
 
 ```sh
-pnpm sdk:install /absolute/path/to/sdk-package
+node scripts/install-sdk.mjs /absolute/path/to/sdk-package --artifacts-only
 pnpm install --frozen-lockfile
+node scripts/install-sdk.mjs /absolute/path/to/sdk-package
 pnpm build
 pnpm typecheck
 ```
 
-SDK 安装在本工程 `.dependencies/sdk/`。`pnpm build` 生成包含 manifest、前端
+首次安装先复制 SDK 包，供 pnpm 读取本工程的本地依赖；安装锁文件中的依赖后，
+再执行完整安装以准备自包含的 Agent 后端 SDK。SDK 安装在本工程 `.dependencies/sdk/`，
+构建使用本工程的 `node_modules`，无需相邻的 Workbench 检出。`pnpm build` 生成包含 manifest、前端
 资源和完整 TypeScript 能力的写作插件包，并生成 `writing_projects-0.1.0.rax` 单文件交付包，执行源码闭包、兼容、共享实例、资源和许可证
 校验。已准备好全部依赖缓存时，可运行 `pnpm build --offline` 要求前端安装阶段也离线执行。
 

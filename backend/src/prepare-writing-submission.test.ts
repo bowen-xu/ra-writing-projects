@@ -121,7 +121,7 @@ describe("the writing submission preparation", () => {
   });
 
   it("verifies a settled record's sources belong to the manuscript", async () => {
-    const anchored = {sourceId: "writing:one", kind: "manuscript", resourceId: MANUSCRIPT, revision: "r1", anchor: {manuscriptId: MANUSCRIPT}, text: "The draft."};
+    const anchored = {sourceId: "writing:one", kind: "manuscript", resourceId: "main.tex", revision: "r1", anchor: {manuscriptId: MANUSCRIPT}, text: "The draft."};
     const {run} = setup(LOOKUP_WRITING_PREPARATION, PAYLOAD(), async (action, payload) => {
       if (action === "lookupPreparation") return {...FENCE, receipt: true};
       expect(action).toBe("readSubmission");
@@ -131,18 +131,38 @@ describe("the writing submission preparation", () => {
     expect(await run()).toEqual({epoch: "epoch-1", sqlFence: "7", receipt: true});
   });
 
+  it("accepts supplemental sources on a settled record", async () => {
+    const sources = [
+      {sourceId: "writing:one", kind: "manuscript", resourceId: "main.tex", anchor: {manuscriptId: MANUSCRIPT}},
+      {sourceId: "resource:one", kind: "note", resourceId: "note", anchor: {supplementalContext: true}},
+    ];
+    for (const action of [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]) {
+      const {run} = setup(action, PAYLOAD({host: HOST}), async called => {
+        if (called === "lookupPreparation") return {...FENCE, receipt: true};
+        if (called === "readSubmission") return {turnId: "turn-1", sources, images: []};
+        throw new Error(`unexpected participant call ${called}`);
+      });
+      expect(await run()).toMatchObject({receipt: true});
+    }
+  });
+
   it("refuses a settled record whose sources name another resource, as corruption", async () => {
-    const foreign = {sourceId: "paper:one", kind: "paper", resourceId: "other", revision: "r1", anchor: null, text: "A paper."};
-    const {run} = setup(LOOKUP_WRITING_PREPARATION, PAYLOAD(), async (action) => {
-      if (action === "lookupPreparation") return {...FENCE, receipt: true};
-      expect(action).toBe("readSubmission");
-      return {turnId: "turn-1", sources: [foreign], images: []};
-    });
-    let cause: unknown;
-    await run().then(() => undefined, (error: unknown) => {cause = error;});
-    expect(cause).toBeInstanceOf(BackendFailure);
-    expect((cause as BackendFailure).code).toBe("corrupt");
-    expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_prepare_result_invalid"});
+    for (const foreign of [
+      {sourceId: "paper:one", kind: "paper", resourceId: "other", revision: "r1", anchor: null, text: "A paper."},
+      {sourceId: "paper:two", kind: "paper", resourceId: "other", revision: "r1", anchor: {supplementalContext: false}, text: "A paper."},
+      {sourceId: "writing:two", kind: "manuscript", resourceId: "main.tex", revision: "r1", anchor: {manuscriptId: "another"}, text: "Another draft."},
+    ]) {
+      const {run} = setup(LOOKUP_WRITING_PREPARATION, PAYLOAD(), async (action) => {
+        if (action === "lookupPreparation") return {...FENCE, receipt: true};
+        expect(action).toBe("readSubmission");
+        return {turnId: "turn-1", sources: [foreign], images: []};
+      });
+      let cause: unknown;
+      await run().then(() => undefined, (error: unknown) => {cause = error;});
+      expect(cause).toBeInstanceOf(BackendFailure);
+      expect((cause as BackendFailure).code).toBe("corrupt");
+      expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_prepare_result_invalid"});
+    }
   });
 
   it("a granted workspace whose root does not match the trust is refused as unauthorized", async () => {
@@ -231,6 +251,20 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
     // The revision Core states for a manual compaction, as the decimal text Core states it.
     expect(record.compaction).toEqual({expectedRevision: "5"});
     expect(record.identity.scope).toBe("writing");
+  });
+
+  it("keeps a different resource supplemental when the manuscript group is selected", async () => {
+    const note = {kind: "note", resourceId: "77777777-7777-4777-8777-777777777777"};
+    const group = {kind: "manuscript", resourceId: MANUSCRIPT, newMemberAccess: null, groupAccess: "readWrite",
+      parts: [{resource: {kind: "manuscriptFile", resourceId: MANUSCRIPT, path: "main.tex"}, label: "main.tex", selected: true, access: "readWrite"}]};
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}, resources: [group, note]});
+    const {asked, run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "materializeContext") return {sources: [{sourceId: "note:one", kind: "note", resourceId: note.resourceId, revision: "r1", anchor: "{}", text: "A note"}]};
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {kind: string; anchor: string}[];
+    expect(JSON.parse(context.find(source => source.kind === "note")!.anchor)).toMatchObject({supplementalContext: true});
   });
 
   it("states the queue's part of a queued compaction with the identity of the receipt it is settled under, and no compaction of its own", async () => {

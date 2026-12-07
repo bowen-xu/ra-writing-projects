@@ -85,7 +85,9 @@ try {
   const opened = await openProfile(profile, {compose: true});
   runtime = opened;
   const run = opened.dataService.run.bind(opened.dataService);
+  let lookupCall: Parameters<typeof run>[0] | undefined;
   opened.dataService.run = async request => {
+    if (request.operation === LOOKUP_WRITING_PREPARATION) lookupCall = structuredClone(request);
     if (request.operation === LOOKUP_WRITING_PREPARATION || request.operation === PREPARE_WRITING_SUBMISSION) preparations.push(request.operation);
     return run(request);
   };
@@ -169,8 +171,35 @@ try {
     assert.deepEqual([state.submissions, state.previews, state.origins, state.receipts.length, state.compactions.length], [1n, 0n, 0n, 0, 0], `the ordinary preparation settled something else: ${shown(state)}`);
     assert.deepEqual(state.sql.map(row => row.kind), ['agent.writing.submission.prepare']);
     assert.equal(prepared.record.input.text, 'Explain');
+    assert.ok(lookupCall);
+    assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true, 'the package rejected its own stored file source');
   }
 
+  });
+
+  await step('supplementalContext', async () => {
+    const note = randomUUID(), guard = await store.connection();
+    try {await guard.raw.run("insert into note_pages(id,title,created_at,updated_at) values(?1,'Synthetic note','now','now')", [note]);}
+    finally {await guard.close();}
+    const conversation = await bind('Supplemental');
+    const base = wire(conversation, 'Explain with a note');
+    const request: PrepareRequest = {...base, resources: [
+      {kind: 'manuscript', resourceId: manuscriptId, newMemberAccess: null, groupAccess: 'readWrite', parts: [
+        {resource: {kind: 'manuscriptFile', resourceId: manuscriptId, path: 'main.tex'}, label: 'main.tex', selected: true, access: 'readWrite'},
+      ]},
+      {kind: 'note', resourceId: note},
+    ]};
+    requestId = request.requestId;
+    const prepared = await service().prepare(models, intoSubmissionRequest(request));
+    assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]);
+    const supplemental = prepared.record.input.context.find(source => source.kind === 'note');
+    assert.ok(supplemental?.anchor);
+    assert.equal(JSON.parse(supplemental.anchor).supplementalContext, true);
+    assert.ok(lookupCall);
+    assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);
+    const replayed = await service().prepare(models, intoSubmissionRequest(request));
+    assert.deepEqual(replayed.record.input.context, prepared.record.input.context);
+    assert.deepEqual(preparations.splice(0), []);
   });
 
   await step('manualCompaction', async () => {
@@ -318,7 +347,7 @@ try {
   });
 
   assert.deepEqual(failures, {}, `a purpose of the preparation does not run over the built package: ${JSON.stringify(failures)}`);
-  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true,
+  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
     queueBookkeepingByParticipant: ['queuedPreview', 'queuedCompaction'], refusalsLeaveNothing: ['manualCompaction', 'queuedPreview', 'queuedCompaction'],
     queueRefusalsAreTheDomainsAnswer: ['queuedPreview', 'queuedCompaction'], userLayerStatedByCore: true, userLayerFrozenByPackage: true, syntheticModel: true, syntheticData: true}));
 } finally {

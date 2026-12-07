@@ -206,19 +206,15 @@ interface Settled extends Fence {readonly receipt: boolean; readonly record?: bo
 interface Saved {readonly turnId: string; readonly sources: readonly {readonly kind: string; readonly resourceId: string; readonly sourceId: string; readonly anchor: JsonValue | null}[]; readonly images: readonly JsonValue[]}
 const REPLAYED = {replayed: true} as const, PREPARED = {replayed: false} as const;
 
-/** Every source of the submission belongs to the request's manuscript, as the host required
- * of a replayed record: the manuscript sources and the file sources name it in their anchor. */
+/** The manuscript sources name it in their anchors; other sources must be supplemental. */
 function sourcesInScope(saved: Saved, manuscript: string): boolean {
   if (saved.sources.length === 0 && saved.images.length === 0) return false;
   return saved.sources.every(source => {
-    if (source.kind !== "manuscript" || source.resourceId !== manuscript) return false;
     const anchor = source.anchor;
-    return isRecord(anchor) && anchor.manuscriptId === manuscript;
+    return isRecord(anchor) && (anchor.supplementalContext === true || source.kind === "manuscript" && anchor.manuscriptId === manuscript);
   });
 }
-/** A submission Core settled for the request is the one the request prepared: its sources
- * belong to the manuscript. The text, the input and the grants were the participant's to
- * verify against the request. */
+/** A settled submission is checked against the manuscript and supplemental-source rules. */
 async function verifySettled(context: OperationContext, p: Preparation, settled: Settled, phase: string): Promise<void> {
   const corrupt = (cause: string) => failed("corrupt", phase, cause, settled);
   const saved = await ask<Saved | null>(context, "readSubmission", {conversationId: p.conversationId, requestId: p.requestId}, phase, settled);
@@ -268,7 +264,7 @@ async function otherContext(context: OperationContext, p: Preparation, phase: st
     return !(resource.kind === "manuscript" || resource.kind === "manuscriptFile");
   });
   if (others.length === 0) return [];
-  try {return await ask<ContextText[]>(context, "materializeContext", {resourceId: p.request.manuscript, resources: others, phase}, phase, fence);}
+  try {return (await ask<{sources: ContextText[]}>(context, "materializeContext", {resourceId: p.request.manuscript, resources: others, phase}, phase, fence)).sources;}
   catch (cause) {
     if (cause instanceof BackendFailure && cause.code === "invalid") throw failed("invalid", phase, "writing_context_invalid", fence);
     throw cause;
@@ -314,16 +310,14 @@ function configPatchOf(value: JsonValue | undefined): {max_bytes: bigint | null;
   };
 }
 
-/** The sources of the submission: the file context first, then the selections of other
- * kinds, each marked as supplemental unless the selection named it — and one that the
- * files already carry replaces the earlier entry, as the host's own flow merged them. */
-function mergeSources(files: readonly ContextText[], others: readonly ContextText[], grouped: boolean): ContextText[] {
+/** The request's manuscript files precede its supplemental selections. */
+function mergeSources(files: readonly ContextText[], others: readonly ContextText[]): ContextText[] {
   const sources = [...files.map(source => ({...source}))];
   for (const source of others) {
     let anchor: {[key: string]: unknown};
     try {anchor = JSON.parse(String(source.anchor)) as {[key: string]: unknown};} catch {anchor = {};}
     if (anchor === null || typeof anchor !== "object" || Array.isArray(anchor)) anchor = {};
-    anchor.supplementalContext = !grouped;
+    anchor.supplementalContext = true;
     const marked = {...source, anchor: canonicalJson(anchor)} as unknown as ContextText;
     const index = sources.findIndex(existing => existing.sourceId === marked.sourceId);
     if (index >= 0) sources[index] = marked; else sources.push(marked);
@@ -361,7 +355,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
         isRecord(part) && part.selected === true && isRecord(part.resource) && part.resource.kind === "manuscriptFile" && part.resource.path === file.relativePath))
     : p.request.files;
   const parts = await workspaceParts(context, p, MATERIALIZATION, fence);
-  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence), grouped);
+  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence));
   if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "writing_context_invalid", fence);
   const record = {
     conversationId: p.conversationId, requestId: p.requestId, host, context: sources, images: [],

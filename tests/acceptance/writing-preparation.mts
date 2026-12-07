@@ -87,7 +87,13 @@ try {
   runtime = opened;
   const run = opened.dataService.run.bind(opened.dataService);
   let lookupCall: Parameters<typeof run>[0] | undefined;
+  let literatureChoice: PrepareRequest['resources'][number] | undefined;
+  const labelSql: string[] = [];
+  const operations: string[] = [];
+  let rejectLabels = false;
   opened.dataService.run = async request => {
+    operations.push(request.operation);
+    if (rejectLabels && request.operation === 'label_context_resource') throw new Error('synthetic label failure');
     if (request.operation === LOOKUP_WRITING_PREPARATION) lookupCall = structuredClone(request);
     if (request.operation === LOOKUP_WRITING_PREPARATION || request.operation === PREPARE_WRITING_SUBMISSION) preparations.push(request.operation);
     return run(request);
@@ -205,26 +211,38 @@ try {
 
   if (withLiterature) await step('literatureGroup', async () => {
     const paper = randomUUID(), guard = await store.connection();
-    const observed: string[] = [], db = guard.raw, originalGet = db.get;
+    const db = guard.raw, originalGet = db.get;
     try {
       await db.run("insert into bibliographic_items(id,item_type,title,created_at,updated_at) values(?1,'journalArticle','Synthetic paper','now','now')", [paper]);
-      db.get = async <T,>(sql: string, ...parameters: unknown[]) => {observed.push(sql); return originalGet.call(db, sql, ...parameters) as Promise<T | undefined>;};
+      db.get = async <T,>(sql: string, ...parameters: unknown[]) => {labelSql.push(sql); return originalGet.call(db, sql, ...parameters) as Promise<T | undefined>;};
     } finally {await guard.close();}
     const conversation = await bind('Literature');
-    const request: PrepareRequest = {...wire(conversation, 'Explain with literature'), resources: [
-      {kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly', parts: []},
-    ]};
+    literatureChoice = {kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly', parts: []};
+    const request: PrepareRequest = {...wire(conversation, 'Explain with literature'), resources: [literatureChoice]};
     requestId = request.requestId;
+    operations.length = 0;
     const prepared = await service().prepare(models, intoSubmissionRequest(request));
     assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]);
+    const labelAt = operations.indexOf('label_context_resource');
+    assert.ok(labelAt >= 0 && labelAt < operations.indexOf(PREPARE_WRITING_SUBMISSION));
     const source = prepared.record.input.context.find(value => value.kind === 'paper');
     assert.ok(source?.anchor);
     assert.equal(JSON.parse(source.anchor).supplementalContext, true);
-    assert.ok(observed.some(sql => sql.includes('select title as label from bibliographic_items')));
+    assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
     assert.ok(lookupCall);
     assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);
+    operations.length = 0;
     assert.deepEqual((await service().prepare(models, intoSubmissionRequest(request))).record.input.context, prepared.record.input.context);
     assert.deepEqual(preparations.splice(0), []);
+    assert.ok(!operations.includes('label_context_resource'));
+    const refused = {...request, requestId: randomUUID()};
+    const before = await kept(conversation);
+    rejectLabels = true;
+    try {await assert.rejects(service().prepare(models, intoSubmissionRequest(refused)));}
+    finally {rejectLabels = false;}
+    assert.deepEqual(await kept(conversation), before);
+    assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
+    preparations.length = 0;
   });
 
   await step('manualCompaction', async () => {
@@ -232,9 +250,12 @@ try {
   //    still have; the package has Core's participant check it before the record and freeze it after, so the compaction
   //    restores with the revision it was prepared against.
   {
-    const conversation = await bind('Manual'), request = wire(conversation, '/compact');
+    const conversation = await bind('Manual'), base = wire(conversation, '/compact');
+    const request = literatureChoice === undefined ? base : {...base, resources: [literatureChoice]};
+    operations.length = 0;
     requestId = request.requestId;
     const prepared = await compact.prepare(service(), models, {request, expectedRevision: 0n});
+    if (literatureChoice !== undefined) assert.ok(operations.indexOf('label_context_resource') >= 0 && operations.indexOf('label_context_resource') < operations.indexOf(PREPARE_WRITING_SUBMISSION));
     assert.equal(prepared.expectedRevision, 0n);
     assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION], 'the manual compaction did not go through the package as it declares it');
     const receipt = {conversation_id: conversation, request_id: request.requestId, manuscript_id: manuscriptId};
@@ -269,10 +290,13 @@ try {
   //    package's transaction, so Core's replay finds them without asking the package again.
   {
     const conversation = await bind('Preview'), {inputId, revision} = await enqueue(conversation, 'Explain later');
-    const request = wire(conversation, 'Explain later');
+    const base = wire(conversation, 'Explain later');
+    const request = literatureChoice === undefined ? base : {...base, resources: [literatureChoice]};
+    operations.length = 0;
     requestId = request.requestId;
     const command = {inputId, expectedRevision: revision, submission: request};
     const prepared = await preview.prepare(service(), models, structuredClone(command));
+    if (literatureChoice !== undefined) assert.ok(operations.indexOf('label_context_resource') >= 0 && operations.indexOf('label_context_resource') < operations.indexOf(PREPARE_WRITING_SUBMISSION));
     assert.deepEqual(preparations.splice(0), [PREPARE_WRITING_SUBMISSION], `the queued preview did not go through the package as it declares it: ${JSON.stringify(preparations)}`.replace('[]', '(printed after the list was cleared)'));
     const state = await kept(conversation);
     assert.deepEqual([state.submissions, state.previews, state.origins, state.receipts.length], [1n, 1n, 1n, 1], `the queued preview did not settle the queue's records: ${shown(state)}`);
@@ -309,10 +333,13 @@ try {
   //    frozen revision beside them, in the queue compaction's own receipt family; the compaction restores by it.
   {
     const conversation = await bind('Queued'), {inputId, revision} = await enqueue(conversation, '/compact');
-    const request = wire(conversation, '/compact');
+    const base = wire(conversation, '/compact');
+    const request = literatureChoice === undefined ? base : {...base, resources: [literatureChoice]};
+    operations.length = 0;
     requestId = request.requestId;
     const command = {inputId, expectedQueueRevision: revision, previousRequestId: null, expectedRevision: 0n, submission: request};
     const prepared = await queued.prepare(service(), models, command);
+    if (literatureChoice !== undefined) assert.ok(operations.indexOf('label_context_resource') >= 0 && operations.indexOf('label_context_resource') < operations.indexOf(PREPARE_WRITING_SUBMISSION));
     assert.deepEqual(preparations.splice(0), [PREPARE_WRITING_SUBMISSION], `the queued compaction did not go through the package as it declares it: ${JSON.stringify(preparations)}`);
     const state = await kept(conversation);
     assert.deepEqual([state.submissions, state.previews, state.origins, state.receipts.length], [1n, 1n, 1n, 1], `the queued compaction did not settle the queue's records: ${shown(state)}`);
@@ -372,6 +399,7 @@ try {
   });
 
   assert.deepEqual(failures, {}, `a purpose of the preparation does not run over the built package: ${JSON.stringify(failures)}`);
+  if (withLiterature) assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
   console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', ...(withLiterature ? ['literatureGroup'] : []), 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
     queueBookkeepingByParticipant: ['queuedPreview', 'queuedCompaction'], refusalsLeaveNothing: ['manualCompaction', 'queuedPreview', 'queuedCompaction'],
     queueRefusalsAreTheDomainsAnswer: ['queuedPreview', 'queuedCompaction'], userLayerStatedByCore: true, userLayerFrozenByPackage: true, syntheticModel: true, syntheticData: true}));

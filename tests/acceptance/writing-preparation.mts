@@ -77,7 +77,8 @@ const at = (detail: unknown): unknown => {
 };
 let requestId = '';
 
-const profile = await createProfile();
+const withLiterature = process.argv.includes('--with-literature');
+const profile = await createProfile({withLiterature});
 let runtime: Runtime | undefined, models: AgentModelResolver | undefined;
 /** The operations of the preparation the built package is asked, in order. */
 const preparations: string[] = [];
@@ -199,6 +200,30 @@ try {
     assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);
     const replayed = await service().prepare(models, intoSubmissionRequest(request));
     assert.deepEqual(replayed.record.input.context, prepared.record.input.context);
+    assert.deepEqual(preparations.splice(0), []);
+  });
+
+  if (withLiterature) await step('literatureGroup', async () => {
+    const paper = randomUUID(), guard = await store.connection();
+    const observed: string[] = [], db = guard.raw, originalGet = db.get;
+    try {
+      await db.run("insert into bibliographic_items(id,item_type,title,created_at,updated_at) values(?1,'journalArticle','Synthetic paper','now','now')", [paper]);
+      db.get = async <T,>(sql: string, ...parameters: unknown[]) => {observed.push(sql); return originalGet.call(db, sql, ...parameters) as Promise<T | undefined>;};
+    } finally {await guard.close();}
+    const conversation = await bind('Literature');
+    const request: PrepareRequest = {...wire(conversation, 'Explain with literature'), resources: [
+      {kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly', parts: []},
+    ]};
+    requestId = request.requestId;
+    const prepared = await service().prepare(models, intoSubmissionRequest(request));
+    assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]);
+    const source = prepared.record.input.context.find(value => value.kind === 'paper');
+    assert.ok(source?.anchor);
+    assert.equal(JSON.parse(source.anchor).supplementalContext, true);
+    assert.ok(observed.some(sql => sql.includes('select title as label from bibliographic_items')));
+    assert.ok(lookupCall);
+    assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);
+    assert.deepEqual((await service().prepare(models, intoSubmissionRequest(request))).record.input.context, prepared.record.input.context);
     assert.deepEqual(preparations.splice(0), []);
   });
 
@@ -347,7 +372,7 @@ try {
   });
 
   assert.deepEqual(failures, {}, `a purpose of the preparation does not run over the built package: ${JSON.stringify(failures)}`);
-  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
+  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', ...(withLiterature ? ['literatureGroup'] : []), 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
     queueBookkeepingByParticipant: ['queuedPreview', 'queuedCompaction'], refusalsLeaveNothing: ['manualCompaction', 'queuedPreview', 'queuedCompaction'],
     queueRefusalsAreTheDomainsAnswer: ['queuedPreview', 'queuedCompaction'], userLayerStatedByCore: true, userLayerFrozenByPackage: true, syntheticModel: true, syntheticData: true}));
 } finally {

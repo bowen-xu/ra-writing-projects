@@ -4,7 +4,7 @@ import type {PluginActivationContext, PluginWritingRuntimeProps} from "@research
 import type {AgentDomainExtensionFacets, AgentExtensionRequest} from "@research-assistant/workbench-sdk/agent-extensions";
 import {WritingWorkspace} from "./public/workspace";
 import {WritingFileRuntimeProvider} from "./public/fileRuntime";
-import {WritingConversationSession} from "./public/conversationSession";
+import {WritingBoundConversationSession, WritingConversationSession} from "./public/conversationSession";
 import {getWritingGateway} from "./public/writingGateway";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
 import {bindWritingCheckpointTransport, bindWritingNoteAssetTransport, bindWritingTransport} from "./features/writing/gateway";
@@ -44,6 +44,8 @@ export function activate(context: PluginActivationContext): void {
     id: "writing", title: "写作", sourceRole: "editor", icon: FilePenLine, priority: 100,
     agent: writingAgentExtensions(),
     writing: {Runtime: WritingRuntime, Session: WritingConversationSession},
+    sessionOwner: {Runtime: WritingRuntime},
+    sessions: [{kind: "manuscript", Session: WritingBoundConversationSession}],
     render({active, writingWorkspace}) {
       if (!writingWorkspace) throw new Error("plugin_workspace_host_unavailable:writing_projects/writing");
       return createElement(WritingWorkspace, {...writingWorkspace,

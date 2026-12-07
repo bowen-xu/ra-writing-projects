@@ -12,7 +12,7 @@ vi.mock("./features/writing/gateway/browserWritingGateway", () => ({
 // Keep production activation and gateway selection; the three UI roles are not mounted here.
 vi.mock("./public/workspace", () => ({WritingWorkspace: () => null}));
 vi.mock("./public/fileRuntime", () => ({WritingFileRuntimeProvider: () => null}));
-vi.mock("./public/conversationSession", () => ({WritingConversationSession: () => null}));
+vi.mock("./public/conversationSession", () => ({WritingConversationSession: () => null, WritingBoundConversationSession: () => null}));
 
 const query = {category: "all", view: "recent", limit: 20} as const;
 const page = {items: [], revision: 7, pendingCount: 2, errorCount: 0, issues: []};
@@ -46,7 +46,7 @@ describe("writing.note-catalog activation", () => {
     const port = catalog();
     state.resolve.mockReturnValue(source(port));
     const provideCapability = vi.fn<(contribution: PluginCapabilityContribution) => {dispose(): void}>(() => ({dispose: vi.fn()}));
-    const dispose = vi.fn(async () => {}), registerView = vi.fn(() => ({open: vi.fn(async () => {}), dispose}));
+    const dispose = vi.fn(async () => {}), registerView = vi.fn<PluginActivationContext["registerView"]>(() => ({open: vi.fn(async () => {}), dispose}));
     const cleanup: (() => void | Promise<void>)[] = [];
     const context: PluginActivationContext = {
       pluginId: "writing_projects", apiVersion: 1,
@@ -64,6 +64,9 @@ describe("writing.note-catalog activation", () => {
     expect(registerView).toHaveBeenCalledWith(expect.objectContaining({id: "writing", writing: {
       Runtime: expect.any(Function), Session: expect.any(Function),
     }}));
+    const registered = registerView.mock.calls[0]?.[0];
+    expect(registered?.sessions).toEqual([{kind: "manuscript", Session: expect.any(Function)}]);
+    expect(registered?.sessionOwner?.Runtime).toBe(registered?.writing?.Runtime);
     expect(state.resolve).not.toHaveBeenCalled();
     if (!contribution) throw new Error("capability not registered");
     const service = contribution.service as WritingNoteCatalogGateway;

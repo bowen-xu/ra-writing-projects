@@ -41,7 +41,7 @@ import { ManuscriptExplorer } from "./explorer/ManuscriptExplorer";
 import { ManuscriptCreateDialog } from "./explorer/ManuscriptCreateDialog";
 import { getManuscriptVersionGateway } from "../../public/gitVersionGateway";
 import { getGitWorktreeGateway } from "../../public/gitWorktreeGateway";
-import {getOptionalLiteratureGateway} from "@research-assistant/workbench-sdk/domain-capabilities";
+import {getOptionalLiteratureGateway} from "./literatureCapability";
 import { CompilePanel } from "./preview/CompilePanel";
 import { readCompilePreferences } from "./compilePreferences";
 import { useWritingFileLoader } from "./useWritingFileLoader";

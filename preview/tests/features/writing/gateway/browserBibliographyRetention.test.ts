@@ -2,7 +2,7 @@
 import {expect, it, vi} from "vitest";
 import {parseManuscriptPath, type ManuscriptFileContent} from "@research-assistant/writing";
 import type {LiteratureItem} from "@research-assistant/core/literature";
-vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalLiteratureGateway: () => ({list: async () => [item], get: getItem})}));
+vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalCapability: () => ({list: async () => [item], get: getItem})}));
 import {createBrowserBibliography} from "@research-assistant/writing-projects-preview/browser-bibliography";
 
 const item: LiteratureItem = {id:"library",itemType:"journalArticle",title:"Synthetic",abstractText:"",issuedYear:2026,

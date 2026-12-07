@@ -5,7 +5,7 @@ import type {LiteratureItem} from "@research-assistant/core/literature";
 import {createBrowserBibliography} from "@research-assistant/writing-projects-preview/browser-bibliography";
 
 const availability = vi.hoisted(() => ({available: true, get: vi.fn(), list: vi.fn()}));
-vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalLiteratureGateway: () => availability.available
+vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalCapability: () => availability.available
   ? {get: availability.get, list: availability.list} : undefined}));
 
 it("preserves stored bindings and manuscript bibliography while the library is absent, then restores interoperability", async () => {

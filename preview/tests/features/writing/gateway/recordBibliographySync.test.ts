@@ -9,7 +9,7 @@ import type {WritingGateway} from "@research-assistant/writing-projects-preview/
 import {memoryWritingRecords,memoryWritingState} from "../../../../fixtures/memoryWritingRecords";
 
 const {items} = vi.hoisted(() => ({items:new Map<string,LiteratureItem>()}));
-vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalLiteratureGateway: () => ({
+vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalCapability: () => ({
   list:async () => [...items.values()],get:async (id: string) => {const item = items.get(id);if (!item) throw Error("missing synthetic literature");return item;},
 })}));
 afterEach(() => items.clear());

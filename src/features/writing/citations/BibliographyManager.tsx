@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import type { LiteratureDraft, LiteratureMetadataPatch } from "@research-assistant/core/literature";
 import type { ProjectBibliographyEntry } from "@research-assistant/writing";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "../literatureCapability";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import type { WritingGateway } from "../gateway";
 import { errorMessage } from "../workspaceState";

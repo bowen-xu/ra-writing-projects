@@ -1,7 +1,7 @@
 import { expect,it,vi } from "vitest";
 import type { LiteratureItem } from "@research-assistant/core/literature";
 import type { ProjectBibliographyEntry } from "@research-assistant/writing";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "../literatureCapability";
 import type { WritingGateway } from "../gateway";
 import { matchBibliographyItem,promoteBibliographyEntries } from "./bibliographyManagement";
 const item: LiteratureItem={id:"known",itemType:"journalArticle",title:"Synthetic title",abstractText:"",issuedYear:2026,containerTitle:"Journal",volume:"1",issue:"",pages:"",doi:"10.1234/test",url:"",language:"en",bibtexKey:"known2026",creators:[{familyName:"Smith",givenName:"",literalName:"",role:"author"}],tags:[],readingStatus:"unread",attachments:[],projectIds:[],metadataSources:[],createdAt:"now",updatedAt:"now"};

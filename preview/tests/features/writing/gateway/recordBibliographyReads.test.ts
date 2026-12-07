@@ -6,7 +6,7 @@ import type {WritingGateway} from "@research-assistant/writing-projects-preview/
 import {writingFileKey} from "../../../../../src/public/writingStorage";
 import {memoryWritingRecords,memoryWritingState} from "../../../../fixtures/memoryWritingRecords";
 
-vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalLiteratureGateway: () => ({list: async () => [],get: getItem})}));
+vi.mock("@research-assistant/workbench-preview/domain-capabilities",() => ({getOptionalCapability: () => ({list: async () => [],get: getItem})}));
 const item: LiteratureItem = {id:"library",itemType:"journalArticle",title:"Synthetic",abstractText:"",issuedYear:2026,containerTitle:"Journal",volume:"",issue:"",pages:"",doi:"",url:"",language:"",bibtexKey:"auto2026",
   creators:[{familyName:"Example",givenName:"Alice",literalName:"",role:"author"}],tags:[],readingStatus:"unread",attachments:[],projectIds:[],metadataSources:[],createdAt:"now",updatedAt:"now"};
 const getItem = vi.fn(async () => item);

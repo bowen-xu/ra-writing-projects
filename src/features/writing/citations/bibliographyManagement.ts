@@ -1,6 +1,6 @@
 import type { LiteratureDraft, LiteratureItem } from "@research-assistant/core/literature";
 import type { ProjectBibliographyEntry } from "@research-assistant/writing";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "../literatureCapability";
 import type { WritingGateway } from "../gateway";
 
 function token(value: string): string { return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); }

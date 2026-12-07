@@ -6,7 +6,7 @@ import {emptyLiteratureDraft} from "@research-assistant/core/literature";
 import {parseManuscriptPath, type CitationBinding, type Manuscript, type ManuscriptFile} from "@research-assistant/writing";
 import {useWritingManuscriptLoader} from "./useWritingManuscriptLoader";
 import {useWritingSourceIndex} from "./useWritingSourceIndex";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "./literatureCapability";
 
 type Options = Parameters<typeof useWritingManuscriptLoader>[0];
 function deferred<T>() {

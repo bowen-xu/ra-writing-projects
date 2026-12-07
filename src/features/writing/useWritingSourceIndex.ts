@@ -1,6 +1,6 @@
 import { inspectCitationKeys, type BibliographyStatus, type CitationBinding, type CitationUsage, type LatexOutlineEntry, type ManuscriptFile } from "@research-assistant/writing";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "./literatureCapability";
 import type { WritingGateway } from "./gateway";
 import { errorMessage } from "./workspaceState";
 import { citationLabels, type WritingCitationLabel } from "./citations/citationLabels";

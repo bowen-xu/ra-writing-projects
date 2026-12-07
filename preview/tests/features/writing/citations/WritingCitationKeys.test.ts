@@ -14,7 +14,7 @@ import { citationLabels } from "@research-assistant/writing-projects-preview/cit
 import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";
 
 const {library} = vi.hoisted(() => ({library:new Map<string,LiteratureItem>()}));
-vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalLiteratureGateway: () => ({list:async () => [...library.values()],get:async (id:string) => library.get(id)!})}));
+vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({getOptionalCapability: () => ({list:async () => [...library.values()],get:async (id:string) => library.get(id)!})}));
 afterEach(() => library.clear());
 function createGateway(mode: "memory" | "records", options?: Parameters<typeof createBrowserWritingGateway>[1]) {
   if (mode === "memory") return createBrowserWritingGateway(undefined, options);

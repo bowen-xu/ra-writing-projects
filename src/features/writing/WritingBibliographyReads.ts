@@ -1,5 +1,5 @@
 import type {WritingGateway} from "./gateway";
-import type {LiteratureInteroperability} from "@research-assistant/workbench-sdk/domain-capabilities";
+import type {LiteratureInteroperability} from "./literatureCapability";
 import {exportLiterature} from "@research-assistant/core/citation";
 import type {CitationBinding} from "@research-assistant/writing";
 

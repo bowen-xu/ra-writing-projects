@@ -30,6 +30,7 @@
  * by them. */
 import {createHash} from "node:crypto";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
+import {decodeJsonValue, encodeJsonValue, isJsonObject, type JsonValue as WireJsonValue} from "@research-assistant/workbench-backend-sdk/json-wire";
 import type {ContextText} from "@research-assistant/workbench-backend-sdk/agent-shapes";
 import {readContextSource} from "../../host/src/context-source.mts";
 import {PREPARE_WRITING_SUBMISSION, LOOKUP_WRITING_PREPARATION} from "./operation-specs.ts";
@@ -311,16 +312,28 @@ function configPatchOf(value: JsonValue | undefined): {max_bytes: bigint | null;
 }
 
 /** The request's manuscript files precede its supplemental selections. */
-function mergeSources(files: readonly ContextText[], others: readonly ContextText[]): ContextText[] {
+function mergeSources(files: readonly ContextText[], others: readonly ContextText[], selectedProject: boolean): ContextText[] {
   const sources = [...files.map(source => ({...source}))];
   for (const source of others) {
-    let anchor: {[key: string]: unknown};
-    try {anchor = JSON.parse(String(source.anchor)) as {[key: string]: unknown};} catch {anchor = {};}
-    if (anchor === null || typeof anchor !== "object" || Array.isArray(anchor)) anchor = {};
+    let anchor: {[key: string]: WireJsonValue};
+    try {
+      const decoded = decodeJsonValue(Buffer.from(source.anchor ?? ""));
+      anchor = isJsonObject(decoded) ? {...decoded} : {};
+    } catch {anchor = {};}
     anchor.supplementalContext = true;
-    const marked = {...source, anchor: canonicalJson(anchor)} as unknown as ContextText;
+    const marked = {...source, anchor: Buffer.from(encodeJsonValue(anchor)).toString()} as ContextText;
     const index = sources.findIndex(existing => existing.sourceId === marked.sourceId);
-    if (index >= 0) sources[index] = marked; else sources.push(marked);
+    if (index < 0) {sources.push(marked); continue;}
+    // The first source owns its content and revision. When the manuscript group is
+    // selected, a later selection changes only the grant fields of that source.
+    if (selectedProject) {
+      const existing = sources[index]!;
+      const decoded = decodeJsonValue(Buffer.from(existing.anchor ?? ""));
+      if (!isJsonObject(decoded)) throw new Error("上下文来源无效。");
+      const preserved = {...decoded};
+      for (const key of ["contextAccess", "contextOwner", "supplementalContext"]) preserved[key] = anchor[key] ?? null;
+      sources[index] = {...existing, anchor: Buffer.from(encodeJsonValue(preserved)).toString()} as ContextText;
+    }
   }
   return sources;
 }
@@ -355,7 +368,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
         isRecord(part) && part.selected === true && isRecord(part.resource) && part.resource.kind === "manuscriptFile" && part.resource.path === file.relativePath))
     : p.request.files;
   const parts = await workspaceParts(context, p, MATERIALIZATION, fence);
-  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence));
+  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence), grouped);
   if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "writing_context_invalid", fence);
   const record = {
     conversationId: p.conversationId, requestId: p.requestId, host, context: sources, images: [],

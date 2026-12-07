@@ -69,6 +69,9 @@ importers:
       '@codemirror/view':
         specifier: 6.43.7
         version: 6.43.7
+      '@noble/hashes':
+        specifier: 2.4.0
+        version: 2.4.0
       '@research-assistant/core':
         specifier: file:.dependencies/sdk/web/core-0.1.0.tgz
         version: file:.dependencies/sdk/web/core-0.1.0.tgz
@@ -81,6 +84,9 @@ importers:
       '@research-assistant/writing':
         specifier: file:.dependencies/sdk/web/writing-0.1.0.tgz
         version: file:.dependencies/sdk/web/writing-0.1.0.tgz
+      cborg:
+        specifier: 7.0.0
+        version: 7.0.0
       citeproc:
         specifier: 2.4.63
         version: 2.4.63
@@ -332,6 +338,10 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || ^2.0.0-alpha.3
       '@emnapi/runtime': ^1.7.1 || ^2.0.0-alpha.3
+
+  '@noble/hashes@2.4.0':
+    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+    engines: {node: '>= 20.19.0'}
 
   '@oxc-project/types@0.142.0':
     resolution: {integrity: sha512-7W+2q5AKQVU36fkaryontrHn3YDt1RyUYXatw9i5H8ocYe2sPKSFB6eS8WNPeRKiN1qAWWZUPm7gwFzJGrccqQ==}
@@ -674,6 +684,10 @@ packages:
   buffer-image-size@0.6.4:
     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
     engines: {node: '>=4.0'}
+
+  cborg@7.0.0:
+    resolution: {integrity: sha512-YYXJ+ozY26INm46oz2P+iOww/LhrfgPz2CuHaskDcitt0rKyh6LlWhNCfMlxxcdD+k7m0TspkRvcPPXAGYzZ8w==}
+    hasBin: true
 
   chai@6.2.2:
     resolution: {integrity: sha512-NUPRluOfOiTKBKvWPtSD4PhFvWCqOi0BGStNWs57X9js7XGTprSmFoz5F0tWhR4WPjNeR9jXqdC7/UpSJTnlRg==}
@@ -1435,6 +1449,8 @@ snapshots:
       '@tybys/wasm-util': 0.10.3
     optional: true
 
+  '@noble/hashes@2.4.0': {}
+
   '@oxc-project/types@0.142.0': {}
 
   '@research-assistant/core@file:.dependencies/sdk/web/core-0.1.0.tgz':
@@ -1724,6 +1740,8 @@ snapshots:
   buffer-image-size@0.6.4:
     dependencies:
       '@types/node': 25.0.3
+
+  cborg@7.0.0: {}
 
   chai@6.2.2: {}
 

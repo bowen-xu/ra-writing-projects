@@ -267,6 +267,69 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
     expect(JSON.parse(context.find(source => source.kind === "note")!.anchor)).toMatchObject({supplementalContext: true});
   });
 
+  it.each([true, false])("keeps the first supplemental note's grant when no manuscript group is selected (group first: %s)", async groupFirst => {
+    const note = {kind: "note", resourceId: "77777777-7777-4777-8777-777777777777"};
+    const group = {kind: "noteGroup", resourceId: note.resourceId, newMemberAccess: null, groupAccess: "readWrite",
+      parts: [{resource: note, label: "正文", selected: true, access: "readWrite"}]};
+    const source = (grouped: boolean) => ({sourceId: "resource:note", kind: "note", resourceId: note.resourceId, revision: "r1", text: "A note",
+      anchor: JSON.stringify({content: "resourceGrant", resource: note, contextAccess: grouped ? "readWrite" : "readOnly",
+        ...(grouped ? {contextOwner: {kind: "note", resourceId: note.resourceId}} : {})})});
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: []}, resources: groupFirst ? [group, note] : [note, group]});
+    const {asked, run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "materializeContext") return {sources: groupFirst ? [source(true), source(false)] : [source(false), source(true)]};
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {sourceId: string; anchor: string}[];
+    expect(context).toHaveLength(1);
+    const anchor = JSON.parse(context[0]!.anchor) as Record<string, unknown>;
+    expect(anchor.contextAccess).toBe(groupFirst ? "readWrite" : "readOnly");
+    expect(anchor.contextOwner).toEqual(groupFirst ? {kind: "note", resourceId: note.resourceId} : undefined);
+    expect(anchor.supplementalContext).toBe(true);
+  });
+
+  it("keeps the first source and updates only grant fields when a manuscript group is selected", async () => {
+    const note = {kind: "note", resourceId: "77777777-7777-4777-8777-777777777777"};
+    const group = {kind: "manuscript", resourceId: MANUSCRIPT, newMemberAccess: null, groupAccess: "readWrite",
+      parts: [{resource: {kind: "manuscriptFile", resourceId: MANUSCRIPT, path: "main.tex"}, label: "main.tex", selected: true, access: "readWrite"}]};
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: []}, resources: [group, note]});
+    const base = {sourceId: "resource:note", kind: "note", resourceId: note.resourceId};
+    const {asked, run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "materializeContext") return {sources: [
+        {...base, text: "first", revision: "r1", anchor: JSON.stringify({resource: note, contextAccess: "readWrite", contextOwner: {kind: "note", resourceId: note.resourceId}, retained: "yes"})},
+        {...base, text: "second", revision: "r2", anchor: JSON.stringify({resource: note, contextAccess: "readOnly", replacement: "not retained"})},
+      ]};
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {text: string; revision: string; anchor: string}[];
+    expect(context).toHaveLength(1);
+    expect(context[0]).toMatchObject({text: "first", revision: "r1"});
+    expect(JSON.parse(context[0]!.anchor)).toEqual({resource: note, contextAccess: "readOnly", contextOwner: null, retained: "yes", supplementalContext: true});
+  });
+
+  it.each([false, true])("retains original anchor bytes through duplicate merges (manuscript group: %s)", async selectedProject => {
+    const note = {kind: "note", resourceId: "77777777-7777-4777-8777-777777777777"};
+    const project = {kind: "manuscript", resourceId: MANUSCRIPT, newMemberAccess: null, groupAccess: "readWrite",
+      parts: [{resource: {kind: "manuscriptFile", resourceId: MANUSCRIPT, path: "main.tex"}, label: "main.tex", selected: true, access: "readWrite"}]};
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: []}, resources: selectedProject ? [project, note] : [note]});
+    const base = {sourceId: "resource:note", kind: "note", resourceId: note.resourceId, revision: "r1", text: "A note"};
+    const {asked, run} = preparing(DRAFT_DIGEST, async action => {
+      if (action === "materializeContext") return {sources: [
+        {...base, anchor: '{"content":"resourceGrant","big":9007199254740993,"negative":-0.0,"label":"研究笔记","contextAccess":"readOnly"}'},
+        {...base, anchor: '{"contextAccess":"readWrite","contextOwner":{"kind":"note","resourceId":"77777777-7777-4777-8777-777777777777"}}'},
+      ]};
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {anchor: string}[];
+    expect(context).toHaveLength(1);
+    const expected = selectedProject
+      ? '{"content":"resourceGrant","big":9007199254740993,"negative":-0.0,"label":"研究笔记","contextAccess":"readWrite","supplementalContext":true,"contextOwner":{"kind":"note","resourceId":"77777777-7777-4777-8777-777777777777"}}'
+      : '{"content":"resourceGrant","big":9007199254740993,"negative":-0.0,"label":"研究笔记","contextAccess":"readOnly","supplementalContext":true}';
+    expect(context[0]!.anchor).toBe(expected);
+  });
+
   it("states the queue's part of a queued compaction with the identity of the receipt it is settled under, and no compaction of its own", async () => {
     const {asked, run} = preparing(DRAFT_DIGEST, settled, {receipt: COMPACTION_RECEIPT, compactRevision: null, inputId: INPUT, expectedQueueRevision: "3", queueCommand: COMMAND,
       expectedRevision: "7", previousRequestId: PREVIOUS});

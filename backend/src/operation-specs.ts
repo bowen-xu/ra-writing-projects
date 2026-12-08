@@ -35,7 +35,7 @@ export const LOOKUP_WRITING_PREPARATION = "lookup_writing_preparation";
  * bound to one manuscript. Core checks both declarations with the package's data. */
 export const WRITING_AGENT = {
   contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
-    {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER}],
+    {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER}],
   submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
     prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}],
 } as const;

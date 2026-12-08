@@ -97,9 +97,34 @@ export function createWritingContextSourceHandler(): Readonly<Record<string, Ope
     async [SEARCH_CONTEXT_FILES](context) {
       const record = requireObject(context.payload, "上下文来源搜索请求无效。");
       const request = requireObject(record.request, "上下文来源无效。");
-      if (request.question !== "search" || request.kind !== "manuscriptFile") throw new BackendFailure("unavailable", "这个包不回答这类搜索问询。");
+      if (request.question !== "search" || (request.kind !== "manuscriptFile" && request.kind !== "manuscript")) {
+        throw new BackendFailure("unavailable", "这个包不回答这类搜索问询。");
+      }
       const query = requireString(request, "query", "搜索词无效");
       if (Buffer.byteLength(query) > 512) throw new BackendFailure("invalid_input", "搜索词超过长度上限。");
+      if (request.kind === "manuscript") {
+        const projects = await context.read("project-context-catalog", [textParam(query)]);
+        const candidates: JsonValue[] = [];
+        for (const project of projects) {
+          const id = rowText(project, 0, "context catalog search");
+          const title = rowText(project, 1, "context catalog search");
+          const pathRows = await context.read("project-context-text-paths", [textParam(id)]);
+          const parts = pathRows.map(row => {
+            const path = rowText(row, 0, "context catalog text paths");
+            return {
+              resource: {kind: "manuscriptFile", resourceId: id, path},
+              label: path,
+              selected: true,
+              access: "readWrite",
+            };
+          });
+          candidates.push({
+            label: title,
+            resource: {kind: "manuscript", resourceId: id, parts, newMemberAccess: "readWrite", groupAccess: "readWrite"},
+          });
+        }
+        return {candidates};
+      }
       const rows = await context.read("project-context-file-search", [textParam(query)]);
       return {candidates: rows.map(row => {
         const path = rowText(row, 1, "context file search");

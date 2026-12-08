@@ -77,7 +77,7 @@ describe("the context source of a manuscript file", () => {
     // question over whole manuscripts.
     expect(WRITING_AGENT.contextSources).toEqual([
       {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
-      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER},
+      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER},
     ]);
   });
 
@@ -224,6 +224,44 @@ describe("the context resource search over the manuscript files", () => {
 
   it("answers with no candidate when no file matches", async () => {
     expect(await search(REQUEST).read()).toEqual({candidates: []});
+  });
+
+  it("answers manuscript group catalog search with each active manuscript and its ordered text parts", async () => {
+    const asked: string[] = [];
+    const context: OperationContext = {
+      operation: SEARCH_CONTEXT_FILES,
+      access: "read",
+      payload: {request: {question: "search", kind: "manuscript", query: "Needle"}},
+      async read(statement, args) {
+        asked.push(`${statement} ${JSON.stringify(args)}`);
+        if (statement === "project-context-catalog") return [[text(ID), text("Needle Project")]];
+        if (statement === "project-context-text-paths") return [[text("chapters/main.tex")], [text("refs.bib")]];
+        return [];
+      },
+      async write() {throw new Error("a read must not write");},
+      async notifyDelete() {throw new Error("a read must not notify a delete");},
+      async callParticipant() {throw new Error("the search asks no participant");},
+    };
+    const handler = createWritingContextSourceHandler()[SEARCH_CONTEXT_FILES]!;
+    expect(await handler(context)).toEqual({
+      candidates: [{
+        label: "Needle Project",
+        resource: {
+          kind: "manuscript",
+          resourceId: ID,
+          newMemberAccess: "readWrite",
+          groupAccess: "readWrite",
+          parts: [
+            {resource: {kind: "manuscriptFile", resourceId: ID, path: "chapters/main.tex"}, label: "chapters/main.tex", selected: true, access: "readWrite"},
+            {resource: {kind: "manuscriptFile", resourceId: ID, path: "refs.bib"}, label: "refs.bib", selected: true, access: "readWrite"},
+          ],
+        },
+      }],
+    });
+    expect(asked).toEqual([
+      'project-context-catalog [{"kind":"text","value":"Needle"}]',
+      `project-context-text-paths ${JSON.stringify([text(ID)])}`,
+    ]);
   });
 
   it("refuses another question or kind, a query it cannot read, and one over the bound, before it reads", async () => {

@@ -261,18 +261,25 @@ try {
   });
 
   if (withLiterature) await step('literatureGroup', async () => {
-    const paper = randomUUID(), readingNote = randomUUID(), guard = await store.connection();
+    const paper = randomUUID(), readingNote = randomUUID(), pdfId = randomUUID(), guard = await store.connection();
     const db = guard.raw, originalGet = db.get, originalAll = db.all;
     const attachmentSql: string[] = [];
     try {
+      const pdfSha = 'e'.repeat(64);
+      await db.run("insert into content_objects(sha256,relative_path,mime_type,byte_size,created_at) values(?1,'objects/paper.pdf','application/pdf',12,'now')", [pdfSha]);
       await db.run("insert into bibliographic_items(id,item_type,title,created_at,updated_at) values(?1,'journalArticle','Synthetic paper','now','now')", [paper]);
+      await db.run("insert into attachments(id,item_id,content_sha256,display_name,attachment_kind,created_at) values(?1,?2,?3,'paper.pdf','pdf','now')", [pdfId, paper, pdfSha]);
       await db.run("insert into note_pages(id,title,created_at,updated_at) values(?1,'Reading note','now','now')", [readingNote]);
-      await db.run("insert into note_links(id,source_page_id,source_block_id,target_kind,target_id,relation_type,created_at) values(?1,?2,null,'paper',?3,'derived_from','now')", [randomUUID(), readingNote, paper]);
+      // Owned ONLY via literature's reading_note_sources (no note_links row), so Core must learn ownership through read_context_note_owners.
+      await db.run("insert into reading_note_sources(block_id,page_id,note_type,color,paper_id_snapshot,paper_title_snapshot,attachment_id_snapshot,attachment_name_snapshot,content_sha256,page_index,rects_json,quote_exact,quote_prefix,quote_suffix,locator_version,created_at,updated_at) values(?1,?2,'highlight','#f4cf65',?3,'Synthetic paper',?4,'paper.pdf',?5,0,'[]','','','',1,'now','now')", [randomUUID(), readingNote, paper, pdfId, pdfSha]);
       db.get = async <T,>(sql: string, ...parameters: unknown[]) => {labelSql.push(sql); return originalGet.call(db, sql, ...parameters) as Promise<T | undefined>;};
       db.all = async <T,>(sql: string, ...parameters: unknown[]) => {attachmentSql.push(sql); return originalAll.call(db, sql, ...parameters) as Promise<T[]>;};
     } finally {await guard.close();}
     const conversation = await bind('Literature');
-    literatureChoice = {kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly', parts: []};
+    literatureChoice = {
+      kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly',
+      parts: [{resource: {kind: 'paper', resourceId: paper, attachmentId: pdfId, pageIndex: null}, label: 'paper.pdf', selected: false, access: 'readOnly'}],
+    };
     const readingNoteChoice = {kind: 'note' as const, resourceId: readingNote};
     const request: PrepareRequest = {
       ...wire(conversation, 'Explain with literature'),
@@ -286,17 +293,22 @@ try {
     operations.length = 0;
     const prepared = await service().prepare(models, intoSubmissionRequest(request));
     assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]);
-    const labelAt = operations.indexOf('label_context_resource');
-    assert.ok(labelAt >= 0 && labelAt < operations.indexOf(PREPARE_WRITING_SUBMISSION));
+    const prepareAt = operations.indexOf(PREPARE_WRITING_SUBMISSION);
+    for (const op of ['label_context_resource', 'inventory_context_group', 'check_context_member_owner', 'read_context_note_owners']) {
+      const idx = operations.indexOf(op);
+      assert.ok(idx >= 0 && idx < prepareAt, `expected ${op} before preparation, saw ${JSON.stringify(operations)}`);
+    }
     const source = prepared.record.input.context.find(value => value.kind === 'paper');
     assert.ok(source?.anchor);
     assert.equal(JSON.parse(source.anchor).supplementalContext, true);
-    // Direct reading note is deduplicated because it is covered by the dynamic paperGroup, while its context: mention still resolves via observed inventory + origins.
+    // Direct reading note is deduplicated because it is covered by the dynamic paperGroup via read_context_note_owners, while its context: mention still resolves.
     assert.equal(prepared.record.input.context.some(value => value.kind === 'note' && value.resourceId === readingNote), false, 'covered reading note was not deduplicated');
     const resolvedMention = prepared.record.input.userInput.find(item => item.type === 'mention') as {target: {sourceId: string; sourceUrl: string | null}} | undefined;
     assert.ok(resolvedMention, 'reading note mention missing');
     assert.equal(resolvedMention.target.sourceUrl, `source://notes/${readingNote}`);
     assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
+    assert.ok(!labelSql.some(sql => sql.includes('select item_id from attachments')), `unexpected Core attachment owner SQL: ${JSON.stringify(labelSql)}`);
+    assert.ok(!labelSql.some(sql => sql.includes('reading_note_sources')), `unexpected Core reading_note_sources SQL: ${JSON.stringify(labelSql)}`);
     assert.ok(!attachmentSql.some(sql => sql.includes('select id,display_name from attachments')), `unexpected Core attachment inventory SQL: ${JSON.stringify(attachmentSql)}`);
     assert.ok(lookupCall);
     assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);

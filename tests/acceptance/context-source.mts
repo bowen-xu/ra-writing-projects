@@ -181,6 +181,8 @@ try {
         let metadataAbort: AbortController | undefined;
         const observedProviders = ContextSourceProviders.new([{pluginId: fileProvider.pluginId, packageKey: fileProvider.packageKey, contextSources: [groupProvider, fileProvider]}], async input => {
           if (input.question !== undefined) {
+            const questionName = (input.question as {question: 'inventory' | 'label' | 'memberOwner'}).question;
+            if (questionName !== 'inventory') return providers.question(input.resource.kind, questionName, input.question, input.signal);
             inventoryQuestions += 1;
             if (race === 'canceled' && inventoryQuestions === 2) metadataAbort!.abort();
             const result = await providers.question(input.resource.kind, 'inventory', input.question, input.signal) as {kind: string; resourceId: string; members: {id: string; label: string}[]};

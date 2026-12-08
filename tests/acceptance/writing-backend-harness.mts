@@ -117,7 +117,8 @@ export async function createProfile(options: {readonly withLiterature?: boolean}
   }
   const listing = await (await discover(packagesDir)).listing;
   const installed = (options.withLiterature === true ? ['literature_library', 'writing_projects'] : ['writing_projects']).map(pluginId => {
-    const found = listing.packages.find(item => item.manifest.id === pluginId);
+    const found = listing.packages.find(item => item.manifest !== null && typeof item.manifest === 'object'
+      && 'id' in item.manifest && item.manifest.id === pluginId);
     assert.ok(found, `${pluginId} package discovered`);
     return {packageKey: found.packageKey, pluginId};
   });

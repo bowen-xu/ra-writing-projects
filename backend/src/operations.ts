@@ -86,7 +86,8 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
      * identities and titles, whole list or by id. Core asks this instead of
      * reading the manuscript tables. */
     async list_context_manuscripts(context) {
-      const record = requireObject(context.payload, "目录问询请求无效。");
+      const payload = requireObject(context.payload, "目录问询请求无效。");
+      const record = requireObject(Object.hasOwn(payload, "request") ? payload.request : payload, "目录问询请求无效。");
       const active = (await context.read("project-list"))
         .map(row => decodeManuscript(row))
         .filter(manuscript => manuscript.status === "active");

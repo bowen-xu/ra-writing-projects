@@ -166,6 +166,24 @@ describe("writing backend declaration and handlers", () => {
     expect(await handlers.list_context_manuscripts!(bound.context)).toEqual({manuscripts: [{id: "ms-1", title: "Paper"}]});
   });
 
+  it("answers Core directory envelopes without returning unrelated active manuscripts", async () => {
+    const selected = makeContext({operation: "list_context_manuscripts", access: "read",
+      payload: {request: {question: "title", id: " ms-1 "}},
+      reads: {"project-list": [manuscriptRow("ms-3"), manuscriptRow("ms-2", "archived"), manuscriptRow("ms-1")]}});
+    expect(await handlers.list_context_manuscripts!(selected.context)).toEqual({manuscripts: [{id: "ms-1", title: "Paper"}]});
+    expect(selected.calls.map(call => [call.kind, call.statement])).toEqual([["read", "project-list"]]);
+    const archived = makeContext({operation: "list_context_manuscripts", access: "read",
+      payload: {request: {question: "title", id: "ms-2"}},
+      reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived")]}});
+    expect(await handlers.list_context_manuscripts!(archived.context)).toEqual({manuscripts: []});
+  });
+
+  it("rejects a malformed Core directory envelope before reading rows", async () => {
+    const malformed = makeContext({operation: "list_context_manuscripts", access: "read", payload: {request: null}});
+    await expect(handlers.list_context_manuscripts!(malformed.context)).rejects.toMatchObject({code: "invalid_input"});
+    expect(malformed.calls).toEqual([]);
+  });
+
   it("reads and validates writing sessions", async () => {
     const absent = makeContext({
       operation: "get_runtime_writing_session",

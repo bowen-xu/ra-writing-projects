@@ -13,7 +13,7 @@ import {
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
-import {readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
+import {readContextSource, rowsFiles, type ContextRejection} from "../../host/src/context-source.mts";
 import {CHECK_CONTEXT_MEMBER_OWNER, INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
 import {requireObject, requireString, rowText, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, fileKindOf, isObject, sourcePath} from "./workspace-files.ts";
@@ -31,6 +31,20 @@ export function createWritingContextSourceHandler(): Readonly<Record<string, Ope
       const request = requireObject(requireObject(context.payload, "清单问询无效。").request, "清单问询无效。");
       if (request.question !== "inventory" || request.kind !== "manuscript") throw new BackendFailure("invalid_input", "清单种类无效。");
       const resourceId = requireString(request, "resourceId", "稿件标识无效");
+      if (request.hostFiles === true) {
+        const rows = await context.read("project-files", [textParam(resourceId)]);
+        let files;
+        try {
+          files = rowsFiles({rows}, resourceId).map(file => ({
+            relativePath: file.relativePath,
+            kind: file.kind,
+            sha256: file.sha256,
+          }));
+        } catch {
+          throw new BackendFailure("storage_error", "稿件文件记录无效。");
+        }
+        return {kind: request.kind, resourceId, files};
+      }
       const rows = await context.read("project-context-text-paths", [textParam(resourceId)]);
       return {kind: request.kind, resourceId, members: rows.map(row => {
         const path = rowText(row, 0, "context group inventory");

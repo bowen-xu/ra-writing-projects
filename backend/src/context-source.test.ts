@@ -132,6 +132,24 @@ describe("context group inventory", () => {
       {id: "chapters/main.tex", label: "chapters/main.tex"}, {id: "refs.bib", label: "refs.bib"},
     ]});
     expect(asked).toEqual([`project-context-text-paths ${JSON.stringify([text(ID)])}`]);
+    const hostFilesAsked: string[] = [];
+    const hostFilesContext: OperationContext = {
+      ...context,
+      payload: {request: {question: "inventory", kind: "manuscript", resourceId: ID, hostFiles: true}},
+      async read(statement, args) {
+        hostFilesAsked.push(`${statement} ${JSON.stringify(args)}`);
+        return [file("chapters/main.tex", "tex", "a".repeat(64)), file("figure.png", "image", "b".repeat(64))];
+      },
+    };
+    expect(await handler(hostFilesContext)).toEqual({
+      kind: "manuscript",
+      resourceId: ID,
+      files: [
+        {relativePath: "chapters/main.tex", kind: "tex", sha256: "a".repeat(64)},
+        {relativePath: "figure.png", kind: "image", sha256: "b".repeat(64)},
+      ],
+    });
+    expect(hostFilesAsked).toEqual([`project-files ${JSON.stringify([text(ID)])}`]);
     await refused(handler({...context, payload: {request: {question: "inventory", kind: "paperGroup", resourceId: ID}}}), "invalid_input");
   });
 });

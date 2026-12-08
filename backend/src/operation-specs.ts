@@ -22,6 +22,7 @@ export const LIST_CONTEXT_MANUSCRIPTS = "list_context_manuscripts";
 export const SEARCH_CONTEXT_FILES = "search_context_manuscript_files";
 export const LABEL_CONTEXT_RESOURCE = "label_context_resource";
 export const INVENTORY_CONTEXT_GROUP = "inventory_context_group";
+export const CHECK_CONTEXT_MEMBER_OWNER = "check_context_member_owner";
 /** The capability of the session operations: the preparation of a writing submission and
  * the lookup that tells whether one is prepared (`prepare-writing-submission.ts`). */
 export const WRITING_SUBMISSIONS_CAPABILITY = "writing.submissions";
@@ -34,13 +35,14 @@ export const LOOKUP_WRITING_PREPARATION = "lookup_writing_preparation";
  * bound to one manuscript. Core checks both declarations with the package's data. */
 export const WRITING_AGENT = {
   contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
-    {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP}],
+    {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER}],
   submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
     prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}],
 } as const;
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "list_runtime_manuscripts", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: CHECK_CONTEXT_MEMBER_OWNER, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "preview_runtime_writing_project_import", capability: WRITING_IMPORT_PREVIEW_CAPABILITY, access: "read"},
   {name: "import_runtime_manuscript_resources", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "import_runtime_manuscript_project", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},

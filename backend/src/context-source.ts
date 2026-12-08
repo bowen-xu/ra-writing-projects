@@ -12,10 +12,11 @@ import {
   type JsonValue,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
+import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
 import {readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
-import {INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
+import {CHECK_CONTEXT_MEMBER_OWNER, INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
 import {requireObject, requireString, rowText, textParam} from "./rows.ts";
-import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
+import {MANUSCRIPT_ROOT, fileKindOf, isObject, sourcePath} from "./workspace-files.ts";
 
 const REFUSAL: Readonly<Record<ContextRejection, string>> = {
   invalidInput: "上下文来源的请求无效。",
@@ -35,6 +36,16 @@ export function createWritingContextSourceHandler(): Readonly<Record<string, Ope
         const path = rowText(row, 0, "context group inventory");
         return {id: path, label: path};
       })};
+    },
+    async [CHECK_CONTEXT_MEMBER_OWNER](context) {
+      const request = requireObject(requireObject(context.payload, "成员归属问询无效。").request, "成员归属问询无效。");
+      if (request.question !== "memberOwner" || request.kind !== "manuscript") throw new BackendFailure("invalid_input", "成员归属种类无效。");
+      const resourceId = requireString(request, "resourceId", "稿件标识无效");
+      const memberId = requireString(request, "memberId", "成员标识无效");
+      let validPath = true;
+      try {validateRelativePath(memberId);} catch {validPath = false;}
+      const allowed = validPath && ["tex", "bib", "style"].includes(fileKindOf(memberId));
+      return {kind: request.kind, resourceId, memberId, allowed};
     },
     async [LABEL_CONTEXT_RESOURCE](context) {
       const request = requireObject(requireObject(context.payload, "标签问询无效。").request, "标签问询无效。");

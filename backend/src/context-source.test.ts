@@ -4,7 +4,7 @@ import path from "node:path";
 import {describe, expect, it} from "vitest";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {createWritingContextSourceHandler} from "./context-source.ts";
-import {INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
+import {CHECK_CONTEXT_MEMBER_OWNER, INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, LIST_CONTEXT_MANUSCRIPTS, SEARCH_CONTEXT_FILES, WRITING_AGENT, WRITING_BACKEND_OPERATIONS, WRITING_PROJECT_FILES_CAPABILITY} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -77,7 +77,7 @@ describe("the context source of a manuscript file", () => {
     // question over whole manuscripts.
     expect(WRITING_AGENT.contextSources).toEqual([
       {kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
-      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP},
+      {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER},
     ]);
   });
 
@@ -150,6 +150,28 @@ describe("context resource labels", () => {
     expect(await handler(context)).toEqual({resource, label: "main.tex"});
     expect(asked).toEqual([`project-context-file-label ${JSON.stringify([text(ID), text("main.tex")])}`]);
     expect(await handler({...context, async read() {return [];}})).toEqual({resource, label: null});
+  });
+});
+
+describe("context member owner", () => {
+  it("accepts valid text, bibliography, and style paths and rejects non-text or invalid paths", async () => {
+    const handler = createWritingContextSourceHandler()[CHECK_CONTEXT_MEMBER_OWNER]!;
+    const makeContext = (payload: JsonValue): OperationContext => ({
+      operation: CHECK_CONTEXT_MEMBER_OWNER, access: "read", payload,
+      async read() {throw new Error("memberOwner needs no SQL");},
+      async write() {throw new Error("read must not write");},
+      async notifyDelete() {throw new Error("read must not delete");},
+      async callParticipant() {throw new Error("read needs no participant");},
+    });
+    expect(await handler(makeContext({request: {question: "memberOwner", kind: "manuscript", resourceId: ID, memberId: "chapters/intro.tex"}})))
+      .toEqual({kind: "manuscript", resourceId: ID, memberId: "chapters/intro.tex", allowed: true});
+    expect(await handler(makeContext({request: {question: "memberOwner", kind: "manuscript", resourceId: ID, memberId: "refs.bib"}})))
+      .toEqual({kind: "manuscript", resourceId: ID, memberId: "refs.bib", allowed: true});
+    expect(await handler(makeContext({request: {question: "memberOwner", kind: "manuscript", resourceId: ID, memberId: "figure.png"}})))
+      .toEqual({kind: "manuscript", resourceId: ID, memberId: "figure.png", allowed: false});
+    expect(await handler(makeContext({request: {question: "memberOwner", kind: "manuscript", resourceId: ID, memberId: "../escape.tex"}})))
+      .toEqual({kind: "manuscript", resourceId: ID, memberId: "../escape.tex", allowed: false});
+    await refused(handler(makeContext({request: {question: "memberOwner", kind: "paperGroup", resourceId: ID, memberId: "main.tex"}})), "invalid_input");
   });
 });
 

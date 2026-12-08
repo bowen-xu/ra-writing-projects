@@ -261,15 +261,27 @@ try {
   });
 
   if (withLiterature) await step('literatureGroup', async () => {
-    const paper = randomUUID(), guard = await store.connection();
-    const db = guard.raw, originalGet = db.get;
+    const paper = randomUUID(), readingNote = randomUUID(), guard = await store.connection();
+    const db = guard.raw, originalGet = db.get, originalAll = db.all;
+    const attachmentSql: string[] = [];
     try {
       await db.run("insert into bibliographic_items(id,item_type,title,created_at,updated_at) values(?1,'journalArticle','Synthetic paper','now','now')", [paper]);
+      await db.run("insert into note_pages(id,title,created_at,updated_at) values(?1,'Reading note','now','now')", [readingNote]);
+      await db.run("insert into note_links(id,source_page_id,source_block_id,target_kind,target_id,relation_type,created_at) values(?1,?2,null,'paper',?3,'derived_from','now')", [randomUUID(), readingNote, paper]);
       db.get = async <T,>(sql: string, ...parameters: unknown[]) => {labelSql.push(sql); return originalGet.call(db, sql, ...parameters) as Promise<T | undefined>;};
+      db.all = async <T,>(sql: string, ...parameters: unknown[]) => {attachmentSql.push(sql); return originalAll.call(db, sql, ...parameters) as Promise<T[]>;};
     } finally {await guard.close();}
     const conversation = await bind('Literature');
     literatureChoice = {kind: 'paperGroup', resourceId: paper, newMemberAccess: 'readOnly', groupAccess: 'readOnly', parts: []};
-    const request: PrepareRequest = {...wire(conversation, 'Explain with literature'), resources: [literatureChoice]};
+    const readingNoteChoice = {kind: 'note' as const, resourceId: readingNote};
+    const request: PrepareRequest = {
+      ...wire(conversation, 'Explain with literature'),
+      resources: [literatureChoice, readingNoteChoice],
+      userInput: [
+        {type: 'text', text: 'Explain with literature', textElements: []},
+        {type: 'mention', name: 'Reading note', target: {kind: 'file', sourceId: `context:${JSON.stringify(readingNoteChoice)}`, resourceId: readingNote, sourceUrl: null, revision: ''}},
+      ],
+    };
     requestId = request.requestId;
     operations.length = 0;
     const prepared = await service().prepare(models, intoSubmissionRequest(request));
@@ -279,7 +291,13 @@ try {
     const source = prepared.record.input.context.find(value => value.kind === 'paper');
     assert.ok(source?.anchor);
     assert.equal(JSON.parse(source.anchor).supplementalContext, true);
+    // Direct reading note is deduplicated because it is covered by the dynamic paperGroup, while its context: mention still resolves via observed inventory + origins.
+    assert.equal(prepared.record.input.context.some(value => value.kind === 'note' && value.resourceId === readingNote), false, 'covered reading note was not deduplicated');
+    const resolvedMention = prepared.record.input.userInput.find(item => item.type === 'mention') as {target: {sourceId: string; sourceUrl: string | null}} | undefined;
+    assert.ok(resolvedMention, 'reading note mention missing');
+    assert.equal(resolvedMention.target.sourceUrl, `source://notes/${readingNote}`);
     assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
+    assert.ok(!attachmentSql.some(sql => sql.includes('select id,display_name from attachments')), `unexpected Core attachment inventory SQL: ${JSON.stringify(attachmentSql)}`);
     assert.ok(lookupCall);
     assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true);
     operations.length = 0;

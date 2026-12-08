@@ -3,6 +3,7 @@
  * the ProjectFiles protocol with these functions, one decision per request; the
  * backend's context source operation runs the same functions where it reads the file. */
 import {createHash} from "node:crypto";
+import {encodeJsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
 import type {ContextDecision, ContextInput, WritingContextError, WritingContextRequest} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
 import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
@@ -80,7 +81,7 @@ export function contextDecision(input: ContextInput): Decision {
   if (file.selection !== null) {if (file.selection.startUtf16 >= file.selection.endUtf16) return contextRejected("invalidInput"); const left = utf16Offset(fullText, file.selection.startUtf16), right = utf16Offset(fullText, file.selection.endUtf16); if (left === null || right === null || left >= right) return contextRejected("invalidInput"); start = left; end = right;}
   const text = fullText.slice(start, end), usedBytes = input.usedBytes + BigInt(materializedBytes); if (usedBytes > MAX_CONTEXT_BYTES) return contextRejected("budget");
   const revision = `sha256:${createHash("sha256").update(fullText).digest("hex")}`, sourceId = `writing:${createHash("sha256").update(`${input.manuscriptId}/${file.relativePath}`).digest("hex")}`;
-  const source: ContextText = {sourceId, kind: "manuscript", resourceId: file.relativePath, revision, anchor: JSON.stringify({manuscriptId: input.manuscriptId, diskSha256: input.diskHash, bufferRevision: file.buffer?.revision ?? null, startUtf16: file.selection?.startUtf16 ?? null, endUtf16: file.selection?.endUtf16 ?? null}), text};
+  const source: ContextText = {sourceId, kind: "manuscript", resourceId: file.relativePath, revision, anchor: Buffer.from(encodeJsonValue({manuscriptId: input.manuscriptId, diskSha256: input.diskHash, bufferRevision: file.buffer?.revision ?? null, startUtf16: file.selection?.startUtf16 ?? null, endUtf16: file.selection?.endUtf16 ?? null})).toString("utf8"), text};
   return {kind: "context", decision: {phase: "materialized", source, usedBytes}};
 }
 

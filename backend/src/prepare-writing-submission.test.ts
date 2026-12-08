@@ -45,6 +45,16 @@ function setup(action: string, payload: JsonValue, participant: (action: string,
         const row: readonly DataValue[] = [text(MANUSCRIPT), text("main.tex"), text("tex"), {kind: "integer", value: 11n}, text(DRAFT_DIGEST), text("now")];
         return [row];
       }
+      if (statement === "project-context-text-paths") {
+        return [[text("main.tex")]];
+      }
+      if (statement === "project-context-label") {
+        return [[text("Paper")]];
+      }
+      if (statement === "project-context-file-label") {
+        const arg = args?.[1];
+        return [[text(arg?.kind === "text" ? arg.value : "main.tex")]];
+      }
       void args;
       throw new Error(`unexpected statement ${statement}`);
     },
@@ -302,10 +312,11 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
       return settled(action);
     }, {request});
     const record = await inserted(run(), asked);
-    const context = record.context as {text: string; revision: string; anchor: string}[];
-    expect(context).toHaveLength(1);
-    expect(context[0]).toMatchObject({text: "first", revision: "r1"});
-    expect(JSON.parse(context[0]!.anchor)).toEqual({resource: note, contextAccess: "readOnly", contextOwner: null, retained: "yes", supplementalContext: true});
+    const context = record.context as {kind: string; sourceId: string; text: string; revision: string; anchor: string}[];
+    const notes = context.filter(entry => entry.kind === "note");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({text: "first", revision: "r1"});
+    expect(JSON.parse(notes[0]!.anchor)).toEqual({resource: note, contextAccess: "readOnly", contextOwner: null, retained: "yes", supplementalContext: true});
   });
 
   it.each([false, true])("retains original anchor bytes through duplicate merges (manuscript group: %s)", async selectedProject => {
@@ -322,12 +333,13 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
       return settled(action);
     }, {request});
     const record = await inserted(run(), asked);
-    const context = record.context as {anchor: string}[];
-    expect(context).toHaveLength(1);
+    const context = record.context as {kind: string; anchor: string}[];
+    const notes = context.filter(entry => entry.kind === "note");
+    expect(notes).toHaveLength(1);
     const expected = selectedProject
       ? '{"content":"resourceGrant","big":9007199254740993,"negative":-0.0,"label":"研究笔记","contextAccess":"readWrite","supplementalContext":true,"contextOwner":{"kind":"note","resourceId":"77777777-7777-4777-8777-777777777777"}}'
       : '{"content":"resourceGrant","big":9007199254740993,"negative":-0.0,"label":"研究笔记","contextAccess":"readOnly","supplementalContext":true}';
-    expect(context[0]!.anchor).toBe(expected);
+    expect(notes[0]!.anchor).toBe(expected);
   });
 
   it("states the queue's part of a queued compaction with the identity of the receipt it is settled under, and no compaction of its own", async () => {
@@ -412,5 +424,94 @@ if (action === "readText") return {content: DRAFT, sha256: DRAFT_DIGEST};
     const record = await inserted(run(), asked);
     const snapshots = record.instructionConfigs as {layers: {origin: {tier: string}}[]}[];
     expect(snapshots[0]!.layers.map(layer => layer.origin.tier)).toEqual(["application"]);
+  });
+
+  it("expands a dynamic manuscript group, materializes its files, and appends its dynamic contextScope grant", async () => {
+    const group = {kind: "manuscript", resourceId: MANUSCRIPT, newMemberAccess: "readWrite", groupAccess: "readWrite", parts: []};
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]}, resources: [group]});
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {sourceId: string; kind: string; resourceId: string; anchor: string}[];
+    expect(context).toHaveLength(2);
+    expect(context[0]!.resourceId).toBe("main.tex");
+    expect(JSON.parse(context[0]!.anchor)).toMatchObject({contextAccess: "readWrite", contextOwner: {kind: "manuscript", resourceId: MANUSCRIPT}, supplementalContext: false});
+    const grant = context[1]!;
+    expect(grant.sourceId.startsWith("resource:")).toBe(true);
+    expect(JSON.parse(grant.anchor)).toMatchObject({content: "resourceGrant", contextAccess: "readWrite", contextOwner: {kind: "manuscript", resourceId: MANUSCRIPT}, supplementalContext: false, contextScope: group});
+  });
+
+  it("materializes editor buffer overrides and UTF-16 selection slices", async () => {
+    const bufferText = "Hello 世界 draft";
+    const request = REQUEST_OF({context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: {text: bufferText, revision: "rev-4"}, selection: {startUtf16: 6, endUtf16: 8}}]}});
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {request});
+    const record = await inserted(run(), asked);
+    const context = record.context as {text: string; anchor: string}[];
+    expect(context).toHaveLength(1);
+    expect(context[0]!.text).toBe("世界");
+    expect(JSON.parse(context[0]!.anchor)).toMatchObject({bufferRevision: "rev-4", startUtf16: 6, endUtf16: 8});
+  });
+
+  it("grants files from another manuscript as supplemental resource grants without Core SQL", async () => {
+    const otherId = "88888888-8888-4888-8888-888888888888";
+    const request = REQUEST_OF({
+      context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]},
+      resources: [{kind: "manuscriptFile", resourceId: otherId, path: "intro.tex"}],
+    });
+    const {asked, run} = preparing(DRAFT_DIGEST, settled, {request});
+    const record = await inserted(run(), asked);
+    expect(asked.some(entry => entry.action === "materializeContext")).toBe(false);
+    const context = record.context as {sourceId: string; resourceId: string; anchor: string}[];
+    expect(context).toHaveLength(2);
+    expect(context[1]!.sourceId.startsWith("resource:")).toBe(true);
+    expect(context[1]!.resourceId).toBe("intro.tex");
+    expect(JSON.parse(context[1]!.anchor)).toMatchObject({content: "resourceGrant", manuscriptId: otherId, path: "intro.tex", supplementalContext: true});
+  });
+
+  it("consumes a retrieval trace through core.agent-sessions and accepts it on lookup verification", async () => {
+    const traceId = "trace-123";
+    const retrievalSource = {
+      sourceId: `retrieval:${traceId}`, kind: "retrieval", resourceId: "global-research", revision: `trace:${traceId}`,
+      anchor: JSON.stringify({manuscriptId: MANUSCRIPT, traceId, query: "find lemmas"}), text: "Retrieved snippet",
+    };
+    const request = REQUEST_OF({
+      context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]},
+      retrieval: {traceId, query: "find lemmas"},
+    });
+    const {asked, run} = preparing(DRAFT_DIGEST, async (action, payload) => {
+      if (action === "consumeRetrieval") {
+        expect(payload).toMatchObject({conversationId: CONVERSATION, resourceId: MANUSCRIPT, anchorKey: "manuscriptId", traceId, query: "find lemmas"});
+        return {source: retrievalSource};
+      }
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    expect((record.context as {sourceId: string}[]).map(s => s.sourceId)).toContain(`retrieval:${traceId}`);
+    const verified = setup(LOOKUP_WRITING_PREPARATION, PAYLOAD(), async action => {
+      if (action === "lookupPreparation") return {...FENCE, receipt: true};
+      if (action === "readSubmission") return {turnId: "turn-1", sources: [{...retrievalSource, anchor: JSON.parse(retrievalSource.anchor)}], images: []};
+      throw new Error(`unexpected ${action}`);
+    });
+    expect(await verified.run()).toMatchObject({receipt: true});
+  });
+
+  it("resolves own manuscriptFile mentions locally and delegates remaining context: mentions to resolveMentions", async () => {
+    const noteId = "77777777-7777-4777-8777-777777777777";
+    const ownMention = {type: "mention", label: "main.tex", target: {kind: "file", sourceId: `context:${JSON.stringify({kind: "manuscriptFile", resourceId: MANUSCRIPT, path: "main.tex"})}`, resourceId: "", sourceUrl: null}};
+    const noteMention = {type: "mention", label: "Note", target: {kind: "file", sourceId: `context:${JSON.stringify({kind: "note", resourceId: noteId})}`, resourceId: "", sourceUrl: null}};
+    const request = REQUEST_OF({
+      context: {manuscriptId: MANUSCRIPT, files: [{relativePath: "main.tex", expectedDiskSha256: DRAFT_DIGEST, buffer: null, selection: null}]},
+      userInput: [ownMention, noteMention],
+    });
+    const expectedWritingId = `writing:${createHash("sha256").update(`${MANUSCRIPT}/main.tex`).digest("hex")}`;
+    const {asked, run} = preparing(DRAFT_DIGEST, async (action, payload) => {
+      if (action === "resolveMentions") {
+        const input = (payload as {userInput: {target: {sourceId: string; resourceId: string}}[]}).userInput;
+        expect(input[0]!.target.sourceId).toBe(expectedWritingId);
+        return {userInput: [input[0]!, {...noteMention, target: {kind: "file", sourceId: "resource:note", resourceId: noteId, sourceUrl: `source://notes/${noteId}`}}]};
+      }
+      return settled(action);
+    }, {request});
+    const record = await inserted(run(), asked);
+    expect((record.userInput as {target: {sourceId: string}}[]).map(item => item.target.sourceId)).toEqual([expectedWritingId, "resource:note"]);
   });
 });

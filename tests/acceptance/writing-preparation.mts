@@ -209,6 +209,57 @@ try {
     assert.deepEqual(preparations.splice(0), []);
   });
 
+  await step('parityContext', async () => {
+    const note = randomUUID(), guard = await store.connection();
+    try {await guard.raw.run("insert into note_pages(id,title,created_at,updated_at) values(?1,'Parity note','now','now')", [note]);}
+    finally {await guard.close();}
+    const secBody = '\\section{Results}\nBuffer and dynamic group parity.\n';
+    ok(await callOp(context, packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'section.tex', content: secBody}}, 'req-save-2'));
+    const conversation = await bind('ParityContext');
+    const dynamicGroup = {kind: 'manuscript' as const, resourceId: manuscriptId, newMemberAccess: 'readWrite' as const, groupAccess: 'readWrite' as const, parts: []};
+    const noteSelection = {kind: 'note' as const, resourceId: note};
+    const rawUserInput = [
+      {type: 'text' as const, text: 'Compare main and note', textElements: []},
+      {type: 'mention' as const, name: 'main.tex', target: {kind: 'file' as const, sourceId: `context:${JSON.stringify({kind: 'manuscriptFile', resourceId: manuscriptId, path: 'main.tex'})}`, resourceId: 'main.tex', sourceUrl: null, revision: ''}},
+      {type: 'mention' as const, name: 'Parity note', target: {kind: 'file' as const, sourceId: `context:${JSON.stringify(noteSelection)}`, resourceId: note, sourceUrl: null, revision: ''}},
+    ];
+    const request: PrepareRequest = {
+      ...wire(conversation, 'Compare main and note'),
+      resources: [dynamicGroup, noteSelection],
+      userInput: rawUserInput,
+      context: {
+        manuscriptId,
+        files: [{
+          relativePath: 'main.tex',
+          expectedDiskSha256: SHA,
+          buffer: {revision: randomUUID(), text: 'Unsaved buffer text for selection test.'},
+          selection: {startUtf16: 0n, endUtf16: 14n},
+        }],
+      },
+    };
+    requestId = request.requestId;
+    const prepared = await service().prepare(models, intoSubmissionRequest(request));
+    assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION]);
+    const mainFile = prepared.record.input.context.find(source => source.kind === 'manuscript' && source.resourceId === 'main.tex');
+    assert.ok(mainFile, 'materialized main.tex missing');
+    assert.equal(mainFile.text, 'Unsaved buffer');
+    const dynamicGrant = prepared.record.input.context.find(source => source.kind === 'manuscript' && source.sourceId.startsWith('resource:'));
+    assert.ok(dynamicGrant?.anchor, 'dynamic manuscript grant missing');
+    assert.equal(JSON.parse(dynamicGrant.anchor).supplementalContext, false);
+    const noteGrant = prepared.record.input.context.find(source => source.kind === 'note');
+    assert.ok(noteGrant, 'note grant missing');
+    const mentions = prepared.record.input.userInput.filter(item => item.type === 'mention');
+    assert.equal(mentions.length, 2);
+    assert.equal((mentions[0] as {target: {sourceId: string}}).target.sourceId, mainFile.sourceId);
+    assert.equal((mentions[1] as {target: {sourceId: string}}).target.sourceId, noteGrant.sourceId);
+    assert.ok(lookupCall);
+    assert.equal((await run(lookupCall) as {receipt: boolean}).receipt, true, 'package lookup rejected resolved context mentions');
+    const replayed = await service().prepare(models, intoSubmissionRequest(request));
+    assert.deepEqual(replayed.record.input.context, prepared.record.input.context);
+    assert.deepEqual(replayed.record.input.userInput, prepared.record.input.userInput);
+    assert.deepEqual(preparations.splice(0), []);
+  });
+
   if (withLiterature) await step('literatureGroup', async () => {
     const paper = randomUUID(), guard = await store.connection();
     const db = guard.raw, originalGet = db.get;
@@ -400,7 +451,7 @@ try {
 
   assert.deepEqual(failures, {}, `a purpose of the preparation does not run over the built package: ${JSON.stringify(failures)}`);
   if (withLiterature) assert.ok(!labelSql.some(sql => sql.includes('select title as label from bibliographic_items')));
-  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', ...(withLiterature ? ['literatureGroup'] : []), 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
+  console.info(JSON.stringify({status: 'passed', purposes: ['ordinary', 'supplementalContext', 'parityContext', ...(withLiterature ? ['literatureGroup'] : []), 'manualCompaction', 'queuedPreview', 'queuedCompaction', 'userLayer'], realStore: true, realPackage: true, replayByCore: true, packageLookupAfterPrepare: true,
     queueBookkeepingByParticipant: ['queuedPreview', 'queuedCompaction'], refusalsLeaveNothing: ['manualCompaction', 'queuedPreview', 'queuedCompaction'],
     queueRefusalsAreTheDomainsAnswer: ['queuedPreview', 'queuedCompaction'], userLayerStatedByCore: true, userLayerFrozenByPackage: true, syntheticModel: true, syntheticData: true}));
 } finally {

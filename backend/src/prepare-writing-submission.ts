@@ -29,19 +29,22 @@
  * the record's step for Core's), because the application reads a failed preparation as rejected
  * by them. */
 import {createHash} from "node:crypto";
-import {BackendFailure, type DataValue, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
+import {BackendFailure, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {decodeJsonValue, encodeJsonValue, isJsonObject, type JsonValue as WireJsonValue} from "@research-assistant/workbench-backend-sdk/json-wire";
 import type {ContextText} from "@research-assistant/workbench-backend-sdk/agent-shapes";
-import {readContextSource} from "../../host/src/context-source.mts";
+import type {WritingContextFile} from "@research-assistant/workbench-backend-sdk/writing-context";
 import {PREPARE_WRITING_SUBMISSION, LOOKUP_WRITING_PREPARATION} from "./operation-specs.ts";
 import {decodeManuscript, textParam} from "./rows.ts";
-import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";
 import {workspaceFs, materializeWorkspaceInstructions, layerOf, wireSnapshots, LayerError, type Layer, type TrustState} from "./preparation-instructions.ts";
+import {
+  buildManuscriptGrant, canonicalJson, expandManuscriptGroup, grantOtherManuscriptResource,
+  materializeCurrentOwnFile, materializeRequestedFiles, resolveOwnMentions, type Fence,
+} from "./prepare-writing-resources.ts";
 
 const SESSIONS = "core.agent-sessions";
 const invalid = (message: string): BackendFailure => new BackendFailure("invalid_input", message);
 const unbound = (message: string): BackendFailure => new BackendFailure("unbound", message);
-function isRecord(value: JsonValue | undefined): value is {readonly [key: string]: JsonValue} {
+function isRecord(value: unknown): value is {readonly [key: string]: JsonValue} {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function object(value: JsonValue | undefined, message: string): {readonly [key: string]: JsonValue} {
@@ -67,8 +70,6 @@ const isClass = (code: string): code is Class => (CLASSES as readonly string[]).
 const failed = (kind: Class, phase: string, cause: string, fence: Fence | null): BackendFailure =>
   new BackendFailure(kind, "提交准备的记录未能结算。", {code: `${kind}`, phase, safeCause: cause,
     ...(fence === null ? {} : {epoch: fence.epoch, sqlFence: fence.sqlFence})});
-/** What Core settled for a request: the epoch and the materialized position of the transaction. */
-interface Fence {readonly epoch: string; readonly sqlFence: string}
 /** The steps of a preparation, as the host's own preparation named them: the materialization —
  * the manuscript's files, the workspace instruction layers and the selections of other kinds —
  * and the record Core settles. The application reads a failed preparation as rejected — one
@@ -109,8 +110,9 @@ interface Preparation {
     readonly text: string;
     readonly manuscript: string;
     readonly userInput: readonly JsonValue[];
-    readonly files: readonly {readonly relativePath: string; readonly expectedDiskSha256: string}[];
+    readonly files: readonly WritingContextFile[];
     readonly resources: readonly JsonValue[];
+    readonly retrieval: {readonly traceId: string; readonly query: string} | null;
     readonly sessionConfig: JsonValue | null;
     readonly turnConfig: JsonValue | null;
   };
@@ -139,10 +141,28 @@ function preparation(payload: JsonValue): Preparation {
   const request = object(stated.request, "写作提交请求无效。");
   if (string(request, "conversationId", "会话标识无效。") !== conversationId || string(request, "requestId", "提交标识无效。") !== requestId) throw invalid("提交准备请求不一致。");
   const context = object(request.context, "写作上下文无效。");
-  const files = list(context, "files", "写作文件清单无效。").map(file => {
+  const files: WritingContextFile[] = list(context, "files", "写作文件清单无效。").map(file => {
     const entry = object(file, "写作文件清单无效。");
-    return {relativePath: string(entry, "relativePath", "稿件路径无效"), expectedDiskSha256: string(entry, "expectedDiskSha256", "文件摘要无效")};
+    const bufferRaw = entry.buffer;
+    let buffer: WritingContextFile["buffer"] = null;
+    if (bufferRaw !== undefined && bufferRaw !== null) {
+      const b = object(bufferRaw, "写作缓冲区无效。");
+      buffer = {text: string(b, "text", "写作缓冲区无效。"), revision: string(b, "revision", "写作缓冲区无效。")};
+    }
+    const selectionRaw = entry.selection;
+    let selection: WritingContextFile["selection"] = null;
+    if (selectionRaw !== undefined && selectionRaw !== null) {
+      const s = object(selectionRaw, "写作选区无效。");
+      if ((typeof s.startUtf16 !== "number" && typeof s.startUtf16 !== "string") || (typeof s.endUtf16 !== "number" && typeof s.endUtf16 !== "string")) throw invalid("写作选区无效。");
+      selection = {startUtf16: BigInt(s.startUtf16), endUtf16: BigInt(s.endUtf16)};
+    }
+    return {relativePath: string(entry, "relativePath", "稿件路径无效"), expectedDiskSha256: string(entry, "expectedDiskSha256", "文件摘要无效"), buffer, selection};
   });
+  const retrievalRaw = request.retrieval;
+  const retrieval = retrievalRaw === undefined || retrievalRaw === null ? null : {
+    traceId: string(object(retrievalRaw, "检索选择无效。"), "traceId", "检索标识无效。"),
+    query: string(object(retrievalRaw, "检索选择无效。"), "query", "检索问题无效。"),
+  };
   return {
     conversationId, requestId,
     receipt: {kind, version: receipt.version, fingerprint},
@@ -155,6 +175,7 @@ function preparation(payload: JsonValue): Preparation {
       userInput: list(request, "userInput", "提交输入无效。"),
       files,
       resources: list(request, "resources", "上下文选择无效。"),
+      retrieval,
     },
     host: stated.host,
     userLayer: stated.userLayer === undefined || stated.userLayer === null ? null : layerOf(stated.userLayer, () => {throw invalid("用户配置层无效。");}),
@@ -207,12 +228,21 @@ interface Settled extends Fence {readonly receipt: boolean; readonly record?: bo
 interface Saved {readonly turnId: string; readonly sources: readonly {readonly kind: string; readonly resourceId: string; readonly sourceId: string; readonly anchor: JsonValue | null}[]; readonly images: readonly JsonValue[]}
 const REPLAYED = {replayed: true} as const, PREPARED = {replayed: false} as const;
 
-/** The manuscript sources name it in their anchors; other sources must be supplemental. */
+/** The manuscript sources name it in their anchors; retrieval traces bind to it once; other sources must be supplemental. */
 function sourcesInScope(saved: Saved, manuscript: string): boolean {
   if (saved.sources.length === 0 && saved.images.length === 0) return false;
+  let retrievalTrace: string | null = null;
   return saved.sources.every(source => {
     const anchor = source.anchor;
-    return isRecord(anchor) && (anchor.supplementalContext === true || source.kind === "manuscript" && anchor.manuscriptId === manuscript);
+    if (!isRecord(anchor)) return false;
+    if (anchor.supplementalContext === true) return true;
+    if (source.kind === "manuscript") return anchor.manuscriptId === manuscript;
+    if (source.kind === "retrieval") {
+      if (typeof anchor.traceId !== "string" || anchor.manuscriptId !== manuscript || source.sourceId !== `retrieval:${anchor.traceId}` || retrievalTrace !== null) return false;
+      retrievalTrace = anchor.traceId;
+      return true;
+    }
+    return false;
   });
 }
 /** A settled submission is checked against the manuscript and supplemental-source rules. */
@@ -223,49 +253,11 @@ async function verifySettled(context: OperationContext, p: Preparation, settled:
   if (!sourcesInScope(saved, p.request.manuscript)) throw corrupt("writing_prepare_result_invalid");
 }
 
-/** The file context of the request: each named file as the disk holds it now, the same
- * decision the context source gives one file, with the digest the request froze it at. */
-async function fileContext(context: OperationContext, p: Preparation, files: readonly {readonly relativePath: string; readonly expectedDiskSha256: string}[], phase: string, fence: Fence | null): Promise<ContextText[]> {
-  const rows = (values: readonly (readonly DataValue[])[]) => ({rows: values});
-  const sources: ContextText[] = [];
-  for (const file of files) {
-    let read;
-    try {
-      read = await readContextSource({
-        manuscriptId: p.request.manuscript,
-        relativePath: file.relativePath,
-        current: async () => rows(await context.read("project-context-current-file", [textParam(p.request.manuscript), textParam(file.relativePath)])),
-        project: async () => rows(await context.read("project-get", [textParam(p.request.manuscript)])),
-        files: async () => rows(await context.read("project-files", [textParam(p.request.manuscript)])),
-        disk: async () => {
-          const disk = await context.callParticipant("core.workspace-files", "readText", {
-            adoptedRoot: MANUSCRIPT_ROOT, scope: p.request.manuscript, relativePath: sourcePath(file.relativePath),
-          });
-          if (!isObject(disk) || typeof disk.content !== "string" || typeof disk.sha256 !== "string") throw new Error("工作区文件读取返回格式无效。");
-          return [disk.content, disk.sha256];
-        },
-      });
-    } catch {throw failed("unavailable", phase, "writing_context_source_unavailable", fence);}
-    if (!read.ok) throw read.rejection === "conflict" ? failed("conflict", phase, "writing_context_changed", fence)
-      : read.rejection === "budget" ? failed("invalid", phase, "writing_context_budget_exceeded", fence)
-      : read.rejection === "invalidInput" ? failed("invalid", phase, "writing_context_invalid", fence)
-      : failed("unavailable", phase, "writing_context_source_unavailable", fence);
-    const digest = createHash("sha256").update(read.sources[0]!.text, "utf8").digest("hex");
-    if (digest !== file.expectedDiskSha256) throw failed("conflict", phase, "writing_context_changed", fence);
-    sources.push(...read.sources);
-  }
-  return sources;
-}
-
-/** The selections of the request that are not of this package's kind, materialized by the
- * shared engine. One the engine cannot see is skipped, as the host's own flow skips it. */
-async function otherContext(context: OperationContext, p: Preparation, phase: string, fence: Fence | null): Promise<ContextText[]> {
-  const others = p.request.resources.filter(resource => {
-    if (!isRecord(resource)) throw invalid("上下文选择无效。");
-    return !(resource.kind === "manuscript" || resource.kind === "manuscriptFile");
-  });
-  if (others.length === 0) return [];
-  try {return (await ask<{sources: ContextText[]}>(context, "materializeContext", {resourceId: p.request.manuscript, resources: others, phase}, phase, fence)).sources;}
+/** The selections of the request outside this package's own kind, materialized by the
+ * shared engine in one participant call when present. */
+async function materializeOtherBatch(context: OperationContext, p: Preparation, batch: readonly JsonValue[], phase: string, fence: Fence | null): Promise<ContextText[]> {
+  if (batch.length === 0) return [];
+  try {return (await ask<{sources: ContextText[]}>(context, "materializeContext", {resourceId: p.request.manuscript, resources: [...batch], phase}, phase, fence)).sources;}
   catch (cause) {
     if (cause instanceof BackendFailure && cause.code === "invalid") throw failed("invalid", phase, "writing_context_invalid", fence);
     throw cause;
@@ -274,14 +266,11 @@ async function otherContext(context: OperationContext, p: Preparation, phase: st
 
 /** The workspace instruction layers, configuration and skills of the manuscript, as the
  * layering classifies the workspace: unauthorized, or read through the file primitives. */
-async function workspaceParts(context: OperationContext, p: Preparation, phase: string, fence: Fence | null):
+async function workspaceParts(context: OperationContext, p: Preparation, workspacePaths: readonly string[], phase: string, fence: Fence | null):
     Promise<{readonly instructions: readonly JsonValue[]; readonly instructionConfigs: readonly JsonValue[]; readonly skills: readonly JsonValue[]; readonly skillInstructions: readonly JsonValue[]}> {
   const answer = await ask<{readonly trust: TrustState | null}>(context, "readInstructionTrust", {resourceId: p.request.manuscript, phase}, phase, fence);
   const overrides: [{max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null, {max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null] = [
     configPatchOf(p.request.sessionConfig), configPatchOf(p.request.turnConfig)];
-  // No record, or a revoked one: the untrusted shape — empty layers, application skills only;
-  // a configuration override the workspace is not trusted for is refused, as the host's own
-  // materialization refused it.
   if (answer.trust === null || answer.trust.granted !== true) {
     if (overrides.some(patch => patch !== null)) throw failed("conflict", phase, "writing_instructions_unauthorized", fence);
     return {instructions: [], instructionConfigs: [], skills: [], skillInstructions: []};
@@ -291,10 +280,9 @@ async function workspaceParts(context: OperationContext, p: Preparation, phase: 
   try {
     return await materializeWorkspaceInstructions(fs, rootIdentity, answer.trust,
       {userLayer: p.userLayer},
-      p.request.files.map(file => ({resourceId: file.relativePath})),
+      workspacePaths.map(relativePath => ({resourceId: relativePath})),
       p.request.text, overrides, p.request.manuscript) as unknown as {instructions: readonly JsonValue[]; instructionConfigs: readonly JsonValue[]; skills: readonly JsonValue[]; skillInstructions: readonly JsonValue[]};
   } catch (cause) {
-    // The layering's own class and cause, at the materialization's phase.
     if (cause instanceof LayerError) throw new BackendFailure(cause.kind, "提交准备的记录未能结算。", {code: cause.kind, phase: MATERIALIZATION, safeCause: cause.cause_});
     throw cause;
   }
@@ -311,21 +299,21 @@ function configPatchOf(value: JsonValue | undefined): {max_bytes: bigint | null;
   };
 }
 
-/** The request's manuscript files precede its supplemental selections. */
-function mergeSources(files: readonly ContextText[], others: readonly ContextText[], selectedProject: boolean): ContextText[] {
+/** Merges `extra` sources into `files` following `writing-submission/preparation.mts` semantics. */
+function mergeSources(files: readonly ContextText[], extra: readonly ContextText[], manuscriptId: string, selectedProject: boolean): ContextText[] {
   const sources = [...files.map(source => ({...source}))];
-  for (const source of others) {
+  for (const source of extra) {
     let anchor: {[key: string]: WireJsonValue};
     try {
       const decoded = decodeJsonValue(Buffer.from(source.anchor ?? ""));
       anchor = isJsonObject(decoded) ? {...decoded} : {};
     } catch {anchor = {};}
-    anchor.supplementalContext = true;
+    const owner = anchor.contextOwner;
+    const ownedByManuscript = selectedProject && isJsonObject(owner) && owner.kind === "manuscript" && owner.resourceId === manuscriptId;
+    anchor.supplementalContext = !ownedByManuscript;
     const marked = {...source, anchor: Buffer.from(encodeJsonValue(anchor)).toString()} as ContextText;
     const index = sources.findIndex(existing => existing.sourceId === marked.sourceId);
     if (index < 0) {sources.push(marked); continue;}
-    // The first source owns its content and revision. When the manuscript group is
-    // selected, a later selection changes only the grant fields of that source.
     if (selectedProject) {
       const existing = sources[index]!;
       const decoded = decodeJsonValue(Buffer.from(existing.anchor ?? ""));
@@ -337,20 +325,6 @@ function mergeSources(files: readonly ContextText[], others: readonly ContextTex
   }
   return sources;
 }
-/** The canonical JSON bytes of a value of the records, exactly as the host's wire encoder
- * lays them out: object keys sorted, no whitespace, strings escaped as JSON.stringify does
- * for the text values the context carries. The context identity hashes these bytes. */
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value === "boolean" || typeof value === "number") return JSON.stringify(value);
-  if (typeof value === "string") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(item => canonicalJson(item)).join(",")}]`;
-  if (typeof value === "object") {
-    const entries = Object.entries(value as {[key: string]: unknown}).filter(([, item]) => item !== undefined)
-      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`;
-  }
-  throw new Error("the context carries a value the records cannot hold");
-}
 /** The identity of the assembled context, as the host computed it for its records. */
 const contextIdentity = (sources: readonly ContextText[]): string =>
   "sha256:" + createHash("sha256").update(Buffer.from(canonicalJson(sources), "utf8")).digest("hex");
@@ -361,17 +335,96 @@ const contextIdentity = (sources: readonly ContextText[]): string =>
  * receipt of the request. */
 async function materialize(context: OperationContext, p: Preparation, host: JsonValue, fence: Fence): Promise<{readonly epoch: string; readonly sqlFence: string}> {
   const phase = RECORD;
-  const selected = p.request.resources.find(resource => isRecord(resource) && resource.kind === "manuscript" && resource.resourceId === p.request.manuscript);
-  const grouped = isRecord(selected) && Array.isArray(selected.parts);
-  const files = grouped
-    ? p.request.files.filter(file => (isRecord(selected) && Array.isArray(selected.parts) ? selected.parts : []).some(part =>
-        isRecord(part) && part.selected === true && isRecord(part.resource) && part.resource.kind === "manuscriptFile" && part.resource.path === file.relativePath))
-    : p.request.files;
-  const parts = await workspaceParts(context, p, MATERIALIZATION, fence);
-  const sources = mergeSources(await fileContext(context, p, files, MATERIALIZATION, fence), await otherContext(context, p, MATERIALIZATION, fence), grouped);
+  if (p.request.resources.length > 32) throw failed("invalid", MATERIALIZATION, "writing_input_invalid", fence);
+  const selectedRaw = p.request.resources.find(resource => isRecord(resource) && resource.kind === "manuscript" && resource.resourceId === p.request.manuscript);
+  const selectedProject = selectedRaw === undefined ? null : await expandManuscriptGroup(context, selectedRaw, MATERIALIZATION, fence, failed);
+  const files = selectedProject === null
+    ? p.request.files
+    : p.request.files.filter(file => selectedProject.parts.some(part => part.selected && part.resource.path === file.relativePath));
+  const workspacePaths = selectedProject === null
+    ? files.map(file => file.relativePath)
+    : [...new Set([...files.map(file => file.relativePath), ...selectedProject.parts.filter(part => part.selected).map(part => part.resource.path)])];
+  const parts = await workspaceParts(context, p, workspacePaths, MATERIALIZATION, fence);
+  const requestedSources = await materializeRequestedFiles(context, p.request.manuscript, files, MATERIALIZATION, fence, failed);
+  // Materialize resources in order, batching consecutive external resources for `materializeContext`.
+  const extra: ContextText[] = [];
+  let pendingExternal: JsonValue[] = [];
+  const flushExternal = async () => {
+    if (pendingExternal.length === 0) return;
+    extra.push(...await materializeOtherBatch(context, p, pendingExternal, MATERIALIZATION, fence));
+    pendingExternal = [];
+  };
+  for (const resource of p.request.resources) {
+    if (!isRecord(resource)) throw invalid("上下文选择无效。");
+    if (resource.kind === "manuscript" && resource.resourceId === p.request.manuscript) {
+      await flushExternal();
+      const expanded = resource === selectedRaw && selectedProject !== null ? selectedProject : await expandManuscriptGroup(context, resource, MATERIALIZATION, fence, failed);
+      for (const part of expanded.parts.filter(item => item.selected)) {
+        const pieces = await materializeCurrentOwnFile(context, p.request.manuscript, part.resource.path);
+        if (pieces === null) continue;
+        for (const piece of pieces) {
+          let anchor: {[key: string]: WireJsonValue};
+          try {const d = decodeJsonValue(Buffer.from(piece.anchor ?? "")); anchor = isJsonObject(d) ? {...d} : {};} catch {anchor = {};}
+          anchor.contextAccess = part.access;
+          anchor.contextOwner = {kind: "manuscript", resourceId: p.request.manuscript};
+          extra.push({...piece, anchor: Buffer.from(encodeJsonValue(anchor)).toString()} as ContextText);
+        }
+      }
+    } else if (resource.kind === "manuscriptFile" && resource.resourceId === p.request.manuscript) {
+      await flushExternal();
+      if (typeof resource.path !== "string") throw failed("invalid", MATERIALIZATION, "writing_input_invalid", fence);
+      const pieces = await materializeCurrentOwnFile(context, p.request.manuscript, resource.path);
+      if (pieces !== null) extra.push(...pieces);
+    } else if (resource.kind === "manuscript" || resource.kind === "manuscriptFile") {
+      await flushExternal();
+      extra.push(...await grantOtherManuscriptResource(context, resource, MATERIALIZATION, fence, failed));
+    } else {
+      pendingExternal.push(resource);
+    }
+  }
+  await flushExternal();
+  const sources = mergeSources(requestedSources, extra, p.request.manuscript, selectedProject !== null);
+  if (selectedProject !== null && selectedProject.group.newMemberAccess !== null) {
+    const labelRows = await context.read("project-context-label", [textParam(p.request.manuscript)]);
+    const title = labelRows.length > 0 && labelRows[0]![0]?.kind === "text" ? labelRows[0]![0].value : p.request.manuscript;
+    const compactEncoded = decodeJsonValue(Buffer.from(canonicalJson(selectedProject.compact), "utf8"));
+    sources.push(buildManuscriptGrant(selectedProject.compact, title, {
+      supplementalContext: false,
+      contextOwner: {kind: "manuscript", resourceId: p.request.manuscript},
+      contextScope: compactEncoded,
+    }) as unknown as ContextText);
+  }
+  let resolvedUserInput: JsonValue[] | undefined;
+  const ownMentions = resolveOwnMentions(p.request.userInput, sources);
+  if (ownMentions.hasRemainingContextMentions) {
+    const resolved = await ask<{readonly userInput: JsonValue[]}>(context, "resolveMentions", {
+      conversationId: p.conversationId, resourceId: p.request.manuscript, userInput: ownMentions.userInput, context: sources as unknown as JsonValue, phase: MATERIALIZATION,
+    }, MATERIALIZATION, fence);
+    resolvedUserInput = resolved.userInput;
+  } else if (ownMentions.userInput.some((item, index) => item !== p.request.userInput[index])) {
+    resolvedUserInput = ownMentions.userInput;
+  }
+  if (p.request.retrieval !== null) {
+    try {
+      const consumed = await ask<{readonly source: ContextText}>(context, "consumeRetrieval", {
+        conversationId: p.conversationId, resourceId: p.request.manuscript, anchorKey: "manuscriptId",
+        traceId: p.request.retrieval.traceId, query: p.request.retrieval.query, phase: MATERIALIZATION,
+      }, MATERIALIZATION, fence);
+      sources.push(consumed.source);
+    } catch (cause) {
+      if (cause instanceof BackendFailure) {
+        const mapped = cause.code === "conflict" ? "writing_input_changed" : cause.code === "invalid" ? "writing_input_invalid" : undefined;
+        if (mapped !== undefined && isRecord(cause.details)) {
+          throw new BackendFailure(cause.code, cause.message, {...cause.details, phase: MATERIALIZATION, safeCause: mapped});
+        }
+      }
+      throw cause;
+    }
+  }
   if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "writing_context_invalid", fence);
   const record = {
-    conversationId: p.conversationId, requestId: p.requestId, host, context: sources, images: [],
+    conversationId: p.conversationId, requestId: p.requestId, host, ...(resolvedUserInput === undefined ? {} : {userInput: resolvedUserInput}),
+    context: sources, images: [],
     identity: {scope: "writing", resourceId: p.request.manuscript, revision: contextIdentity(sources)}, phase,
     ...(p.queue === undefined ? (p.compaction === undefined ? {} : {compaction: p.compaction})
       : {family: p.receipt.kind, version: p.receipt.version, fingerprint: p.receipt.fingerprint,

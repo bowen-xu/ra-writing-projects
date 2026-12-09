@@ -40,7 +40,7 @@ const mocks: RuntimeMocks = vi.hoisted(() => ({
 const workspace: Record<"prepare" | "restore" | "approve" | "revoke", Mock> =
   vi.hoisted(() => ({ prepare: vi.fn(), restore: vi.fn(), approve: vi.fn(), revoke: vi.fn() }));
 const retrieval = vi.hoisted(() => ({
-  preview: vi.fn(async () => ({ traceId: "trace-writing", semanticStatus: "used" as const, seeds: [], edges: [], sources: [], selectedSourceCount: 0, externalPaperCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" })),
+  preview: vi.fn(async () => ({ traceId: "trace-writing", semanticStatus: "used" as const, items: [], sources: [], selectedSourceCount: 0, externalSourceCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" })),
   cancel: vi.fn(async () => true),
 }));
 vi.mock("@research-assistant/workbench-preview/agent-gateway", () => ({
@@ -78,8 +78,11 @@ vi.mock("@research-assistant/workbench-preview/agent-context-gateway", () => ({ 
 vi.mock("@research-assistant/workbench-preview/writing-agent-model-control", () => ({ WritingAgentModelControl: () => null }));
 vi.mock("@research-assistant/workbench-preview/paper-ai-reading-speech-input", () => ({ PaperAiReadingSpeechInput: () => null, speechInputStateLabel: () => "" }));
 vi.mock("@research-assistant/workbench-preview/ai-assistance-gateway", () => ({
-  getAiAssistanceGateway: () => ({ previewConceptRetrieval: retrieval.preview, cancelConceptRetrievalPreview: retrieval.cancel }),
   aiAssistanceErrorMessage: (reason: unknown) => reason instanceof Error ? reason.message : String(reason),
+}));
+vi.mock("@research-assistant/workbench-preview/domain-capabilities", () => ({
+  getOptionalCapability: (id: string, version: number) =>
+    id === "source.retrieval" && version === 1 ? { preview: retrieval.preview, cancel: retrieval.cancel } : undefined,
 }));
 const id = "11111111-1111-4111-8111-111111111111";
 const runningProjection: AgentConversationProjection = { conversationId: id, seq: 1, activeTurn: "turn", turnOrder: ["turn"], turns: new Map([["turn", {

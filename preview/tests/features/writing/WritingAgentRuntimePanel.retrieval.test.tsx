@@ -26,7 +26,7 @@ it("previews global concept retrieval before binding it to the writing submissio
     const textarea = container.querySelector("textarea")!;
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(textarea, "Find related work"); textarea.dispatchEvent(new Event("input", { bubbles: true })); });
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')?.click());
-    const toggle = document.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')!;
+    const toggle = document.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')!;
     await act(async () => { toggle.click(); });
     await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(retrieval.preview).toHaveBeenCalledWith({ clientRequestId: expect.any(String), query: "Find related work" });
@@ -60,11 +60,11 @@ it("retains a retrieval preview when switching conversations and confirms it aft
     const textarea = container.querySelector("textarea")!;
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(textarea, "Find related work"); textarea.dispatchEvent(new Event("input", { bubbles: true })); });
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')?.click());
-    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')?.click());
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')?.click());
     await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
-    expect(container.textContent).toContain("正在检索已接受的概念和来源");
+    expect(container.textContent).toContain("正在检索相关条目和来源");
     await act(async () => render(second));
-    resolvePreview({ traceId: "trace-writing", semanticStatus: "used", seeds: [], edges: [], sources: [], selectedSourceCount: 0, externalPaperCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" });
+    resolvePreview({ traceId: "trace-writing", semanticStatus: "used", items: [], sources: [], selectedSourceCount: 0, externalSourceCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(container.textContent).not.toContain("确认来源并发送");
     await act(async () => render(id));
@@ -77,8 +77,8 @@ it("retains a retrieval preview when switching conversations and confirms it aft
 it("returning a committed preparation to editing retains the consumed trace and requires a fresh retrieval selection for the new R", async () => {
   vi.clearAllMocks();
   const traces = [crypto.randomUUID(), crypto.randomUUID()], consumed = new Set<string>(); let selection = 0;
-  retrieval.preview.mockImplementation(async () => ({traceId: traces[selection++]!, semanticStatus: "used", seeds: [], edges: [], sources: [],
-    selectedSourceCount: 0, externalPaperCount: 0, contextSha256: "a".repeat(64), expiresAt: "later"}));
+  retrieval.preview.mockImplementation(async () => ({traceId: traces[selection++]!, semanticStatus: "used", items: [], sources: [],
+    selectedSourceCount: 0, externalSourceCount: 0, contextSha256: "a".repeat(64), expiresAt: "later"}));
   mocks.prepareWriting.mockImplementation(async request => {
     const trace = request.retrieval.traceId; if (consumed.has(trace)) throw "conflict"; consumed.add(trace);
     return {schemaVersion: 1, conversationId: id, manuscriptId: id, requestId: request.requestId, contextSnapshotId: id, turnId: id,
@@ -97,7 +97,7 @@ it("returning a committed preparation to editing retains the consumed trace and 
     const input = host.querySelector("textarea")!;
     await act(async () => {Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Find related work"); input.dispatchEvent(new Event("input", {bubbles: true}));});
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')!.click());
-    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')!.click());
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')!.click());
     await send(); await confirm();
     expect(consumed).toEqual(new Set([traces[0]])); expect(mocks.startWriting).not.toHaveBeenCalled();
     const first = mocks.prepareWriting.mock.calls[0]![0], notice = vi.mocked(notify.error).mock.calls.at(-1)?.[1];
@@ -134,7 +134,7 @@ it("checks current owner-intent support when confirming a retrieval prepared bef
       textarea.dispatchEvent(new Event("input", {bubbles: true}));
     });
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')?.click());
-    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')!.click());
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')!.click());
     await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
     expect(retrieval.preview).toHaveBeenCalledOnce();
     const confirm = [...container.querySelectorAll("button")].find(button => button.textContent === "确认来源并发送")!;

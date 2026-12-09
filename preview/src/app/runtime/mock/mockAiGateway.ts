@@ -42,7 +42,7 @@ export async function createMockAiGateway(storage: Storage): Promise<AiAssistanc
     },
     listCandidates: async () => [],
     getLatestPaperAnalysisWorkflow: async () => undefined,
-    cancelRun: async () => true, cancelConceptRetrievalPreview: async () => true,
+    cancelRun: async () => true,
   };
   return completeMockGateway({ ...methods, ...mockPaperPortraitGateway(storage) }, "AI");
 }

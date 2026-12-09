@@ -74,7 +74,7 @@ function fixture(identity = crypto.randomUUID()) {
     creation: { createBound: vi.fn(unavailable), createBoundStatus: vi.fn(unavailable) }, metadata: { read: vi.fn(unavailable) }, catalog: { rename: vi.fn(unavailable), renameStatus: vi.fn(unavailable) },
     subtasks: { list: vi.fn(async () => []), reconcile: vi.fn(unavailable), resumeWriting: vi.fn(unavailable) },
     fork: { fork: vi.fn(unavailable), status: vi.fn(unavailable) }, forkOrigin: { read: vi.fn<AgentForkOriginGateway["read"]>(async request => ({ schemaVersion: 1, conversationId: request.conversationId, origin: null })) },
-    retrieval: { previewConceptRetrieval: vi.fn(unavailable), cancelConceptRetrievalPreview: vi.fn(unavailable) },
+    retrieval: { preview: vi.fn(unavailable), cancel: vi.fn(unavailable) },
     model: { getLlmConfiguration: vi.fn(async () => configuration), fetchLlmProviderModels: vi.fn<WritingAgentRuntimeGateways["model"]["fetchLlmProviderModels"]>(async () => ({ providerId: "deepseek", models: [
       { id: "deepseek-v4-pro", displayName: "Mock DeepSeek V4 Pro", description: "", isDefault: true, supportedReasoningEfforts: [] },
     ] })) },
@@ -397,15 +397,15 @@ it("retains injected same-turn steering across view removal and clears only the 
 
 it("keeps a pending retrieval preview in its original storage instead of attaching it to equal conversation IDs elsewhere", async () => {
   const first = adapter(), second = adapter();
-  const preview = { traceId: "mock-trace", semanticStatus: "used" as const, seeds: [], edges: [], sources: [],
-    selectedSourceCount: 0, externalPaperCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" };
+  const preview = { traceId: "mock-trace", semanticStatus: "used" as const, items: [], sources: [],
+    selectedSourceCount: 0, externalSourceCount: 0, contextSha256: "a".repeat(64), expiresAt: "later" };
   let finish!: (value: typeof preview) => void;
-  vi.mocked(first.gateways.retrieval.previewConceptRetrieval).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  vi.mocked(first.gateways.retrieval!.preview).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   await render(first.gateways); await type("Retrieve original sources");
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')!.click());
-  await act(async () => document.body.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')!.click());
+  await act(async () => document.body.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')!.click());
   await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-  expect(first.gateways.retrieval.previewConceptRetrieval).toHaveBeenCalledOnce();
+  expect(first.gateways.retrieval!.preview).toHaveBeenCalledOnce();
   await render(second.gateways); await act(async () => finish(preview));
   expect(host.textContent).not.toContain("确认来源并发送");
   await render(first.gateways);
@@ -422,10 +422,10 @@ it.each(["unchanged", "same text", "references"] as const)("signs only the origi
   const drafts = {persistence, capture: (value: ConversationDraftPort) => {store = value;}};
   const scope = {hostKind: "manuscript" as const, hostId: manuscriptId, conversationId: conversationA}, key = conversationDraftKey(scope);
   const reference: AgentReferenceInput = {type: "mention", name: "source", target: {kind: "file", sourceId: "manuscript", resourceId: "main.tex"}};
-  const preview = {traceId: crypto.randomUUID(), semanticStatus: "used" as const, seeds: [], edges: [], sources: [],
-    selectedSourceCount: 0, externalPaperCount: 0, contextSha256: "a".repeat(64), expiresAt: "later"};
+  const preview = {traceId: crypto.randomUUID(), semanticStatus: "used" as const, items: [], sources: [],
+    selectedSourceCount: 0, externalSourceCount: 0, contextSha256: "a".repeat(64), expiresAt: "later"};
   let resolvePreview!: (value: typeof preview) => void, resolveStart!: (value: AgentWritingStartResponse) => void;
-  vi.mocked(gateways.retrieval.previewConceptRetrieval).mockImplementation(() => new Promise(resolve => {resolvePreview = resolve;}));
+  vi.mocked(gateways.retrieval!.preview).mockImplementation(() => new Promise(resolve => {resolvePreview = resolve;}));
   vi.mocked(gateways.submission.startWriting).mockImplementation(() => new Promise(resolve => {resolveStart = resolve;}));
   await render(gateways, {drafts});
   if (change !== "references") await type("Find related work");
@@ -433,9 +433,9 @@ it.each(["unchanged", "same text", "references"] as const)("signs only the origi
   const originalDraft = structuredClone(store.readStructured(key)), originalRevision = persistence.load().get(key)!.revision;
   const originalWire = serializeAgentSourceReferences(originalDraft, {kind: "manuscript", resourceId: manuscriptId, conversationId: conversationA});
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="添加上下文和工具"]')!.click());
-  await act(async () => document.body.querySelector<HTMLButtonElement>('[aria-label="概念网络检索"]')!.click());
+  await act(async () => document.body.querySelector<HTMLButtonElement>('[aria-label="参考来源检索"]')!.click());
   await submit();
-  expect(gateways.retrieval.previewConceptRetrieval).toHaveBeenCalledExactlyOnceWith({clientRequestId: expect.any(String), query: originalWire.text});
+  expect(gateways.retrieval!.preview).toHaveBeenCalledExactlyOnceWith({clientRequestId: expect.any(String), query: originalWire.text});
   expect(gateways.submission.prepareWriting).not.toHaveBeenCalled();
   if (change === "same text") {
     expect(host.querySelector("textarea")!.disabled).toBe(true);

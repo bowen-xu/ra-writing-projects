@@ -7,7 +7,7 @@ import type {
   AgentSubtaskGateway, AgentTurnGateway, AgentWorkspaceGateway,
   AgentWritingCompactionGateway, AgentSessionGateway,
 } from "@research-assistant/data/agent";
-import type { AiAssistanceGateway } from "@research-assistant/workbench-sdk/ai-assistance";
+import type { SourceRetrievalService } from "@research-assistant/core/ai";
 import type { AgentModelGateway } from "@research-assistant/workbench-sdk/agent-context-controls";
 import type { AgentResourceGateways } from "@research-assistant/workbench-sdk/agent-context-controls";
 import type { AgentCommandGateway } from "@research-assistant/workbench-sdk/agent-submission";
@@ -50,7 +50,7 @@ export interface WritingAgentRuntimeGateways {
   readonly subtasks: Pick<AgentSubtaskGateway, "list" | "subscribe" | "reconcile" | "resumeWriting">;
   readonly fork: AgentForkGateway;
   readonly forkOrigin: AgentForkOriginGateway;
-  readonly retrieval: Pick<AiAssistanceGateway, "previewConceptRetrieval" | "cancelConceptRetrievalPreview">;
+  readonly retrieval?: SourceRetrievalService;
   readonly model: AgentModelGateway;
   readonly messageInspection?: ReadMessageInspection;
   readonly resources?: AgentResourceGateways;

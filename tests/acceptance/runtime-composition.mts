@@ -3,7 +3,7 @@ import {readFile} from "node:fs/promises";
 import path from "node:path";
 import {RuntimePluginCatalog} from "../../../../ra-workbench/services/core/src/runtime-plugins/index.mts";
 import {resolveRuntimePluginDiscovery, createRuntimePluginLoader} from "../../../../ra-workbench/apps/web/src/core/runtime/plugins/loader.ts";
-import {coreCapabilities} from "../../../../ra-workbench/apps/web/src/app/coreCapabilities.ts";
+import {desktopCoreCapabilities} from "../../../../ra-workbench/apps/web/src/app/coreCapabilities.ts";
 
 const root = path.resolve(import.meta.dirname, "../../../..");
 const workbench = path.join(root, "ra-workbench");
@@ -35,10 +35,10 @@ try {
     // internal JsonValue uses BigInt for the same integer tokens.
     manifest: toTransportJson(manifest),
   }))};
-  const resolution = resolveRuntimePluginDiscovery(discovered, coreCapabilities);
+  const resolution = resolveRuntimePluginDiscovery(discovered, desktopCoreCapabilities);
   assert.deepEqual(resolution.packages.map(({manifest}) => manifest.id), ["literature_library", "writing_projects", "note_manager"]);
   assert.equal(resolution.unavailableOptional.length, 0);
-  assert.ok(resolution.bindings.some(binding => binding.pluginId === "writing_projects" && binding.capabilityId === "literature.citations"));
+  assert.ok(resolution.bindings.some(binding => binding.pluginId === "writing_projects" && binding.capabilityId === "source.citations"));
   assert.ok(resolution.bindings.some(binding => binding.pluginId === "note_manager" && binding.capabilityId === "writing.note-catalog"));
 
   // The writing plugin must remain usable when the optional literature
@@ -47,28 +47,28 @@ try {
   // becomes an explicit diagnostic and never blocks Core capabilities or
   // module loading.
   const writingOnly = {packages: discovered.packages.filter(item => item.manifest.id === "writing_projects")};
-  const writingOnlyResolution = resolveRuntimePluginDiscovery(writingOnly, coreCapabilities);
+  const writingOnlyResolution = resolveRuntimePluginDiscovery(writingOnly, desktopCoreCapabilities);
   assert.deepEqual(writingOnlyResolution.packages.map(({manifest}) => manifest.id), ["writing_projects"]);
   assert.ok(writingOnlyResolution.unavailableOptional.some(diagnostic =>
     diagnostic.code === "plugin_dependency_missing" && diagnostic.pluginId === "writing_projects" && diagnostic.dependencyId === "literature_library"));
   assert.ok(writingOnlyResolution.unavailableOptional.some(diagnostic =>
-    diagnostic.code === "plugin_capability_missing" && diagnostic.pluginId === "writing_projects" && diagnostic.capabilityId === "literature.citations"));
+    diagnostic.code === "plugin_capability_missing" && diagnostic.pluginId === "writing_projects" && diagnostic.capabilityId === "source.citations"));
   const writingOnlyImports: string[] = [];
   const writingOnlyLoader = createRuntimePluginLoader({
     gateway: {discover: async () => writingOnly},
-    coreCapabilities,
+    coreCapabilities: desktopCoreCapabilities,
     importModule: async entryUrl => {writingOnlyImports.push(entryUrl); return {activate() {}, deactivate() {}};},
   });
   const writingOnlyLoaded = await writingOnlyLoader.load();
   assert.deepEqual(writingOnlyLoaded.plugins.map(plugin => plugin.manifest.id), ["writing_projects"]);
   assert.equal(writingOnlyImports.length, 1);
   assert.ok(writingOnlyLoaded.unavailableOptional.some(diagnostic =>
-    diagnostic.code === "plugin_capability_missing" && diagnostic.capabilityId === "literature.citations"));
+    diagnostic.code === "plugin_capability_missing" && diagnostic.capabilityId === "source.citations"));
 
   const imports: string[] = [];
   const loader = createRuntimePluginLoader({
     gateway: {discover: async () => discovered},
-    coreCapabilities,
+    coreCapabilities: desktopCoreCapabilities,
     importModule: async entryUrl => {imports.push(entryUrl); return {activate() {}};},
   });
   const loaded = await loader.load();

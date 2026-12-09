@@ -9,7 +9,8 @@ import { PREVIEW_PAPER_ID, PREVIEW_ATTACHMENT_ID } from "./mockSeed";
 export async function seedNoteIndexFixture(storage: Storage, writing: WritingGateway, notes: NotesGateway): Promise<void> {
   await seedPagination(storage);
   if (storage.getItem("note-index-fixture-v1")) return;
-  const paper = await notes.createLiteratureNote(PREVIEW_PAPER_ID);
+  const paper = await notes.createPage({ title: "文献笔记" });
+  await notes.upsertLink({ sourcePageId: paper.page.id, target: { kind: "paper", id: PREVIEW_PAPER_ID, labelSnapshot: "文献" }, relation: "derived_from" });
   const saved = await notes.saveDocument({ document: createNoteDocumentFromText(paper.page.id, "算法梳理：比较推理过程与实验结果，供跨文献研究使用。", () => noteBlockId(crypto.randomUUID())), expectedRevision: 0, saveReason: "manual" });
   await notes.updatePage({ pageId: saved.page.id, title: "算法梳理（独立文献笔记）", isFavorite: true, expectedRevision: saved.page.revision });
   const sticky = await notes.createReadingNote({ itemId: PREVIEW_PAPER_ID, attachmentId: PREVIEW_ATTACHMENT_ID,

@@ -1,8 +1,8 @@
-import type { AiCandidate, AiRun, PaperAnalysisWorkflow } from "@research-assistant/core/ai";
+import type { AiCandidate, AiRun } from "@research-assistant/core/ai";
 import type { StructuredResource, StructuredWriteResult } from "@research-assistant/core/structured-resources";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import type { StructuredResourceGateway } from "@research-assistant/workbench-preview/structured-resource-gateway";
-import { getLiteratureAiCandidateGateway } from "@research-assistant/literature-library-preview";
+import { getLiteratureAiCandidateGateway, type LiteratureAiCandidateGateway, type PaperAnalysisWorkflow } from "@research-assistant/literature-library-preview";
 import type { MockInternalToolStep } from "./mockInternalToolStep";
 
 export interface MockStructuredGenerationTask {
@@ -104,9 +104,9 @@ export async function persistMockStructuredTask(
 }
 
 /** Mock generation keeps template adoption and writes at the normal resource boundary. */
-export function mockStructuredGeneration(ai: AiAssistanceGateway, resources: StructuredResourceGateway,
+export function mockStructuredGeneration(ai: AiAssistanceGateway & Partial<LiteratureAiCandidateGateway>, resources: StructuredResourceGateway,
   execute: (task: MockStructuredGenerationTask) => Promise<void> = task => persistMockStructuredTask(resources, task),
-): AiAssistanceGateway {
+): AiAssistanceGateway & Partial<LiteratureAiCandidateGateway> {
   async function apply(runId: string, paperId: string, kind: MockStructuredGenerationTask["kind"],
     owner: {run?: AiRun; workflow?: PaperAnalysisWorkflow}): Promise<void> {
     const candidate = (await getLiteratureAiCandidateGateway().listCandidates()).find(value => value.runId === runId);
@@ -134,6 +134,7 @@ export function mockStructuredGeneration(ai: AiAssistanceGateway, resources: Str
     },
     startPaperAnalysis: async draft => {
       await resources.importLegacy({requestId: crypto.randomUUID(), paperId: draft.paperId});
+      if (typeof ai.startPaperAnalysis !== "function") throw new Error("预览缺少论文分析工作流网关");
       const workflow = await ai.startPaperAnalysis(draft);
       const candidateId = workflow.turns.find(value => value.kind === "paper_overview")?.candidateId;
       const candidate = (await getLiteratureAiCandidateGateway().listCandidates()).find(value => value.id === candidateId);

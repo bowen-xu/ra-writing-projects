@@ -52,7 +52,11 @@ export async function mockContextCatalog(query: string): Promise<readonly AgentC
     ...paper.attachments.filter(file => file.mimeType === "application/pdf").map(file => part({kind: "paper", resourceId: paper.id, attachmentId: file.id}, file.displayName)),
     part({kind: "paperNotes", resourceId: paper.id, excludedNoteIds: []}, "阅读笔记"),
     ...reading.filter(note => note.source.paperId === paper.id && note.pageId).map(note => ({...part({kind: "note", resourceId: note.pageId!}, `阅读笔记 · ${note.source.pageLabel ?? note.source.pageIndex + 1}`), selected: false})),
-    ...(await getNotesGateway().listLiteratureNotes(paper.id)).map(note => ({...part({kind:"note",resourceId:note.page.id},note.page.title),selected:false})),
+    ...(await (async () => {
+      const links = await getNotesGateway().listBacklinks("paper", paper.id);
+      const ids = new Set(links.filter(link => link.sourceBlockId === undefined && link.relation === "derived_from").map(link => link.sourcePageId));
+      return notes.filter(note => ids.has(note.id)).map(note => ({...part({kind:"note",resourceId:note.id},note.title),selected:false}));
+    })()),
     ...(hasStructured ? paperResources.filter(value=>value.paperId===paper.id).map(value=>part({kind:"structuredObject",resourceId:value.id},value.title)) : [part({kind:"paperPortrait",resourceId:paper.id},"文献画像")]),
   ]}})));
   if(hasStructured) {

@@ -11,7 +11,8 @@ const BLOCK_ID = "30000000-0000-4000-8000-000000000002";
 export async function seedSourceNavigationFixture(storage: Storage, agents: MockIndependentAgents,
   notes: NotesGateway, writing: WritingGateway): Promise<void> {
   if (!agents.has(CONVERSATION_ID)) {
-    const page = await notes.createLiteratureNote(PREVIEW_PAPER_ID);
+    const page = await notes.createPage({ title: "文献笔记" });
+    await notes.upsertLink({ sourcePageId: page.page.id, target: { kind: "paper", id: PREVIEW_PAPER_ID, labelSnapshot: "合成文献" }, relation: "derived_from" });
     await notes.saveDocument({expectedRevision: page.page.revision, saveReason: "manual", document: {...page.document, blocks: [{
       id: noteBlockId(BLOCK_ID), type: "paragraph", props: {}, children: [],
       content: {kind: "inline", items: [{type: "text", text: "这是用于预览来源定位的文献笔记。\n第二行用于测试块内行列定位。", styles: []}]},

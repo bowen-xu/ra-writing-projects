@@ -1,8 +1,8 @@
 import type { StructuredResourceGateway } from "@research-assistant/workbench-preview/structured-resource-gateway";
 import type { AgentContextState } from "@research-assistant/core/agent";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
-import type { AiRun, PaperAnalysisWorkflow } from "@research-assistant/core/ai";
-import { getLiteratureAiCandidateGateway, getLiteratureGateway } from "@research-assistant/literature-library-preview";
+import type { AiRun } from "@research-assistant/core/ai";
+import { getLiteratureAiCandidateGateway, getLiteratureGateway, type LiteratureAiCandidateGateway, type PaperAnalysisWorkflow } from "@research-assistant/literature-library-preview";
 import type { MockIndependentAgents } from "./MockIndependentAgents";
 import { mockStructuredConversationContext } from "./mockStructuredContext";
 import { mockContextGrants } from "./mockContextGrants";
@@ -11,7 +11,7 @@ import { mockStructuredGeneration, type MockStructuredGenerationTask } from "./m
 import { executeMockInternalTask } from "./mockInternalTaskExecution";
 
 /** Mock only workflow/journal I/O; the normal catalog and chat render this history. */
-export function mockInternalConversations(ai: AiAssistanceGateway, agents: MockIndependentAgents, storage: Storage, resources?: StructuredResourceGateway, saveContext?: (id:string,state:AgentContextState)=>void, readContext?: (id:string)=>AgentContextState|undefined): AiAssistanceGateway {
+export function mockInternalConversations(ai: AiAssistanceGateway & Partial<LiteratureAiCandidateGateway>, agents: MockIndependentAgents, storage: Storage, resources?: StructuredResourceGateway, saveContext?: (id:string,state:AgentContextState)=>void, readContext?: (id:string)=>AgentContextState|undefined): AiAssistanceGateway & Partial<LiteratureAiCandidateGateway> {
   const pending = new Map<string, Promise<PaperAnalysisWorkflow>>();
   const portraitRuns = new Map<string, {paperId: string; run: AiRun}>(JSON.parse(storage.getItem("internal-portrait-runs") ?? "[]"));
   const savePortraits = () => storage.setItem("internal-portrait-runs", JSON.stringify([...portraitRuns]));
@@ -125,6 +125,7 @@ export function mockInternalConversations(ai: AiAssistanceGateway, agents: MockI
     startPaperAnalysis: async draft => {
       const conversationId = await generationConversation(draft.paperId);
       if (!resources) {
+        if (typeof ai.startPaperAnalysis !== "function") throw new Error("预览缺少论文分析工作流网关");
         const workflow = await ai.startPaperAnalysis(draft);
         storage.setItem(`internal-workflow-conversation:${workflow.id}`, conversationId);
         return journal(workflow);
@@ -135,10 +136,11 @@ export function mockInternalConversations(ai: AiAssistanceGateway, agents: MockI
         storage.setItem(key, conversationId);
         await executeTask(task, conversationId, crypto.randomUUID());
       });
+      if (typeof generation.startPaperAnalysis !== "function") throw new Error("预览缺少论文分析工作流网关");
       return {...await generation.startPaperAnalysis(draft), conversationId};
     },
     getLatestPaperAnalysisWorkflow: async paperId => {
-      const workflow = await ai.getLatestPaperAnalysisWorkflow(paperId);
+      const workflow = await ai.getLatestPaperAnalysisWorkflow?.(paperId);
       return workflow ? journal(workflow) : workflow;
     },
   };

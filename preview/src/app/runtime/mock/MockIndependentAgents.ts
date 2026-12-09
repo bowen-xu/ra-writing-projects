@@ -249,7 +249,7 @@ export class MockIndependentAgents {
                 }
                 else if (resource.kind === "paperNotes") {
                     const notes=(await getNotesGateway().listReadingNotes()).filter(note => note.source.paperId === resource.resourceId && note.pageId).map(note => note.pageId!);
-                    const pages=(await getNotesGateway().listLiteratureNotes(resource.resourceId)).map(note => note.page.id);
+                    const pages=(await getNotesGateway().listBacklinks("paper", resource.resourceId)).filter(link => link.sourceBlockId === undefined && link.relation === "derived_from").map(link => link.sourcePageId);
                     for (const id of new Set([...notes,...pages])) if (!resource.excludedNoteIds.includes(id)) context.push(...await this.materialize([{kind:"note",resourceId:id}]));
                 }
                 else if (resource.kind === "paperMetadata" || resource.kind === "paperPortrait") {

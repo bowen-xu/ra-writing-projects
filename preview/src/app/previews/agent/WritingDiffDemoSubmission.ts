@@ -16,7 +16,7 @@ import { writingDemoPatch } from "./WritingDemoPatchContract";
 import { WritingDemoResponseSequence, type WritingDemoResponseTexts, type WritingDemoPatchFailure } from "./WritingDemoResponseSequence";
 import { WritingDemoSingleText } from "./WritingDemoSingleText";
 import {mockWritingStartHasHistoricalManuscript, mockWritingStartUnconfirmed, observeMockWritingStart} from "./MockWritingStartObservation";
-import { DEFAULT_DEMO_TEXT_PACING, type WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
+import { DEFAULT_DEMO_TEXT_PACING, type DemoAgentTextPacing } from "@research-assistant/workbench-preview/demo-agent-text-stream";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 interface Prepared {
   readonly purpose?: MockWritingPreparationPurpose;
@@ -105,7 +105,7 @@ export class WritingDiffDemoSubmission {
   contextSources: ((resources: readonly import("@research-assistant/core/agent").AgentContextResource[], primaryManuscriptId?:string) => Promise<readonly import("@research-assistant/core/agent").AgentContextText[]>) | undefined;
   retrievalPreparation: ((request: AgentWritingPrepareRequest) => Promise<MockWritingPreparationSources>) | undefined;
   private textPacing = DEFAULT_DEMO_TEXT_PACING;
-  private readonly readTextPacing = (): WritingDemoTextPacing => this.textPacing;
+  private readonly readTextPacing = (): DemoAgentTextPacing => this.textPacing;
   singleTextResponse: string | undefined;
   multipleResponses = false;
   progressiveFeedback = false;
@@ -377,7 +377,7 @@ export class WritingDiffDemoSubmission {
     delete value.retryAttemptId;
     value.reconnectFailures = 0;
   }
-  setTextPacing(pacing: WritingDemoTextPacing): void {
+  setTextPacing(pacing: DemoAgentTextPacing): void {
     if (!Number.isInteger(pacing.charactersPerChunk) || pacing.charactersPerChunk < 1
       || !Number.isFinite(pacing.intervalMs) || pacing.intervalMs < 10) throw new Error("模拟文字速度无效");
     this.textPacing = { ...pacing };

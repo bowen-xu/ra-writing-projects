@@ -4,8 +4,8 @@ import { AgentCanvasShell, AgentCanvasHost } from "@research-assistant/workbench
 import { DeveloperModeToggle } from "@research-assistant/workbench-preview/developer-mode";
 import { LLM_CONFIGURATION_CHANGED_EVENT } from "@research-assistant/workbench-preview/llm-configuration-events";
 import { SpeechInputAdapterProvider } from "@research-assistant/workbench-preview/speech-input-adapter";
-import { writingDemoSpeechAdapter } from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
-import type { WritingDemoModelMode } from "@research-assistant/workbench-preview/writing-demo-model-gateway";
+import { demoAgentSpeechAdapter } from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
+import type { DemoAgentModelMode } from "@research-assistant/workbench-preview/demo-agent-model-gateway";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WritingAgentRuntimePanel } from "../../../../../src/features/writing/WritingAgentRuntimePanel";
@@ -51,7 +51,7 @@ function createBackend(scenario: FileScenario = "text", fault: WritingDiffDemoFa
 }
 export function WritingEditorDiffDemo(): React.JSX.Element {
   const [backend, setBackend] = useState(createBackend);
-  return <SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider key={backend.runtime.identity}><WritingDiffDemoHost backend={backend}
+  return <SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider key={backend.runtime.identity}><WritingDiffDemoHost backend={backend}
     onReset={() => setBackend(createBackend(backend.scenario))}
     onScenario={scenario => setBackend(createBackend(scenario, backend.storage.fault))} /></AgentDraftProvider></SpeechInputAdapterProvider>;
 }
@@ -61,7 +61,7 @@ function WritingDiffDemoHost({ backend, onReset, onScenario }: { readonly backen
   const documents = useWritingDiffDemoDocuments(storage, DEMO_SCOPE.manuscriptId, agent);
   const fileSessions = documents.files;
   const history = useWritingAgentHistory(DEMO_SCOPE.manuscriptId, runtime.history);
-  const [modelMode, setModelMode] = useState<WritingDemoModelMode>("default");
+  const [modelMode, setModelMode] = useState<DemoAgentModelMode>("default");
   const [composerPreparing, setComposerPreparing] = useState(false);
   const [responseMode, setResponseMode] = useState<"files" | "text">("files");
   const [durationSeconds, setDurationSeconds] = useState(3);
@@ -143,7 +143,7 @@ function WritingDiffDemoHost({ backend, onReset, onScenario }: { readonly backen
         <option value="diskConfirm">最后文件的磁盘签收日志失败</option>
       </select></label>
       <label>模拟模型选择 <select aria-label="模拟模型选择" value={modelMode} onChange={event => {
-        const value = event.currentTarget.value as WritingDemoModelMode;
+        const value = event.currentTarget.value as DemoAgentModelMode;
         runtime.setModelMode(value); setModelMode(value); window.dispatchEvent(new Event(LLM_CONFIGURATION_CHANGED_EVENT));
       }}><option value="default">默认模型列表</option><option value="openai">OpenAI 推理强度与 Fast mode</option></select></label>
       <label>模拟文件场景 <select aria-label="模拟文件场景" value={backend.scenario} disabled={documents.restarting}

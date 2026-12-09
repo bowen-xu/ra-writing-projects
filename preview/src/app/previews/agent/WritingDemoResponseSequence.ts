@@ -4,9 +4,9 @@ import { WritingDemoFeedback } from "./WritingDemoFeedback";
 import type { DemoChange } from "./WritingDiffFixtures";
 import type { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
-import type { WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
+import type { DemoAgentTextPacing } from "@research-assistant/workbench-preview/demo-agent-text-stream";
 import { writingDemoPatch } from "./WritingDemoPatchContract";
-import { writingDemoResponseMessages } from "@research-assistant/workbench-preview/writing-demo-messages";
+import { demoAgentResponseMessages } from "@research-assistant/workbench-preview/demo-agent-messages";
 
 export type WritingDemoResponseTexts = readonly [string, string, string, string];
 export type WritingDemoPatchFailure = "persistent" | "once";
@@ -18,7 +18,7 @@ export class WritingDemoResponseSequence {
   private feedback: WritingDemoFeedback | undefined;
   private readonly contents: Map<string, string>;
   constructor(private readonly buffers: readonly AgentWorkspaceBuffer[], private readonly progressive = false,
-    private readonly responseTexts?: WritingDemoResponseTexts, private readonly pacing?: () => WritingDemoTextPacing,
+    private readonly responseTexts?: WritingDemoResponseTexts, private readonly pacing?: () => DemoAgentTextPacing,
     private readonly patchFailure?: WritingDemoPatchFailure) {
     this.contents = new Map(buffers.map(buffer => [buffer.path, buffer.text]));
   }
@@ -49,7 +49,7 @@ export class WritingDemoResponseSequence {
     if (this.index === 0) {
       respond({ name: "research_read_file", arguments: { path: `source://writings/${admission.scope.manuscriptId}/${file.path}` },
         output: { text: before, startChar: 0, nextChar: null }, text: this.patchFailure
-          ? "已读取当前稿件，接下来尝试修改。" : this.responseTexts?.[0] ?? writingDemoResponseMessages[0] });
+          ? "已读取当前稿件，接下来尝试修改。" : this.responseTexts?.[0] ?? demoAgentResponseMessages[0] });
     } else if (this.patchFailure && this.index === 1) {
       const patch = writingDemoPatch(admission.scope.manuscriptId, [{ path: file.path, kind: "modified", before, after: before + "\n% Mock Agent: update\n" }]);
       respond({ ...patch, isError: true, output: { status: "failed", code: "file_write_failed",
@@ -70,11 +70,11 @@ export class WritingDemoResponseSequence {
         : before + "\\begin{abstract}\nThis mock manuscript studies reproducible research agents.\n\\end{abstract}\n";
       this.contents.set(file.path, after);
       respond({ ...writingDemoPatch(admission.scope.manuscriptId, [{ path: file.path, kind: "modified", before, after }]), text: this.patchFailure === "once"
-        ? "重试成功，修改工具已确认写入。接下来检查结果。" : this.responseTexts?.[this.index] ?? writingDemoResponseMessages[this.index === 1 ? 1 : 2] });
+        ? "重试成功，修改工具已确认写入。接下来检查结果。" : this.responseTexts?.[this.index] ?? demoAgentResponseMessages[this.index === 1 ? 1 : 2] });
     } else {
       respond({ name: "research_exec_command", arguments: { command: "mock-validate-manuscript" },
         output: { state: "finished", exitCode: 0, output: this.patchFailure ? "retry result validated" : "keywords and abstract validated" },
-        text: this.patchFailure ? "检查通过，本轮修改已完成。" : this.responseTexts?.[3] ?? writingDemoResponseMessages[3] });
+        text: this.patchFailure ? "检查通过，本轮修改已完成。" : this.responseTexts?.[3] ?? demoAgentResponseMessages[3] });
     }
     if (!this.progressive) this.index++;
     return !this.progressive;

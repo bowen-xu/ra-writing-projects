@@ -13,7 +13,7 @@ import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import {WritingSubmissionController, resetWritingSubmissionControllersForTests} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanup: (() => void | Promise<void>)[] = [];
@@ -56,7 +56,7 @@ async function mount(f: Awaited<ReturnType<typeof fixture>>) {
     return <WritingAgentRuntimePanel gateways={f.runtime.gateways} {...f.scope} conversationTitle="启动恢复" activePath={undefined} content="" contentHash={undefined}
       files={[]} messages={messages} projection={history.projection} historyReady={history.status === "ready"} onSubmissionAdmitted={onAdmitted} open onOpenChange={() => {}}/>;
   }
-  await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+  await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
   await vi.waitFor(() => expect(action(error.mock.calls.at(-1)?.[1], "primary").label).toBe("核对原启动"));
   expect(error.mock.calls.at(-1)?.[1]?.dismissible).toBe(false);
   return {error, onAdmitted, host};

@@ -1,12 +1,12 @@
 import type { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
-import { WritingDemoTextStream, type WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
+import { DemoAgentTextStream, type DemoAgentTextPacing } from "@research-assistant/workbench-preview/demo-agent-text-stream";
 
 /** Timed provider/tool events, consumed by the production history projection. */
 export class WritingDemoFeedback {
   static readonly waitSteps = 3;
   private stage = 0;
-  private readonly textStream: WritingDemoTextStream;
+  private readonly textStream: DemoAgentTextStream;
   private readonly callId = crypto.randomUUID();
   private readonly itemId = crypto.randomUUID();
   private messageId = crypto.randomUUID();
@@ -14,7 +14,7 @@ export class WritingDemoFeedback {
     readonly name: string; readonly arguments: unknown; readonly output: unknown; readonly text: string;
     readonly phase?: "commentary" | "finalAnswer";
     readonly isError?: boolean;
-  }, pacing?: () => WritingDemoTextPacing) { this.textStream = new WritingDemoTextStream(step.text, pacing); }
+  }, pacing?: () => DemoAgentTextPacing) { this.textStream = new DemoAgentTextStream(step.text, pacing); }
   restartIncompleteResponse(): void {
     if (!this.isStreaming) return;
     this.stage = 2; // Tool call/result already completed; regenerate only text.

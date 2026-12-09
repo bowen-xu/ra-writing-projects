@@ -1,7 +1,7 @@
 import { mockPaperPortraitGateway } from "@research-assistant/literature-library-preview";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import type { LlmConfiguration, LlmModelRoute } from "@research-assistant/core/ai";
-import { createWritingDemoModelGateway } from "@research-assistant/workbench-preview/writing-demo-model-gateway";
+import { createDemoAgentModelGateway } from "@research-assistant/workbench-preview/demo-agent-model-gateway";
 
 /** Missing AI scenarios report an explicit mock error; never use a provider. */
 export function completeMockGateway<T extends object>(methods: Partial<T>, name: string): T {
@@ -12,7 +12,7 @@ export function completeMockGateway<T extends object>(methods: Partial<T>, name:
   } }) as T;
 }
 export async function createMockAiGateway(storage: Storage): Promise<AiAssistanceGateway> {
-  const model = createWritingDemoModelGateway();
+  const model = createDemoAgentModelGateway();
   const initial = await model.gateway.getLlmConfiguration();
   model.setMode("openai");
   const openai = await model.gateway.getLlmConfiguration();

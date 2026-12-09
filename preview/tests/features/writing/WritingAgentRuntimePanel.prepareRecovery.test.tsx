@@ -16,7 +16,7 @@ import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects
 import {WritingSubmissionController, acquireWritingSubmissionController, releaseWritingSubmissionController,
   resetWritingSubmissionControllersForTests} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
@@ -72,7 +72,7 @@ async function mount(f: Awaited<ReturnType<typeof fixture>>) {
       files={files} messages={messages} projection={history.projection} historyReady={history.status === "ready"}
       onSubmissionAdmitted={admitted} open onOpenChange={() => {}}/>;
   }
-  await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+  await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
   await vi.waitFor(() => expect(action(error.mock.calls.at(-1)?.[1], "primary").label).toBe("核对原准备"));
   expect(error.mock.calls.at(-1)?.[1]?.dismissible).toBe(false);
   return {error, admitted, host, unmount};

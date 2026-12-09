@@ -12,7 +12,7 @@ import { WritingDiffDemoStorage } from "@research-assistant/writing-projects-pre
 import { WritingDiffDemoAgentStorage } from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";
 import { createWritingDiffDemoRuntime } from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import { SpeechInputAdapterProvider } from "@research-assistant/workbench-preview/speech-input-adapter";
-import { writingDemoSpeechAdapter } from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import { demoAgentSpeechAdapter } from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import { resetWritingCompactionOwnersForTests } from "@research-assistant/writing-projects-preview/writing-compaction-controller";
 import { WritingAgentRuntimePanel } from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 
@@ -57,7 +57,7 @@ it("reloads the current queue after a delayed settlement of an externally prepar
   }
   const button = (label: string) => [...host.querySelectorAll("button")].find(item => item.textContent === label)!;
   try {
-    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await vi.waitFor(() => expect(button("处理消息")?.disabled).toBe(false));
     expect(start).not.toHaveBeenCalled();
     await act(async () => button("处理消息").click());

@@ -4,7 +4,7 @@ import { AppRuntimeProvider } from "@research-assistant/workbench-preview/app-ru
 import { ApplicationKeyboardPolicy } from "@research-assistant/workbench-preview/application-keyboard-policy";
 import { StructuredResourceStartupGate } from "@research-assistant/workbench-preview/structured-resource-startup-gate";
 import { SpeechInputAdapterProvider } from "@research-assistant/workbench-preview/speech-input-adapter";
-import { writingDemoSpeechAdapter } from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import { demoAgentSpeechAdapter } from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ApplicationScrollbars } from "@research-assistant/workbench-preview/application-scrollbars";
@@ -61,6 +61,6 @@ async function bootstrap(): Promise<void> {
         {...(runtime.noteRecovery ? {initialLocation: {view: "notes" as const, notePageId: runtime.noteRecovery.pageId}} : {})}
       />
   </ProductionWorkbenchRoot>}</DeveloperModeProvider>;
-  renderApplication(<AppRuntimeProvider runtime={runtime}><StructuredResourceStartupGate runtime={runtime}>{runtime.mode === "preview" ? <SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}>{app}</SpeechInputAdapterProvider> : app}</StructuredResourceStartupGate></AppRuntimeProvider>);
+  renderApplication(<AppRuntimeProvider runtime={runtime}><StructuredResourceStartupGate runtime={runtime}>{runtime.mode === "preview" ? <SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}>{app}</SpeechInputAdapterProvider> : app}</StructuredResourceStartupGate></AppRuntimeProvider>);
 }
 void bootstrap().catch(error => { if (rootElement) rootElement.textContent = error instanceof Error ? error.message : "应用启动失败"; });

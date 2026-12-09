@@ -14,7 +14,7 @@ import { readWritingSubmissionBuffers } from "../../../../../src/features/writin
 import { WritingAgentRuntimePanel } from "../../../../../src/features/writing/WritingAgentRuntimePanel";
 import { useWritingAgentHistory } from "../../../../../src/features/writing/useWritingAgentHistory";
 import { SpeechInputAdapterProvider } from "@research-assistant/workbench-preview/speech-input-adapter";
-import { writingDemoSpeechAdapter } from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import { demoAgentSpeechAdapter } from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import { AgentCanvasShell, AgentCanvasHost, useAgentCanvasHostVisible } from "@research-assistant/workbench-preview/agent-canvas-shell";
 import { AgentCanvasPreviewFrame } from "@research-assistant/workbench-preview/agent-canvas-preview-frame";
 import { AgentCanvasScenarioControls, CanvasControlGroup } from "@research-assistant/workbench-preview/agent-canvas-scenario-controls";
@@ -48,7 +48,7 @@ import {diagnosticError} from "@research-assistant/workbench-preview/diagnostic-
 
 export function NativeAgentCanvasPreview(): React.JSX.Element {
   const preview=getAppRuntime().nativeAgentPreview;if(!preview)throw new Error("原生 Agent 预览尚未初始化。");
-  return <AgentConversationAdaptersProvider WritingSession={WritingConversationSession}><WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><NativeAgentCanvasRuntime preview={preview}/></SpeechInputAdapterProvider></WorkspaceTabsProvider></AgentConversationAdaptersProvider>;
+  return <AgentConversationAdaptersProvider WritingSession={WritingConversationSession}><WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><NativeAgentCanvasRuntime preview={preview}/></SpeechInputAdapterProvider></WorkspaceTabsProvider></AgentConversationAdaptersProvider>;
 }
 function NativeAgentCanvasRuntime({preview}:{readonly preview:NativeAgentPreview}):React.JSX.Element{
   const storage=getAppRuntime().storage;

@@ -1,13 +1,13 @@
 import type { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
-import { WritingDemoTextStream, type WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
+import { DemoAgentTextStream, type DemoAgentTextPacing } from "@research-assistant/workbench-preview/demo-agent-text-stream";
 
 /** One final-answer item; only gateway events are mocked, never UI markup. */
 export class WritingDemoSingleText {
   private started = false;
   private itemId = crypto.randomUUID();
-  private readonly textStream: WritingDemoTextStream;
-  constructor(text: string, pacing?: () => WritingDemoTextPacing) { this.textStream = new WritingDemoTextStream(text, pacing); }
+  private readonly textStream: DemoAgentTextStream;
+  constructor(text: string, pacing?: () => DemoAgentTextPacing) { this.textStream = new DemoAgentTextStream(text, pacing); }
   restartIncompleteResponse(): void {
     if (!this.started || !this.remainingSteps) return;
     this.started = false;

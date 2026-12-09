@@ -1,7 +1,7 @@
 import { AgentCanvasPreviewFrame } from "@research-assistant/workbench-preview/agent-canvas-preview-frame";
 import { AgentCanvasScenarioControls, CanvasControlGroup } from "@research-assistant/workbench-preview/agent-canvas-scenario-controls";
 import { isAgentCanvasScenario, type AgentCanvasScenario } from "@research-assistant/workbench-preview/agent-canvas-scenario";
-import { writingDemoSingleMessage } from "@research-assistant/workbench-preview/writing-demo-messages";
+import { demoAgentSingleMessage } from "@research-assistant/workbench-preview/demo-agent-messages";
 import {useTextDocuments} from "@research-assistant/workbench-preview/use-text-documents";
 import {WorkspaceTabsProvider,WorkspaceTabBar} from "@research-assistant/workbench-preview/workspace-tabs";
 import { AgentCanvasShell, AgentCanvasHost } from "@research-assistant/workbench-preview/agent-canvas-shell";
@@ -15,13 +15,13 @@ import { WritingDemoSubmissionStates, type WritingDemoSubmissionScenario } from 
 import { WritingDemoMetadataState } from "../../../../agent/WritingDemoMetadataState";
 import { StreamRevealDurationProvider } from "@research-assistant/workbench-preview/stream-reveal";
 import { DEFAULT_CANVAS_TEXT_SETTINGS, type CanvasTextSettings } from "@research-assistant/workbench-preview/agent-canvas-text-settings";
-import { DEFAULT_DEMO_TEXT_PACING, type WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
+import { DEFAULT_DEMO_TEXT_PACING, type DemoAgentTextPacing } from "@research-assistant/workbench-preview/demo-agent-text-stream";
 import { SpeechInputAdapterProvider } from "@research-assistant/workbench-preview/speech-input-adapter";
-import { writingDemoSpeechAdapter } from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import { demoAgentSpeechAdapter } from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingDiffDemoStorage} from "../../../../agent/WritingDiffDemoStorage";
 import {WritingDiffDemoAgentStorage} from "./WritingDiffDemoAgentStorage";
 import {createWritingDiffDemoRuntime} from "./writingDiffDemoRuntime";
-import {writingDemoMarkdownMessages} from "@research-assistant/workbench-preview/writing-demo-markdown-messages";
+import {demoAgentMarkdownMessages} from "@research-assistant/workbench-preview/demo-agent-markdown-messages";
 import {WritingAgentRuntimePanel} from "../../../../../src/features/writing/WritingAgentRuntimePanel";
 import {useWritingAgentHistory} from "../../../../../src/features/writing/useWritingAgentHistory";
 import {insertAgentReference, serializeAgentSourceReferences, type AgentSubmissionPreview} from "@research-assistant/core/agent";
@@ -30,7 +30,7 @@ import { getAppRuntime } from "@research-assistant/workbench-preview/app-runtime
 import { NativeAgentCanvasPreview } from "./NativeAgentCanvasPreview";
 const manuscriptId="00000000-0000-4000-8000-000000000002",conversationId="00000000-0000-4000-8000-000000000001";
 type Scenario=AgentCanvasScenario;
-function createBackend(scenario:Scenario="running",durationMinutes=scenario==="multiple"||scenario==="markdown"?.05:60,pacing:WritingDemoTextPacing=DEFAULT_DEMO_TEXT_PACING,compactionDurationMs=DEFAULT_CANVAS_TEXT_SETTINGS.compactionDurationMs){
+function createBackend(scenario:Scenario="running",durationMinutes=scenario==="multiple"||scenario==="markdown"?.05:60,pacing:DemoAgentTextPacing=DEFAULT_DEMO_TEXT_PACING,compactionDurationMs=DEFAULT_CANVAS_TEXT_SETTINGS.compactionDurationMs){
  const text="\\documentclass{article}\n\\keywords{research, agent}\n";
  const storage=new WritingDiffDemoStorage(manuscriptId,[{path:"sn-article.tex",kind:"modified",before:text,after:text,additions:0,deletions:0}]);
  const agent=new WritingDiffDemoAgentStorage(storage,undefined);
@@ -45,8 +45,8 @@ function createBackend(scenario:Scenario="running",durationMinutes=scenario==="m
  runtime.execution.progressiveFeedback=true;
  runtime.execution.historyOnly=scenario==="toolHistory"||scenario==="toolHistoryDone";
  runtime.execution.multipleResponses=scenario==="multiple"||scenario==="markdown";
- runtime.execution.responseTexts=scenario==="markdown"?writingDemoMarkdownMessages:undefined;
- runtime.execution.singleTextResponse=scenario==="single"?writingDemoSingleMessage:undefined;
+ runtime.execution.responseTexts=scenario==="markdown"?demoAgentMarkdownMessages:undefined;
+ runtime.execution.singleTextResponse=scenario==="single"?demoAgentSingleMessage:undefined;
  let active:AgentSubmissionPreview|null=null;
  const initialized=(async()=>{
   const file=await storage.files.readFile(manuscriptId,"sn-article.tex");
@@ -97,7 +97,7 @@ function MockAgentCanvasDemo():React.JSX.Element{
   backend.runtime.setCompactionDuration(next.compactionDurationMs);
   setSettings(next);
  }
- return <WorkspaceTabsProvider><StreamRevealDurationProvider durationMs={settings.revealDurationMs}><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider key={backend.runtime.identity}><CanvasHost backend={backend} settings={settings} onTextSettingsChange={changeTextSettings} reset={(scenario=backend.scenario,durationMinutes=backend.durationMinutes)=>setBackend(createBackend(scenario,durationMinutes,settings.pacing,settings.compactionDurationMs))}/></AgentDraftProvider></SpeechInputAdapterProvider></StreamRevealDurationProvider></WorkspaceTabsProvider>;
+ return <WorkspaceTabsProvider><StreamRevealDurationProvider durationMs={settings.revealDurationMs}><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider key={backend.runtime.identity}><CanvasHost backend={backend} settings={settings} onTextSettingsChange={changeTextSettings} reset={(scenario=backend.scenario,durationMinutes=backend.durationMinutes)=>setBackend(createBackend(scenario,durationMinutes,settings.pacing,settings.compactionDurationMs))}/></AgentDraftProvider></SpeechInputAdapterProvider></StreamRevealDurationProvider></WorkspaceTabsProvider>;
 }
 function CanvasHost({backend,reset,settings,onTextSettingsChange}:{readonly backend:ReturnType<typeof createBackend>;readonly reset:(scenario?:Scenario,durationMinutes?:number)=>void;readonly settings:CanvasTextSettings;readonly onTextSettingsChange:(settings:CanvasTextSettings)=>void}){
  const textDocuments=useTextDocuments("writing");

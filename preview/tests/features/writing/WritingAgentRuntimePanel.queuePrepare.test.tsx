@@ -13,7 +13,7 @@ import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import {WritingSubmissionController, resetWritingSubmissionControllersForTests} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import {parseManuscriptPath} from "@research-assistant/writing";
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,7 +52,7 @@ it("reopens the production owner without automatic prepare and explicitly sends 
       historyReady={history.status === "ready"} open onOpenChange={() => {}}/>;
   }
   try {
-    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await vi.waitFor(() => expect(noticeAction(error.mock.calls.at(-1)?.[1], "primary")?.label).toBe("核对原准备"));
     expect(error.mock.calls.at(-1)?.[1]?.dismissible).toBe(false); expect(prepare).toHaveBeenCalledOnce(); expect(status).not.toHaveBeenCalled(); expect(start).not.toHaveBeenCalled();
     const check = noticeAction(error.mock.calls.at(-1)?.[1], "primary")!, retry = noticeAction(error.mock.calls.at(-1)?.[1], "secondary")!;
@@ -91,7 +91,7 @@ it("returning a rejected manual queue preparation cannot trigger an automatic fr
       messages={messages} projection={history.projection} historyReady={history.status === "ready"} open onOpenChange={() => {}}/>;
   }
   try {
-    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await vi.waitFor(() => expect(host.querySelector<HTMLButtonElement>('[aria-label="用第 1 条消息启动新轮次"]')?.disabled).toBe(false));
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="用第 1 条消息启动新轮次"]')!.click());
     await vi.waitFor(() => expect(noticeAction(error.mock.calls.at(-1)?.[1], "secondary")?.label).toBe("返回队列"));

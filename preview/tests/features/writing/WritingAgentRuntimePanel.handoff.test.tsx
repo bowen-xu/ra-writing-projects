@@ -10,7 +10,7 @@ import {WritingDiffDemoStorage} from "@research-assistant/writing-projects-previ
 import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,7 +37,7 @@ it("holds the queued input after a lost steer receipt until the original history
       historyReady={history.status==="ready"} open onOpenChange={()=>{}}/>;
   }
   try {
-    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await vi.waitFor(()=>expect(host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')?.disabled).toBe(false));
     await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')!.click());
     await vi.waitFor(()=>expect(host.textContent).toContain("无法确认引导是否已接收"));
@@ -78,7 +78,7 @@ it("accepts new queue input and direct steering while an admitted queued steer w
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(draft,value);draft.dispatchEvent(new Event("input",{bubbles:true}));
   });return draft;};
   try {
-    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await vi.waitFor(()=>expect(host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')?.disabled).toBe(false));
     await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')!.click());
     await vi.waitFor(()=>expect(host.querySelector('[data-pending-steering]')?.textContent).toContain("第一条引导"));
@@ -122,7 +122,7 @@ it("steers multiple queued messages and refreshes the revision after a partial c
   const clickNext=async()=>{await vi.waitFor(()=>expect(host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')?.disabled).toBe(false),{timeout:6000});
     await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="将第 1 条消息插入当前轮次"]')!.click());};
   try {
-    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
+    await act(async()=>root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));
     await clickNext();await vi.waitFor(()=>expect(prepare).toHaveBeenCalledTimes(1));
     await clickNext();await vi.waitFor(()=>expect(prepare).toHaveBeenCalledTimes(2));
     expect([...host.querySelectorAll('[data-pending-steering]')].map(item=>item.textContent)).toEqual([expect.stringContaining("第一条"),expect.stringContaining("第二条")]);

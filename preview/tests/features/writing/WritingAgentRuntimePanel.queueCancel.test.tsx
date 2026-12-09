@@ -14,7 +14,7 @@ import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import {acquireWritingSubmissionController, releaseWritingSubmissionController, resetWritingSubmissionControllersForTests} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
@@ -49,7 +49,7 @@ it.each([true, false])("restores cancellation without a native pointer and prote
       conversationTitle="取消恢复" activePath={undefined} content="" contentHash={undefined} files={[]} messages={messages}
       projection={history.projection} historyReady={history.status === "ready"} open onOpenChange={() => {}}/>;
   }
-  async function render() {await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));}
+  async function render() {await act(async () => root.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));}
   try {
     await render();
     await vi.waitFor(() => expect([...host.querySelectorAll("button")].find(button => button.textContent === "处理消息")?.disabled).toBe(false));

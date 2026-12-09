@@ -1,4 +1,4 @@
-import { writingDemoListMathExample } from "@research-assistant/workbench-preview/writing-demo-markdown-messages";
+import { demoAgentListMathExample } from "@research-assistant/workbench-preview/demo-agent-markdown-messages";
 import { decodeAgentContextPreview, type AgentEventPayload } from "@research-assistant/core/agent";
 import { readState, writeState } from "@research-assistant/workbench-preview/browser-notes-storage";
 import type { MockIndependentAgents, MockIndependentResponse } from "./MockIndependentAgents";
@@ -16,7 +16,7 @@ export async function seedTextPatchAppFixture(storage: Storage, agents: MockInde
   const preview = decodeAgentContextPreview({ schemaVersion: 1, conversationId: TEXT_PATCH_PREVIEW_CONVERSATION,
     requestId: crypto.randomUUID(), turnId: crypto.randomUUID(), contextSnapshotId: crypto.randomUUID(),
     input: { text: "帮我读取和修改研究笔记。", model: { providerId: "fixture", modelId: "note-edit-preview", revision: "1" }, reasoningEffort: null, context: [] } });
-  await agents.seedConversation(preview, "修改研究笔记", `已打开[研究笔记](source://notes/${TEXT_PATCH_PREVIEW_PAGE})。\n\n这是模拟数据。可以在下方输入：\n\n- 改写研究问题\n- 补充验证清单\n- 修改格式示例\n- 读取笔记\n\n修改显示在对应笔记块中，可逐处 Keep／Undo，或使用顶部 Keep all／Undo all。候选支持直接编辑；普通区域的输入会保留。正文和审阅基线自动保存，保存后 Diff 仍保留。左下角可重置预览数据。\n\n公式排版示例：\n\n${writingDemoListMathExample}`);
+  await agents.seedConversation(preview, "修改研究笔记", `已打开[研究笔记](source://notes/${TEXT_PATCH_PREVIEW_PAGE})。\n\n这是模拟数据。可以在下方输入：\n\n- 改写研究问题\n- 补充验证清单\n- 修改格式示例\n- 读取笔记\n\n修改显示在对应笔记块中，可逐处 Keep／Undo，或使用顶部 Keep all／Undo all。候选支持直接编辑；普通区域的输入会保留。正文和审阅基线自动保存，保存后 Diff 仍保留。左下角可重置预览数据。\n\n公式排版示例：\n\n${demoAgentListMathExample}`);
   storage.setItem("research-assistant:independent-selected", TEXT_PATCH_PREVIEW_CONVERSATION);
   storage.setItem("text-patch-fixture-seeded", "1");
 }

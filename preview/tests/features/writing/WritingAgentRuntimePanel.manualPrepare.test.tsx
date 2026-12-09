@@ -15,7 +15,7 @@ import {resetWritingSubmissionControllersForTests} from "../../../../src/feature
 import {resetWritingCompactionOwnersForTests} from "@research-assistant/writing-projects-preview/writing-compaction-controller";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
-import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
+import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {parseManuscriptPath} from "@research-assistant/writing";
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanup: (() => void | Promise<void>)[] = [];
@@ -42,7 +42,7 @@ async function fixture() {
       readEditorSnapshot={() => editor} files={[{manuscriptId: scope.manuscriptId, relativePath: parseManuscriptPath("main.tex"), kind: "tex", sha256: disk.sha256, sizeBytes: 13, modifiedAt: "now"}]}
       messages={messages} projection={history.projection} historyReady={history.status === "ready"} open onOpenChange={() => {}}/>;
   }
-  const mount = async () => {root = createRoot(host); await act(async () => root!.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={writingDemoSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));};
+  const mount = async () => {root = createRoot(host); await act(async () => root!.render(<WorkspaceTabsProvider><SpeechInputAdapterProvider adapter={demoAgentSpeechAdapter}><AgentDraftProvider><Harness/></AgentDraftProvider></SpeechInputAdapterProvider></WorkspaceTabsProvider>));};
   const unmount = async () => {if (root) {await act(async () => root!.unmount()); root = null;}}; cleanup.push(async () => {await unmount(); host.remove();});
   const button = (label: string) => [...host.querySelectorAll("button")].find(button => button.textContent === label);
   const send = async () => {

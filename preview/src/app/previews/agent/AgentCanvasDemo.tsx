@@ -8,7 +8,7 @@ import { AgentCanvasShell, AgentCanvasHost } from "@research-assistant/workbench
 import { BoundConversationList } from "@research-assistant/workbench-preview/bound-conversation-list";
 import {AgentCanvasRecovery} from "@research-assistant/workbench-preview/agent-canvas-recovery";
 import { AgentCanvasQueueErrors } from "@research-assistant/workbench-preview/agent-canvas-queue-errors";
-import {seedDemoToolHistory} from "@research-assistant/workbench-preview/writing-demo-tool-history";
+import {seedDemoToolHistory} from "./WritingDemoToolHistory";
 import {useEffect,useState,useRef} from "react";
 import {AgentDraftProvider} from "@research-assistant/workbench-preview/agent-draft-provider";
 import { WritingDemoSubmissionStates, type WritingDemoSubmissionScenario } from "../../../../agent/WritingDemoSubmissionStates";

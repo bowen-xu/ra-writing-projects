@@ -5,8 +5,8 @@ import {getAppRuntime} from "@research-assistant/workbench-preview/app-runtime";
 import {decodeMockState, encodeMockState, flushStorage} from "@research-assistant/workbench-preview/storage";
 import type {MockInternalToolStep} from "../../runtime/mock/mockInternalToolStep";
 import {MockIndependentAgents} from "../../runtime/mock/MockIndependentAgents";
-import {WritingDiffDemoHistory} from "@research-assistant/workbench-preview/writing-diff-demo-history";
-import {seedDemoToolHistory} from "@research-assistant/workbench-preview/writing-demo-tool-history";
+import {WritingDiffDemoHistory} from "./WritingDiffDemoHistory";
+import {seedDemoToolHistory} from "./WritingDemoToolHistory";
 
 export interface ToolJournalFixture {
   readonly steps: readonly MockInternalToolStep[];

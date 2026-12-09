@@ -14,7 +14,7 @@ import {WritingDiffDemoStorage} from "@research-assistant/writing-projects-previ
 import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import {WritingSubmissionController, acquireWritingSubmissionController, releaseWritingSubmissionController,
-  resetWritingSubmissionControllersForTests} from "@research-assistant/workbench-preview/writing-submission-controller";
+  resetWritingSubmissionControllersForTests} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
 import {writingDemoSpeechAdapter} from "@research-assistant/workbench-preview/writing-demo-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";

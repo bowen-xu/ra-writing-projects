@@ -7,7 +7,7 @@ import { parseManuscriptPath } from "@research-assistant/writing";
 import { AgentQueueProvider } from "@research-assistant/workbench-preview/agent-queue-provider";
 import { AgentDraftProvider } from "@research-assistant/workbench-preview/agent-draft-provider";
 import { ConversationDraftStore } from "@research-assistant/workbench-preview/conversation-draft-store";
-import { resetWritingSubmissionControllersForTests } from "@research-assistant/workbench-preview/writing-submission-controller";
+import { resetWritingSubmissionControllersForTests } from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import { AgentSteeringProvider } from "@research-assistant/workbench-preview/agent-steering-provider";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { getAppStorage } from "@research-assistant/workbench-preview/app-storage";

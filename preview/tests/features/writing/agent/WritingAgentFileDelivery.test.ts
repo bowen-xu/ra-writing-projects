@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { decodeAgentEvent, type AgentApplicationScope, type AgentHistoryResponse, type AgentProposalReview, type AgentWorkspaceReview, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import { WritingAgentFileDelivery } from "@research-assistant/writing-projects-preview/writing-agent-file-delivery";
 import { WritingDeliveryConflict } from "@research-assistant/writing-projects-preview/writing-delivery-conflict";
 import { createAgentApplicationGateway } from "@research-assistant/data/agent";

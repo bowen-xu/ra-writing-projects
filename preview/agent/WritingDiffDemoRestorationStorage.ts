@@ -1,6 +1,6 @@
 import { createAgentEditorRestorationGateway } from "@research-assistant/data/agent";
 import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestoration, AgentEditorRestorationRequest } from "@research-assistant/core/agent";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import { writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";
 

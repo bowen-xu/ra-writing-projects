@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
-import { initialChanges } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import { initialChanges } from "../src/app/previews/agent/WritingDiffFixtures";
 import { WritingFileSessions } from "../../src/features/writing/editor/writingFileSessions";
 import { WritingCheckpointPersistence } from "../../src/features/writing/persistence/WritingCheckpointPersistence";
 import { WritingFileSaveQueue } from "../../src/features/writing/persistence/WritingFileSaveQueue";

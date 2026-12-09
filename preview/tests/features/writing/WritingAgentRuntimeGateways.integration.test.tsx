@@ -20,8 +20,8 @@ import { ConversationDraftStore, conversationDraftKey } from "@research-assistan
 import { localConversationDraftPersistence, type ConversationDraftPersistence } from "@research-assistant/workbench-preview/conversation-draft-persistence";
 import { AgentQueueProvider } from "@research-assistant/workbench-preview/agent-queue-provider";
 import { AgentSteeringProvider } from "@research-assistant/workbench-preview/agent-steering-provider";
-import { resetWritingSubmissionControllersForTests } from "@research-assistant/workbench-preview/writing-submission-controller";
-import { WritingDiffDemoQueue } from "@research-assistant/workbench-preview/writing-diff-demo-queue";
+import { resetWritingSubmissionControllersForTests } from "../../../../src/features/writing/agent/submission/writingSubmissionController";
+import { WritingDiffDemoQueue } from "../../../src/app/previews/agent/WritingDiffDemoQueue";
 import { getAppStorage,selectAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { recommendationDraftKey, recommendationSubmissionKey } from "@research-assistant/workbench-preview/context-recommendation-draft";

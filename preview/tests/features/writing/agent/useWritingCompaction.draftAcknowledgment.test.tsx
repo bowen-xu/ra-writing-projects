@@ -8,7 +8,7 @@ import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent
 import raw from "../../../fixtures/agent-compaction-completed-v1.json";
 import {ConversationDraftStore, conversationDraftKey} from "@research-assistant/workbench-preview/conversation-draft-store";
 import {localConversationDraftPersistence} from "@research-assistant/workbench-preview/conversation-draft-persistence";
-import {writingDraftAcknowledgments, type WritingDraftAcknowledgmentPort} from "@research-assistant/workbench-preview/writing-draft-acknowledgment";
+import {writingDraftAcknowledgments, type WritingDraftAcknowledgmentPort} from "../../../../../src/features/writing/agent/submission/writingDraftAcknowledgment";
 import {registerStoragePersistence} from "@research-assistant/workbench-preview/storage-persistence";
 import {createWritingCompactionReceiptStore} from "@research-assistant/writing-projects-preview/writing-compaction-receipt";
 import {isWritingManualCompactionRecovery} from "@research-assistant/writing-projects-preview/writing-manual-compaction-recovery";

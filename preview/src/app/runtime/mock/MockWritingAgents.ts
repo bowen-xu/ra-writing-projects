@@ -6,7 +6,7 @@ import type { WritingGateway } from "../../../../../src/public/writingGateway.ts
 import type { WritingCheckpointGateway } from "../../../../../src/public/writingCheckpointGateway.ts";
 import { WritingDiffDemoAgentStorage } from "../../previews/agent/WritingDiffDemoAgentStorage";
 import { createWritingDiffDemoRuntime } from "../../previews/agent/writingDiffDemoRuntime";
-import { initialChanges } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import { initialChanges } from "../../previews/agent/WritingDiffFixtures";
 import { decodeMockState, encodeMockState } from "@research-assistant/workbench-preview/mock-state-codec";
 import { monitorMockGateway } from "./mockOperations";
 import { MockWritingDisk } from "./MockWritingDisk";

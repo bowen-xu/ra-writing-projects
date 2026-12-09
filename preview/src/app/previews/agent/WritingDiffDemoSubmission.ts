@@ -8,16 +8,16 @@ import type { WritingDiffDemoAgentStorage } from "./WritingDiffDemoAgentStorage"
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";
 import {mockWritingPreparationReceipt, mockWritingPreparationStatus, mockWritingPreparationUnconfirmed, requireMockWritingPreparation,
-  type MockWritingPreparationPurpose, type MockWritingPreparationReceipt, type MockWritingPreparationSources} from "@research-assistant/workbench-preview/mock-writing-preparation";
+  type MockWritingPreparationPurpose, type MockWritingPreparationReceipt, type MockWritingPreparationSources} from "./MockWritingPreparation";
 
 import {MockAgentResourceRuntime} from "@research-assistant/workbench-preview/mock-agent-resource-runtime";
-import { WritingDemoFeedback } from "@research-assistant/workbench-preview/writing-demo-feedback";
-import { writingDemoPatch } from "@research-assistant/workbench-preview/writing-demo-patch-contract";
-import { WritingDemoResponseSequence, type WritingDemoResponseTexts, type WritingDemoPatchFailure } from "@research-assistant/workbench-preview/writing-demo-response-sequence";
-import { WritingDemoSingleText } from "@research-assistant/workbench-preview/writing-demo-single-text";
-import {mockWritingStartHasHistoricalManuscript, mockWritingStartUnconfirmed, observeMockWritingStart} from "@research-assistant/workbench-preview/mock-writing-start-observation";
+import { WritingDemoFeedback } from "./WritingDemoFeedback";
+import { writingDemoPatch } from "./WritingDemoPatchContract";
+import { WritingDemoResponseSequence, type WritingDemoResponseTexts, type WritingDemoPatchFailure } from "./WritingDemoResponseSequence";
+import { WritingDemoSingleText } from "./WritingDemoSingleText";
+import {mockWritingStartHasHistoricalManuscript, mockWritingStartUnconfirmed, observeMockWritingStart} from "./MockWritingStartObservation";
 import { DEFAULT_DEMO_TEXT_PACING, type WritingDemoTextPacing } from "@research-assistant/workbench-preview/writing-demo-text-stream";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 interface Prepared {
   readonly purpose?: MockWritingPreparationPurpose;
   readonly preparation?: MockWritingPreparationReceipt;
@@ -346,7 +346,7 @@ export class WritingDiffDemoSubmission {
     this.scheduleSingleResponse(value);
   }
   private async deliverFiles(value: Prepared, admission: WritingSubmissionAdmission,
-    changes: readonly import("@research-assistant/workbench-preview/writing-diff-fixtures").DemoChange[], buffers: readonly AgentWorkspaceBuffer[]): Promise<void> {
+    changes: readonly import("./WritingDiffFixtures").DemoChange[], buffers: readonly AgentWorkspaceBuffer[]): Promise<void> {
     await this.agent.complete(admission, changes, "completed", buffers, true, true);
     if (this.disposed || value.outcome !== null) return;
     if (!value.responses && !value.feedback) this.agent.history.responseStep(admission, {

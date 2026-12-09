@@ -6,13 +6,13 @@ import {
 import type { AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
 import { createAgentApplicationGateway, createAgentPendingWritingApplicationGateway } from "@research-assistant/data/agent";
 import type { WritingFileApplicationGateways } from "../../../../../src/features/writing/agent/useWritingFileApplications";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "./WritingDiffFixtures";
 import { isWritingSourcePath } from "@research-assistant/writing";
-import { WritingDiffDemoHistory } from "@research-assistant/workbench-preview/writing-diff-demo-history";
-import { WritingDemoDeliveryTools } from "@research-assistant/workbench-preview/writing-demo-delivery-tools";
+import { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
+import { WritingDemoDeliveryTools } from "./WritingDemoDeliveryTools";
 import { WritingDiffDemoUndoStorage } from "../../../../agent/WritingDiffDemoUndoStorage";
 import { WritingDiffDemoRestorationStorage } from "../../../../agent/WritingDiffDemoRestorationStorage";
 import { WritingDiffDemoApplicationRollback } from "../../../../agent/WritingDiffDemoApplicationRollback";

@@ -3,10 +3,10 @@ import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useWritingAgentHistory, type WritingAgentHistoryAccess } from "@research-assistant/writing-projects-preview/use-writing-agent-history";
-import { WritingDiffDemoHistory } from "@research-assistant/workbench-preview/writing-diff-demo-history";
+import { WritingDiffDemoHistory } from "../../../src/app/previews/agent/WritingDiffDemoHistory";
 import { resetAgentConversationProjectionCacheForTests } from "@research-assistant/workbench-preview/use-agent-conversation";
-import { initialChanges } from "@research-assistant/workbench-preview/writing-diff-fixtures";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import { initialChanges } from "../../../src/app/previews/agent/WritingDiffFixtures";
+import type { WritingSubmissionAdmission } from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 
 const native = vi.hoisted(() => vi.fn(() => { throw new Error("Unexpected desktop IPC"); }));
 vi.mock("@research-assistant/workbench-preview/notifications", () => ({ notify: { error: vi.fn() } }));

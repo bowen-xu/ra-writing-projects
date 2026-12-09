@@ -9,7 +9,7 @@ import { agentMetadataGateway } from "@research-assistant/workbench-preview/agen
 import { renameProof } from "@research-assistant/workbench-preview/conversation-rename-test-facts";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { applyAgentEvents, createAgentConversationProjection, decodeAgentEvent, EMPTY_AGENT_CONTEXT } from "@research-assistant/core/agent";
-import { WritingSubmissionController } from "@research-assistant/workbench-preview/writing-submission-controller";
+import { WritingSubmissionController } from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import { AgentSteeringController } from "@research-assistant/data/agent";
 import * as appRuntime from "@research-assistant/workbench-preview/app-runtime";
 import { getAppStorage } from "@research-assistant/workbench-preview/app-storage";

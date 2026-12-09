@@ -3,7 +3,7 @@ import { decodeAgentUndoResponse, type AgentApplicationScope, type AgentApplicat
 import { createAgentPendingWritingUndoGateway, createAgentUndoGateway, createAgentUndoEditorRestorationGateway } from "@research-assistant/data/agent";
 import type { AgentUndoEditorRestorationRequest } from "@research-assistant/core/agent";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import { sameWritingDiffDemoBytes, writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";
 import { writingDiffDemoHash } from "./WritingDiffDemoStorage";
 import { WritingDiffDemoRestorationStorage } from "./WritingDiffDemoRestorationStorage";

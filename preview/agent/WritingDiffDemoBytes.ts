@@ -1,5 +1,5 @@
 import type { AgentReviewContent } from "@research-assistant/core/agent";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 
 /** The native review gateway limits text rendering, never stored file bytes. */
 export function writingDiffDemoContent(bytes: Uint8Array): AgentReviewContent {

@@ -3,7 +3,7 @@ import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
 import type {AgentInputDraft, AgentSubmissionPreview, AgentWorkspaceBuffer} from "@research-assistant/core/agent";
-import {WritingSubmissionController} from "@research-assistant/workbench-preview/writing-submission-controller";
+import {WritingSubmissionController} from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {WritingDiffDemoStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-storage";
 import {WritingDiffDemoAgentStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";
 import {createWritingDiffDemoRuntime} from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";

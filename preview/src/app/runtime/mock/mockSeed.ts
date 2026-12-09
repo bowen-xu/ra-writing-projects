@@ -2,7 +2,7 @@ import type { LiteratureItem } from "@research-assistant/core/literature";
 import { noteBlockId } from "@research-assistant/core/notes";
 import { parseManuscriptPath } from "@research-assistant/writing";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
-import { initialChanges } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import { initialChanges } from "../../previews/agent/WritingDiffFixtures";
 import { getNotesGateway } from "@research-assistant/workbench-preview/gateways-gateway";
 import {readSamplePdf} from "@research-assistant/workbench-preview/preview-assets";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";

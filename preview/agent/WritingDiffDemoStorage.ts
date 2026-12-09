@@ -1,7 +1,7 @@
 import { isWritingSourcePath, parseManuscriptPath, type WritingCheckpointRecord } from "@research-assistant/writing";
 import type { WritingGateway } from "@research-assistant/data/writing";
 import { createMemoryWritingCheckpointGateway, type WritingCheckpointGateway } from "../../src/features/writing/gateway/writingCheckpointGateway";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import { sameWritingDiffDemoBytes, writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";
 
 export type WritingDiffDemoFault = "none" | "tool" | "toolRetry" | "file" | "checkpoint" | "both" | "fileReceipt" | "checkpointReceipt" | "delayed" | "dispatch" | "editorConfirm" | "diskConfirm";

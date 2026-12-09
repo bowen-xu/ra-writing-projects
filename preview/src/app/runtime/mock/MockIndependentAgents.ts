@@ -8,10 +8,10 @@ import type { AgentContextGateway } from "@research-assistant/workbench-preview/
 import { getLiteratureGateway } from "@research-assistant/literature-library-preview";
 import { getNotesGateway } from "@research-assistant/workbench-preview/gateways-gateway";
 import { getWritingGateway } from "../../../../../src/public/writingGateway.ts";
-import { WritingDiffDemoHistory } from "@research-assistant/workbench-preview/writing-diff-demo-history";
-import { WritingDemoSingleText } from "@research-assistant/workbench-preview/writing-demo-single-text";
+import { WritingDiffDemoHistory } from "../../previews/agent/WritingDiffDemoHistory";
+import { WritingDemoSingleText } from "../../previews/agent/WritingDemoSingleText";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import type { PreviewControls } from "@research-assistant/workbench-preview/app-runtime";
 import { decodeMockState, encodeMockState } from "@research-assistant/workbench-preview/mock-state-codec";
 import { mockContextGrants } from "./mockContextGrants";

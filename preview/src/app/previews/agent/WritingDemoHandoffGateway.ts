@@ -1,7 +1,7 @@
 import {decodeAgentSteeringHandoffIntent,type AgentSteeringHandoffIntent,type AgentSteeringHandoffProof} from "@research-assistant/core/agent";
 import {agentSteeringHandoffResolvedId,type AgentSteeringHandoffGateway} from "@research-assistant/data/agent";
-import type {WritingDiffDemoHistory} from "@research-assistant/workbench-preview/writing-diff-demo-history";
-import type {WritingDiffDemoQueue} from "@research-assistant/workbench-preview/writing-diff-demo-queue";
+import type {WritingDiffDemoHistory} from "./WritingDiffDemoHistory";
+import type {WritingDiffDemoQueue} from "./WritingDiffDemoQueue";
 import type {WritingDiffDemoSubmission} from "./WritingDiffDemoSubmission";
 
 /** Synthetic storage I/O; scheduling and recovery stay in the production owner. */

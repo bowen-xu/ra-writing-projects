@@ -20,7 +20,7 @@ import { WritingDiffDemoAgentStorage } from "./WritingDiffDemoAgentStorage";
 import { useWritingDiffDemoDocuments } from "./useWritingDiffDemoDocuments";
 import { AppToaster } from "@research-assistant/workbench-preview/app-toaster";
 import type { EditorPreferences } from "../../../../../src/features/writing/editor/editorPreferences";
-import { initialChanges, mixedFileChanges, binaryFileChanges } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import { initialChanges, mixedFileChanges, binaryFileChanges } from "./WritingDiffFixtures";
 import "../../../../../src/features/writing/WritingWorkspace.css";
 import "../../../../../src/features/writing/WritingWorkbench.css";
 import "@research-assistant/workbench-preview/styles/agent-inline-change-summary";

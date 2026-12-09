@@ -1,5 +1,5 @@
 import type { AgentApplicationScope, AgentApplicationState } from "@research-assistant/core/agent";
-import type { DemoChange } from "@research-assistant/workbench-preview/writing-diff-fixtures";
+import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import type { WritingDiffDemoRestorationStorage } from "./WritingDiffDemoRestorationStorage";
 import { writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";

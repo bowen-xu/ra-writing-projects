@@ -8,7 +8,7 @@ import { WritingFileSessions } from "@research-assistant/writing-projects-previe
 import { captureWritingEditor } from "@research-assistant/writing-projects-preview/editor-session";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import type { AgentWritingQueueResponse } from "@research-assistant/core/agent";
-import {acquireWritingSubmissionController, forgetWritingSubmissionController} from "@research-assistant/workbench-preview/writing-submission-controller";
+import {acquireWritingSubmissionController, forgetWritingSubmissionController} from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 async function retryWorkspace(): Promise<void> {
   const actions = vi.mocked(notify.error).mock.calls.at(-1)?.[1]?.actions;
   expect(actions?.find(action => action.label === "重新发送")).toBeDefined();

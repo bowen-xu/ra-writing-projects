@@ -8,7 +8,7 @@ import { AgentSteeringProvider, useAgentSteeringOwners } from "@research-assista
 import { createAgentConversationProjection } from "@research-assistant/core/agent";
 import { useMemo } from "react";
 import type { WritingAgentRuntimeProps } from "@research-assistant/writing-projects-preview/writing-runtime-props";
-import { resetWritingSubmissionControllersForTests } from "@research-assistant/workbench-preview/writing-submission-controller";
+import { resetWritingSubmissionControllersForTests } from "../../../../src/features/writing/agent/submission/writingSubmissionController";
 import { getAppStorage, selectAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { creationProof } from "@research-assistant/workbench-preview/conversation-creation-test-facts";

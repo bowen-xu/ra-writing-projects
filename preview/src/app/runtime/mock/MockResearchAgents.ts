@@ -3,8 +3,8 @@ import type { AppGateways } from "@research-assistant/workbench-preview/app-gate
 import type { PreviewControls } from "@research-assistant/workbench-preview/app-runtime";
 import type { MockWritingAgents } from "./MockWritingAgents";
 import { createMockResearchContexts } from "@research-assistant/literature-library-preview";
-import { WritingDemoSingleText } from "@research-assistant/workbench-preview/writing-demo-single-text";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-preview/writing-submission-controller";
+import { WritingDemoSingleText } from "../../previews/agent/WritingDemoSingleText";
+import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {MockPaperReceipts} from "./mockPaperReceipts";
 
 type Preview = AgentNoteSubmissionPreview | AgentReadingNoteSubmissionPreview | AgentPaperSubmissionPreview;

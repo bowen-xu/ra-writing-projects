@@ -5,8 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { AgentSubmissionPreview } from "@research-assistant/core/agent";
 import { WritingCompactionFeedback, writingCompactionDiagnostic } from "@research-assistant/writing-projects-preview/writing-compaction-feedback";
 import {WritingCompactionAdmissionClosed} from "@research-assistant/writing-projects-preview/writing-compaction-admission";
-import {writingPreparationMessage} from "@research-assistant/workbench-preview/writing-preparation-message";
-import type {WritingPreparationSnapshot} from "@research-assistant/workbench-preview/writing-preparation";
+import {writingPreparationMessage} from "../../../../../src/features/writing/agent/submission/writingPreparationMessage";
+import type {WritingPreparationSnapshot} from "../../../../../src/features/writing/agent/submission/writingPreparation";
 
 type Props = Parameters<typeof WritingCompactionFeedback>[0];
 type State = NonNullable<Props["state"]>;

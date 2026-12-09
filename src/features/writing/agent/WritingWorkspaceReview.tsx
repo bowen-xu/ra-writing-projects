@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { countWritingChangedLines, type WritingWorkspaceChangeStats } from "@research-assistant/workbench-sdk/text-diff-stats";
-export type { WritingWorkspaceChangeStats } from "@research-assistant/workbench-sdk/text-diff-stats";
+import { countTextChangedLines, type TextChangeStats } from "@research-assistant/workbench-sdk/text-diff-stats";
+export type WritingWorkspaceChangeStats = TextChangeStats;
 import type { AgentWorkspaceScope, AgentWorkspaceReview, AgentWorkspaceChange, AgentWorkspaceFileReview } from "@research-assistant/core/agent";
 import { agentWorkspaceReviewGateway, agentProposalGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import { openSourceLink } from "@research-assistant/workbench-sdk/source-navigation";
@@ -154,7 +154,7 @@ export function WritingWorkspaceChangeSummary(props: Props): React.JSX.Element |
       try {
         const file = await readFile(inventory, change, proposalId);
         if ((file.before !== null && file.before.kind !== "text") || (file.after !== null && file.after.kind !== "text")) return null;
-        return { path: change.path, stats: countWritingChangedLines(file.before?.text ?? "", file.after?.text ?? ""), after: file.after?.text ?? null };
+        return { path: change.path, stats: countTextChangedLines(file.before?.text ?? "", file.after?.text ?? ""), after: file.after?.text ?? null };
       } catch {
         return null;
       }

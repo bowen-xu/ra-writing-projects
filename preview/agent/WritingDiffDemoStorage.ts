@@ -1,5 +1,5 @@
 import { isWritingSourcePath, parseManuscriptPath, type WritingCheckpointRecord } from "@research-assistant/writing";
-import type { WritingGateway } from "@research-assistant/data/writing";
+import type { WritingGateway } from "../../src/public/contracts/writingGateway";
 import { createMemoryWritingCheckpointGateway, type WritingCheckpointGateway } from "../../src/features/writing/gateway/writingCheckpointGateway";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import { sameWritingDiffDemoBytes, writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";

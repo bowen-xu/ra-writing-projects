@@ -1,5 +1,5 @@
 import { StateField, type EditorState } from "@codemirror/state";
-import type { AgentEditorSnapshot } from "@research-assistant/core/agent";
+import type { AgentEditorSnapshot } from "./editorSessionTypes";
 
 export type WritingEditorSnapshot = AgentEditorSnapshot;
 export type ReadWritingEditorSnapshot = () => WritingEditorSnapshot | null;

@@ -200,7 +200,7 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
       getSemanticIndexGateway: monitorMockGateway(getSemanticIndexGateway(), controls),
       getContentStorageGateway: monitorMockGateway(getContentStorageGateway(), controls), getDoclingGateway: docling,
       getAiAssistanceGateway: monitorMockGateway(ai, controls), getWritingGateway: writing, getWritingCheckpointGateway: checkpoints,
-      ...writingPorts, ...researchPorts, ...createMockResearchQueues(agents, researchPorts, research.paperReceipts), ...unified,
+      ...writingPorts, ...researchPorts, ...createMockResearchQueues(agents, researchPorts), ...unified,
       agentTurnGateway: { interrupt: async request => { if (await research.interrupt(request.conversationId)) return { schemaVersion: 1, ...request, cancellationRequested: true }; return writingPorts.agentTurnGateway!.interrupt(request); } },
       agentMcpGateway: resources.tools, agentSkillCatalogGateway: resources.skills,
     },

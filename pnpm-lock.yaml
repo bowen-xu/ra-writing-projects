@@ -347,15 +347,15 @@ packages:
     resolution: {integrity: sha512-7W+2q5AKQVU36fkaryontrHn3YDt1RyUYXatw9i5H8ocYe2sPKSFB6eS8WNPeRKiN1qAWWZUPm7gwFzJGrccqQ==}
 
   '@research-assistant/core@file:.dependencies/sdk/web/core-0.1.0.tgz':
-    resolution: {integrity: sha512-+WPbSilIgqXfGEnSTwt9m4V4FOEw3qDQzKZsXdlcfxpmiKVpMUAWLRNdOgjo0VB3wLeHZzgpBYqmXhSW+HUKFw==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
+    resolution: {integrity: sha512-N9J/zYYNbW159Zl3vS3KYL8f+YI2G5M2a3KO4Iq+TFaAzRnUET5eW6IcVHdOF7hZGfbjA6y5PQCeNXFNwa0dxw==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/data@file:.dependencies/sdk/web/data-0.1.0.tgz':
-    resolution: {integrity: sha512-gjn0gyM8NDJlcPt+XJPVDfdpKZ88BAevha+SpYFZ4DZgZkuBSvj7YgE9BzHy3v5u0eKZXmMjtkJOyQu+DPac3g==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
+    resolution: {integrity: sha512-E0i5SN/d5sNC3q+x+BK2Zqoj3UlKQ5mo7P19upVX0tHa9V/AxORsfLrQnkM4MkyYCM4s4YoWX45g1xpuCcNb6g==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-gjDlSpOgWq0Cfs/a3USZar2PC9LbPnmtW4LxfXd6+0LLOsYySG1KjWZHHqFR/Mrwa73bdV6US1LoLDvrzv2lYg==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-VDbyfXpH5Qp1on04TEpq58d18Vw5yw7IMAT4sWgk/z0igxK/9FpsH7XdyeT1yCWNaURQ4KJMymLdPI0WL3KgrQ==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35

@@ -2,7 +2,7 @@ import { EditorState, Text, Transaction } from "@codemirror/state";
 import { isolateHistory } from "@codemirror/commands";
 import { diff } from "@codemirror/merge";
 import type { EditorView } from "@codemirror/view";
-import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort, AgentEditorSnapshot } from "@research-assistant/core/agent";
+import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort, AgentEditorSnapshot } from "./editorSessionTypes";
 import { captureWritingEditor } from "./editorSession";
 
 function same(a: AgentEditorSnapshot, b: AgentEditorSnapshot): boolean {

@@ -1,4 +1,5 @@
-import type { AgentApplicationScope, AgentApplicationState, AgentEditorEdit, AgentEditorEditResult, AgentEditorObservation, AgentEditorSessionPort, AgentEditorSnapshot } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentEditorObservation } from "@research-assistant/core/agent";
+import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort, AgentEditorSnapshot } from "./editorSessionTypes";
 import type { createAgentApplicationGateway } from "@research-assistant/data/agent";
 
 type Gateway = Pick<ReturnType<typeof createAgentApplicationGateway>, "execute">;

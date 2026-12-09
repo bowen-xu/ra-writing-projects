@@ -62,7 +62,7 @@ vi.mock("@research-assistant/workbench-preview/agent-gateway", () => ({
   },
   agentWorkspaceGateway: workspace, agentSubmissionGateway: mocks, agentTurnGateway: mocks,
   agentSteeringRecoveryGateway: mocks, agentInputQueueGateway: mocks, agentNoteQueueGateway: mocks,
-  agentPaperQueueGateway: mocks, agentInputQueuePreviewGateway: mocks, agentQueueAdmissionsGateway: mocks,
+  agentInputQueuePreviewGateway: mocks, agentQueueAdmissionsGateway: mocks,
   agentCatalogGateway: { rename: mocks.rename },
   agentChildCreationStatusGateway: { read: vi.fn() },
   agentSubtaskGateway: { list: mocks.childList, resumeWriting: mocks.resumeWriting, reconcile: mocks.reconcile },

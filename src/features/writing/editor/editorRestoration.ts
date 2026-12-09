@@ -1,4 +1,5 @@
-import type { AgentApplicationScope, AgentApplicationState, AgentEditorSessionPort, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
+import type { AgentEditorSessionPort } from "./editorSessionTypes";
 import type { createAgentEditorRestorationGateway } from "@research-assistant/data/agent";
 import type { EditorApplicationResult, WritingEditorDelivery } from "./editorApplication";
 

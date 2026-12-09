@@ -1,5 +1,5 @@
-import { AgentWorkspaceDecodeError, decodeAgentUndoRequest,
-  type AgentApplicationScope, type AgentEditorSessionPort, type AgentUndoCommand } from "@research-assistant/core/agent";
+import { AgentWorkspaceDecodeError, decodeAgentUndoRequest, type AgentApplicationScope, type AgentUndoCommand } from "@research-assistant/core/agent";
+import type { AgentEditorSessionPort } from "./editorSessionTypes";
 import type { createAgentUndoGateway } from "@research-assistant/data/agent";
 import { createWritingEditorApplication, type WritingEditorDelivery } from "./editorApplication";
 

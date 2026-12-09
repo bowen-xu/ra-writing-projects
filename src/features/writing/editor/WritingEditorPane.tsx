@@ -19,7 +19,7 @@ import { toggleWritingStyle } from "./latexEditingCommands";
 import type { EditorPreferences } from "./editorPreferences";
 import type { LatexCompletionData } from "./extensions/latexCompletion";
 import type { SaveState } from "../workspaceState";
-import type { AgentEditorSessionPort } from "@research-assistant/core/agent";
+import type { AgentEditorSessionPort } from "./editorSessionTypes";
 import { createWritingEditorSessionPort } from "./editorSessionPort";
 
 interface WritingEditorPaneProps {

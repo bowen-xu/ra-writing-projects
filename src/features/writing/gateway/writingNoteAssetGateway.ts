@@ -1,5 +1,5 @@
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
-import type {WritingNoteAssetGateway} from "@research-assistant/data/writing";
+import type {WritingNoteAssetGateway} from "../../../public/contracts/writingNoteAssets";
 
 let active: {readonly transport?: PluginTransport; readonly gateway: WritingNoteAssetGateway} | undefined;
 

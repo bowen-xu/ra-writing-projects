@@ -1,10 +1,9 @@
-import { decodeAgentNoteQueueResponse, decodeAgentPaperQueueResponse, type AgentNoteQueueScope } from "@research-assistant/core/agent";
+import { decodeAgentNoteQueueResponse, type AgentNoteQueueScope } from "@research-assistant/core/agent";
 import type { AppGateways } from "@research-assistant/workbench-preview/app-gateway-types";
 import type { MockWritingAgents } from "./MockWritingAgents";
-import type {MockPaperReceipts} from "./mockPaperReceipts";
 
 /** Share mock durable queue edits with the production queue controller. */
-export function createMockResearchQueues(agents: MockWritingAgents, submissions: Partial<AppGateways>, paperReceipts: MockPaperReceipts) {
+export function createMockResearchQueues(agents: MockWritingAgents, submissions: Partial<AppGateways>) {
   const gateway = (scope: AgentNoteQueueScope) => agents.backend(scope.scope.resourceId, scope.scope.kind).runtime.queue.gateway;
   const writingScope = (scope: AgentNoteQueueScope) => ({ conversationId: scope.conversationId, manuscriptId: scope.scope.resourceId });
   const read: AppGateways["agentNoteQueueGateway"]["read"] = async scope => {
@@ -39,10 +38,5 @@ export function createMockResearchQueues(agents: MockWritingAgents, submissions:
     },
     list: async request => ({ schemaVersion: 1, conversationId: request.conversationId, scope: request.scope, items: [], nextCursor: null }),
   };
-  const papers: AppGateways["agentPaperQueueGateway"] = {
-    read: async scope => { const { manuscriptId: _id, ...state } = await agents.backend(scope.paperId, "paper").runtime.queue.gateway.read({ manuscriptId: paperReceipts.queueScopeId(scope.paperId), conversationId: scope.conversationId }); return decodeAgentPaperQueueResponse({ ...state, paperId: scope.paperId, inputs: state.inputs.map(input => ({...input, origin: input.origin ?? {kind: "paper", resourceId: scope.paperId}})) }); },
-    edit: async request => { if (request.expectedEpoch && request.expectedEpoch !== paperReceipts.epoch) throw new Error("DATA_SQL_OPERATION_CONFLICT: data_epoch_changed"); const { manuscriptId: _id, ...state } = await agents.backend(request.paperId, "paper").runtime.queue.gateway.edit({ manuscriptId: paperReceipts.queueScopeId(request.paperId), conversationId: request.conversationId, requestId: request.requestId, expectedRevision: request.expectedRevision, edit: request.edit }); const result = decodeAgentPaperQueueResponse({ ...state, paperId: request.paperId, inputs: state.inputs.map(input => ({...input, origin: input.origin ?? {kind: "paper", resourceId: request.paperId}})) }); paperReceipts.queueEdit(request, result); return result; },
-    inspectEdit: async request => paperReceipts.queueStatus(request),
-  };
-  return { agentNoteQueueGateway: notes, agentPaperQueueGateway: papers };
+  return { agentNoteQueueGateway: notes };
 }

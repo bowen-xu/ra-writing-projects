@@ -23,7 +23,7 @@ import {
   type SynctexSourceLocation,
 } from "@research-assistant/writing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AgentEditorSessionPort } from "@research-assistant/core/agent";
+import type { AgentEditorSessionPort } from "./editor/editorSessionTypes";
 import { agentCompileResultGateway, agentMetadataGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import { readAgentCompilePdfSource } from "./preview/agentCompilePdfSource";
 import { useRequestedManuscript } from "./useRequestedManuscript";

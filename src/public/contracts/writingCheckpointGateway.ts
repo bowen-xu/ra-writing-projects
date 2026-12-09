@@ -1,2 +1,7 @@
-/** Original named writing contract; its shared definition belongs to Data. */
-export type {WritingCheckpointGateway} from "@research-assistant/data/writing";
+/** Public domain contract. No platform adapter or UI implementation imports. */
+import type { WritingCheckpointRecord, WritingCheckpointWrite } from "@research-assistant/writing";
+
+export interface WritingCheckpointGateway {
+  save(write: WritingCheckpointWrite): Promise<WritingCheckpointRecord>;
+  list(manuscriptId: string): Promise<readonly WritingCheckpointRecord[]>;
+}

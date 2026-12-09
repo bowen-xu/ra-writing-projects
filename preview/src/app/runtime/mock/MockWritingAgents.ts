@@ -243,7 +243,7 @@ export class MockWritingAgents {
       agentApplicationGateway: route(b => b.agent.gateways.application.applications), agentEditorRestorationGateway: route(b => b.agent.gateways.application.restorations),
       agentUndoGateway: route(b => b.agent.gateways.application.undos), agentPendingWritingUndoGateway: route(b => b.agent.gateways.pendingUndos),
       agentPendingWritingApplicationGateway: route(b => b.agent.gateways.pendingApplications),
-      agentSubtaskGateway: route(b => ({ ...b.runtime.gateways.subtasks, resumeNote: async () => { throw new Error("模拟回合没有子任务"); }, resumeReadingNote: async () => { throw new Error("模拟回合没有子任务"); }, resumePaper: async () => { throw new Error("模拟回合没有子任务"); } })),
+      agentSubtaskGateway: route(b => ({ ...b.runtime.gateways.subtasks, resumeNote: async () => { throw new Error("模拟回合没有子任务"); }, resumeReadingNote: async () => { throw new Error("模拟回合没有子任务"); } })),
     };
   }
   dispose(): void {

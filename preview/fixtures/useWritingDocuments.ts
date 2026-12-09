@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { AgentEditorSessionPort } from "@research-assistant/core/agent";
+import type { AgentEditorSessionPort } from "../../src/features/writing/editor/editorSessionTypes";
 import { WritingFileSessions } from "../../src/features/writing/editor/writingFileSessions";
 import { useWritingDocumentPersistence } from "../../src/features/writing/persistence/useWritingDocumentPersistence";
 import { useWritingCloseBoundary } from "../../src/features/writing/persistence/useWritingCloseBoundary";

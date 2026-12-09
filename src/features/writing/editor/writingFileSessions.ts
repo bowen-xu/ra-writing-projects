@@ -3,7 +3,8 @@ import { getChunks, getOriginalDoc, originalDocChangeEffect } from "@codemirror/
 import { Compartment, EditorState, StateEffect, Transaction, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { decodeWritingDocumentCheckpoint, isWritingSourcePath, parseManuscriptPath, type WritingDocumentCheckpoint, type WritingDocumentEditorReceipt, type WritingDocumentIdentity, type WritingDocumentOperation, type WritingDocumentSnapshot } from "@research-assistant/writing";
-import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort } from "./editorSessionTypes";
 import { captureWritingEditor } from "./editorSession";
 import { createWritingStateSessionPort } from "./editorSessionPort";
 import { createLatexEditorState, editorHostCompartment, editorHostExtensions, type EditorStateOptions } from "./editorState";

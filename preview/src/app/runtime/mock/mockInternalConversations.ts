@@ -84,8 +84,9 @@ export function mockInternalConversations(ai: AiAssistanceGateway, agents: MockI
   }
   return {...ai,
     getRun: portraitRun,
-    getLatestPaperPortraitRun: async paperId => {
-      const latest = [...portraitRuns.values()].filter(value => value.paperId === paperId).at(-1);
+    getLatestRun: async (taskKind, scopeObjectId) => {
+      if (taskKind !== "paper_profile_classification") return undefined;
+      const latest = [...portraitRuns.values()].filter(value => value.paperId === scopeObjectId).at(-1);
       return latest ? portraitRun(latest.run.id) : undefined;
     },
     startRun: async draft => {

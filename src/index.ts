@@ -46,10 +46,21 @@ export function activate(context: PluginActivationContext): void {
     editor: {Runtime: WritingRuntime, Session: WritingConversationSession},
     sessionOwner: {Runtime: WritingRuntime},
     sessions: [{kind: "manuscript", Session: WritingBoundConversationSession}],
-    render({active, writingWorkspace}) {
+    render({active, editorWorkspace, writingWorkspace}) {
+      if (editorWorkspace) {
+        const {openTargetId, onTargetOpened, ...rest} = editorWorkspace;
+        return createElement(WritingWorkspace, {
+          ...rest,
+          openManuscriptId: openTargetId,
+          onManuscriptOpened: onTargetOpened,
+          tabsActive: active && editorWorkspace.tabsActive !== false,
+        });
+      }
       if (!writingWorkspace) throw new Error("plugin_workspace_host_unavailable:writing_projects/writing");
-      return createElement(WritingWorkspace, {...writingWorkspace,
-        tabsActive: active && writingWorkspace.tabsActive !== false});
+      return createElement(WritingWorkspace, {
+        ...writingWorkspace,
+        tabsActive: active && writingWorkspace.tabsActive !== false,
+      });
     },
   });
   context.onDispose(async () => {

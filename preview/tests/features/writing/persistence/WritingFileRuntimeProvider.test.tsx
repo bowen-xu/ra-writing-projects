@@ -16,7 +16,7 @@ import {notify} from "@research-assistant/workbench-preview/feedback";
 import {useWritingDocuments} from "@research-assistant/writing-projects-preview/use-writing-documents";
 import {getWritingCheckpointGateway} from "@research-assistant/writing-projects-preview/writing-checkpoint-gateway";
 import {undo} from "@codemirror/commands";
-import type {PluginWritingRuntimeBinding, PluginWritingRuntimeProps} from "@research-assistant/workbench-sdk/activation";
+import type {PluginEditorRuntimeBinding, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
 import {useWritingRuntimeAdmission} from "@research-assistant/writing-projects-preview/writing-runtime-admission";
 
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,7 +58,7 @@ async function fixture() {
 
 it("shares the runtime's original store at separate workspace and session positions while retaining local context", async () => {
   const Local = createContext("outside"), observed: {owner: WritingFileRuntimeStore; label: string; disabled: boolean}[] = [];
-  let binding: PluginWritingRuntimeBinding | undefined;
+  let binding: PluginEditorRuntimeBinding | undefined;
   let disabled = false;
   const listeners = new Set<() => void>();
   const lifecycle = {isDisabled: () => disabled, subscribe: (listener: () => void) => {
@@ -69,8 +69,8 @@ it("shares the runtime's original store at separate workspace and session positi
     return null;
   }
   function Host() {
-    const [ready, setReady] = useState<PluginWritingRuntimeBinding>();
-    const [onReady] = useState<PluginWritingRuntimeProps["onReady"]>(() => (value: PluginWritingRuntimeBinding) => {
+    const [ready, setReady] = useState<PluginEditorRuntimeBinding>();
+    const [onReady] = useState<PluginEditorRuntimeProps["onReady"]>(() => (value: PluginEditorRuntimeBinding) => {
       binding = value; setReady(value);
       return () => {setReady(current => current === value ? undefined : current);};
     });

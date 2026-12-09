@@ -1,4 +1,4 @@
-import { mockPaperPortraitGateway } from "@research-assistant/literature-library-preview";
+import { mockPaperPortraitGateway, type LiteratureAiCandidateGateway } from "@research-assistant/literature-library-preview";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import type { LlmConfiguration, LlmModelRoute } from "@research-assistant/core/ai";
 import { createDemoAgentModelGateway } from "@research-assistant/workbench-preview/demo-agent-model-gateway";
@@ -11,7 +11,7 @@ export function completeMockGateway<T extends object>(methods: Partial<T>, name:
     return async () => { throw new Error(`预览未覆盖调用：${name}.${String(property)}`); };
   } }) as T;
 }
-export async function createMockAiGateway(storage: Storage): Promise<AiAssistanceGateway> {
+export async function createMockAiGateway(storage: Storage): Promise<AiAssistanceGateway & LiteratureAiCandidateGateway> {
   const model = createDemoAgentModelGateway();
   const initial = await model.gateway.getLlmConfiguration();
   model.setMode("openai");
@@ -21,7 +21,7 @@ export async function createMockAiGateway(storage: Storage): Promise<AiAssistanc
   };
   const persist = () => { storage.setItem("llm-configuration", JSON.stringify(configuration)); return configuration; };
   let loggedIn = storage.getItem("chatgpt-login") === "true";
-  const methods: Partial<AiAssistanceGateway> = {
+  const methods: Partial<AiAssistanceGateway & LiteratureAiCandidateGateway> = {
     getLlmConfiguration: async () => configuration,
     fetchLlmProviderModels: providerId => model.gateway.fetchLlmProviderModels(providerId),
     saveLlmProviderConfig: async draft => { configuration = { ...configuration, providers: configuration.providers.map(provider => provider.providerId === draft.providerId ? { ...provider, ...draft, usesDefaultBaseUrl: draft.baseUrl === "" } : provider) }; return persist(); },

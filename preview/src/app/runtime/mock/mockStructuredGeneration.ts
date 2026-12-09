@@ -2,6 +2,7 @@ import type { AiCandidate, AiRun, PaperAnalysisWorkflow } from "@research-assist
 import type { StructuredResource, StructuredWriteResult } from "@research-assistant/core/structured-resources";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import type { StructuredResourceGateway } from "@research-assistant/workbench-preview/structured-resource-gateway";
+import { getLiteratureAiCandidateGateway } from "@research-assistant/literature-library-preview";
 import type { MockInternalToolStep } from "./mockInternalToolStep";
 
 export interface MockStructuredGenerationTask {
@@ -108,7 +109,7 @@ export function mockStructuredGeneration(ai: AiAssistanceGateway, resources: Str
 ): AiAssistanceGateway {
   async function apply(runId: string, paperId: string, kind: MockStructuredGenerationTask["kind"],
     owner: {run?: AiRun; workflow?: PaperAnalysisWorkflow}): Promise<void> {
-    const candidate = (await ai.listCandidates()).find(value => value.runId === runId);
+    const candidate = (await getLiteratureAiCandidateGateway().listCandidates()).find(value => value.runId === runId);
     const content = candidate?.revisions.find(value => value.revision === candidate.currentRevision)?.payload;
     let target = (await resources.list(paperId)).find(value => value.kind === kind);
     if (!candidate || !content || !target) throw new Error("生成未产生可应用的资源");
@@ -135,7 +136,7 @@ export function mockStructuredGeneration(ai: AiAssistanceGateway, resources: Str
       await resources.importLegacy({requestId: crypto.randomUUID(), paperId: draft.paperId});
       const workflow = await ai.startPaperAnalysis(draft);
       const candidateId = workflow.turns.find(value => value.kind === "paper_overview")?.candidateId;
-      const candidate = (await ai.listCandidates()).find(value => value.id === candidateId);
+      const candidate = (await getLiteratureAiCandidateGateway().listCandidates()).find(value => value.id === candidateId);
       if (candidate) await apply(candidate.runId, draft.paperId, "structuredReading", {workflow});
       return workflow;
     },

@@ -2,10 +2,9 @@ import { getStructuredResourceGateway } from "@research-assistant/workbench-prev
 import { decodeAgentArchiveRequest, decodeAgentCatalogPage, decodeAgentRenameResponse, decodeAgentRenameRequest, decodeAgentDeletionResponse, decodeAgentDeletionWriteOptions, decodeAgentSearchPage, type AgentConversationSummary } from "@research-assistant/core/agent";
 import type { AgentCatalogGateway, AgentMetadataGateway, AgentArchiveGateway, AgentDeletionGateway, AgentSearchGateway, AgentConversationExportGateway } from "@research-assistant/data/agent";
 import { agentContextGroupParts, agentContextKey, decodeAgentContextResource, isAgentContextGroup, decodeAgentContextPreview, type AgentContextConversation, type AgentContextPreview, type AgentContextSelection, type AgentContextText } from "@research-assistant/core/agent";
-import { getAiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import { notePageId } from "@research-assistant/core/notes";
 import type { AgentContextGateway } from "@research-assistant/workbench-preview/agent-context-gateway";
-import { getLiteratureGateway } from "@research-assistant/literature-library-preview";
+import { getLiteratureAiCandidateGateway, getLiteratureGateway } from "@research-assistant/literature-library-preview";
 import { getNotesGateway } from "@research-assistant/workbench-preview/gateways-gateway";
 import { getWritingGateway } from "../../../../../src/public/writingGateway.ts";
 import { WritingDiffDemoHistory } from "../../previews/agent/WritingDiffDemoHistory";
@@ -256,7 +255,7 @@ export class MockIndependentAgents {
                 else if (resource.kind === "paperMetadata" || resource.kind === "paperPortrait") {
                     const paper = await getLiteratureGateway().get(resource.resourceId);
                     const {attachments, ...metadata} = paper;
-                    const text = resource.kind === "paperMetadata" ? JSON.stringify(metadata) : JSON.stringify({portraits:(await getAiAssistanceGateway().listCandidates()).filter(candidate => candidate.candidateKind === "paper_portrait_v1" && candidate.evidenceBundle.items.length > 0 && candidate.evidenceBundle.items.every(source => source.paperId === paper.id)).map(candidate => ({reviewState:candidate.reviewState,payload:candidate.revisions.find(value => value.revision === candidate.currentRevision)?.payload}))});
+                    const text = resource.kind === "paperMetadata" ? JSON.stringify(metadata) : JSON.stringify({portraits:(await getLiteratureAiCandidateGateway().listCandidates()).filter(candidate => candidate.candidateKind === "paper_portrait_v1" && candidate.evidenceBundle.items.length > 0 && candidate.evidenceBundle.items.every(source => source.paperId === paper.id)).map(candidate => ({reviewState:candidate.reviewState,payload:candidate.revisions.find(value => value.revision === candidate.currentRevision)?.payload}))});
                     const role = resource.kind === "paperMetadata" ? "metadata" : "portrait";
                     context.push({sourceId:`paper:${paper.id}:${role}`,kind:"paper",resourceId:paper.id,revision:`sha256:${await writingDiffDemoHash(text)}`,anchor:JSON.stringify({content:role}),text});
                 }

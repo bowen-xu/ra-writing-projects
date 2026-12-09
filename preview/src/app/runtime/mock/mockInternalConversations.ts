@@ -2,7 +2,7 @@ import type { StructuredResourceGateway } from "@research-assistant/workbench-pr
 import type { AgentContextState } from "@research-assistant/core/agent";
 import type { AiAssistanceGateway } from "@research-assistant/workbench-preview/ai-assistance-gateway";
 import type { AiRun, PaperAnalysisWorkflow } from "@research-assistant/core/ai";
-import { getLiteratureGateway } from "@research-assistant/literature-library-preview";
+import { getLiteratureAiCandidateGateway, getLiteratureGateway } from "@research-assistant/literature-library-preview";
 import type { MockIndependentAgents } from "./MockIndependentAgents";
 import { mockStructuredConversationContext } from "./mockStructuredContext";
 import { mockContextGrants } from "./mockContextGrants";
@@ -50,7 +50,7 @@ export function mockInternalConversations(ai: AiAssistanceGateway, agents: MockI
     const key = `internal-workflow-conversation:${workflow.id}`;
     const conversationId = storage.getItem(key) ?? crypto.randomUUID();
     if (!agents.has(conversationId)) {
-      const candidate = (await ai.listCandidates()).find(value => value.id === workflow.turns[0]?.candidateId);
+      const candidate = (await getLiteratureAiCandidateGateway().listCandidates()).find(value => value.id === workflow.turns[0]?.candidateId);
       if (!candidate) return workflow;
       const paper = await getLiteratureGateway().get(workflow.paperId);
       const target = resources ? (await resources.list(workflow.paperId)).find(value => value.kind === "structuredReading") : undefined;

@@ -113,7 +113,8 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
     storage.setItem("native-context-configurations", encodeMockState(contextConfigurations));
   }});
   const docling = monitorMockGateway(createMockDoclingGateway(storage, controls), controls);
-  const ai = createPreparedPaperGenerationGateway(mockInternalConversations(await createMockAiGateway(storage), independent, storage,structuredResources,(id,state)=>{if(!contextConfigurations.has(id)){contextConfigurations.set(id,{revision:1,state});storage.setItem("native-context-configurations",encodeMockState(contextConfigurations));}},id=>structuredClone(contextConfigurations.get(id)?.state)), () => docling);
+  const rawAi = await createMockAiGateway(storage);
+  const ai = createPreparedPaperGenerationGateway(mockInternalConversations(rawAi, independent, storage,structuredResources,(id,state)=>{if(!contextConfigurations.has(id)){contextConfigurations.set(id,{revision:1,state});storage.setItem("native-context-configurations",encodeMockState(contextConfigurations));}},id=>structuredClone(contextConfigurations.get(id)?.state)), () => docling);
   const unified = createMockConversationCatalog(independent, agents, writingPorts);
   const contextAuthority = await createMockContextConfigurationAuthority(storage, contextConfigurations, () => controls.beforeOperation("platform"),
     async id => { const metadata = await unified.agentMetadataGateway!.read({ id }); if (metadata.archived) throw "conversationUnavailable"; });
@@ -132,6 +133,7 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
       [LITERATURE_HOST_PORTS.evidence]: monitorMockGateway(getEvidenceGateway(), controls),
       [LITERATURE_HOST_PORTS.evidenceMatrix]: monitorMockGateway(getEvidenceMatrixGateway(), controls),
       [LITERATURE_HOST_PORTS.referenceRecords]: monitorMockGateway(getReferenceRecordGateway(), controls),
+      [LITERATURE_HOST_PORTS.aiCandidates]: rawAi,
     },
     gateways: {
       codexCatalogVersionGateway: monitorMockGateway(createMockCodexCatalogVersions(storage), controls),

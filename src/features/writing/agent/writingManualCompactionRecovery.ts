@@ -2,8 +2,8 @@ import {decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompaction
   agentWritingCompactionStartRequest, decodeAgentCompactionStartRequest, decodeAgentStartResponse,
   type AgentCompactionStartRequest, type AgentStartResponse, type AgentWritingReceipt, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview} from "@research-assistant/core/agent";
 import {decodeWritingCompactionReceipt} from "./writingCompactionReceiptIdentity";
-import {writingPreparationRejection, type WritingPreparationRejection} from "@research-assistant/workbench-sdk/agent-writing";
-import {decodeWritingDraftAcknowledgment} from "@research-assistant/workbench-sdk/agent-writing";
+import {writingPreparationRejection, type WritingPreparationRejection} from "./submission";
+import {decodeWritingDraftAcknowledgment} from "./submission";
 import type { ConversationDraftAcknowledgmentToken } from "@research-assistant/workbench-sdk/agent-drafts";
 export interface WritingManualCompactionRecovery extends AgentWritingReceipt {
   readonly manual: {

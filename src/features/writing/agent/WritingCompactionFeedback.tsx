@@ -4,7 +4,7 @@ import { agentHistoryErrorMessage } from "@research-assistant/workbench-sdk/agen
 import type { useWritingCompaction } from "./useWritingCompaction";
 import {WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";
 import {decodeAgentSqlImmediateFailure} from "@research-assistant/core/agent";
-import {writingPreparationDomainFields, writingQueueCancellationMessage} from "@research-assistant/workbench-sdk/agent-writing";
+import {writingPreparationDomainFields, writingQueueCancellationMessage} from "./submission";
 
 type Props = Pick<ReturnType<typeof useWritingCompaction>,
   "state" | "history" | "issue" | "restored" | "retry" | "dismiss" | "stop"> & Partial<Pick<ReturnType<typeof useWritingCompaction>, "queuedPending" | "queuedRecovery" | "settlement" | "manualPreparation" | "manualAdmission" | "queuedAdmission" | "queuedCancellation" | "queuedRetired" | "checkPreparation" | "discardPreparation">>;

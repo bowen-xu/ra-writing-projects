@@ -2,7 +2,7 @@ import {useCallback, useRef, type RefObject} from "react";
 import type {AgentInputDraft, AgentSubmissionPreview, AgentWorkspaceBuffer} from "@research-assistant/core/agent";
 import type {AgentWorkspaceGateway} from "@research-assistant/data/agent";
 import { useAgentMountedGuard } from "@research-assistant/workbench-sdk/agent-presentation";
-import type {WritingSubmissionController} from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingSubmissionController} from "./submission";
 
 interface FrozenWorkspace {
   readonly requestId: string;

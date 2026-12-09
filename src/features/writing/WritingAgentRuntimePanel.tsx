@@ -37,7 +37,7 @@ import { readComposerCommand } from "@research-assistant/workbench-sdk/agent-sub
 import { nameInitialConversation } from "@research-assistant/workbench-sdk/agent-conversations";
 import type { ConversationDraftStore } from "@research-assistant/workbench-sdk/agent-drafts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {captureWritingDraftReceipt, unownedWritingDraftReceipt, writingDraftAcknowledgments, type WritingDraftReceipt} from "@research-assistant/workbench-sdk/agent-writing";
+import {captureWritingDraftReceipt, unownedWritingDraftReceipt, writingDraftAcknowledgments, type WritingDraftReceipt} from "./agent/submission";
 import { agentConversationRequiresToolRecovery, agentDraftInput, executionModeForModel, type AgentInputDraft, type AgentWorkspaceBuffer, type AgentWorkspaceScope, type AgentUserInput } from "@research-assistant/core/agent";
 import { WritingWorkspaceChangeSummary } from "./agent/WritingWorkspaceReview";
 import { useWritingTurnChangeScopes } from "./agent/useWritingTurnChangeScopes";
@@ -45,7 +45,7 @@ import { agentSubmissionGateway, agentInputQueueGateway, agentInputQueuePreviewG
 import { agentTurnGateway, agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import { aiAssistanceErrorMessage, getAiAssistanceGateway } from "@research-assistant/workbench-sdk/ai-assistance";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
-import { acquireWritingSubmissionController, releaseWritingSubmissionController, type WritingSubmissionSnapshot } from "@research-assistant/workbench-sdk/agent-writing";
+import {acquireWritingSubmissionController, releaseWritingSubmissionController, type WritingSubmissionSnapshot} from "./agent/submission";
 import { AgentPanel, type AgentMessage, type AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
 import "./WritingAgentRuntimePanel.css";
 import { useWritingSteering } from "./agent/useWritingSteering";
@@ -59,7 +59,7 @@ import { ConversationForkOrigin } from "@research-assistant/workbench-sdk/agent-
 import { PaperConceptRetrievalControl } from "@research-assistant/workbench-sdk/concept-retrieval";
 import { useAgentChildTasks } from "@research-assistant/workbench-sdk/agent-presentation";
 import { useAgentHostLifecycle } from "@research-assistant/workbench-sdk/agent-presentation";
-import { writingQueueCancellationRecovery } from "@research-assistant/workbench-sdk/agent-writing";
+import {writingQueueCancellationRecovery} from "./agent/submission";
 import { useWritingConversationCreation } from "./agent/useWritingConversationCreation";
 import { ConversationCreationRecovery } from "@research-assistant/workbench-sdk/agent-conversations";
 import {useWritingRuntimeAdmission} from "./persistence/writingRuntimeAdmission";

@@ -1,7 +1,7 @@
 import {useEffect, type RefObject} from "react";
 import type {AgentInputQueueGateway} from "@research-assistant/data/agent";
-import {writingQueuedStartQueue} from "@research-assistant/workbench-sdk/agent-writing";
-import type {WritingSubmissionAdmission, WritingSubmissionController} from "@research-assistant/workbench-sdk/agent-writing";
+import {writingQueuedStartQueue} from "./submission";
+import type {WritingSubmissionAdmission, WritingSubmissionController} from "./submission";
 /** Restored intents stay pending until explicit read-only inspection. */
 export function useWritingQueuedStartRecovery({controller, acquireQueue, gateway, onAdmitted}: {
   readonly controller: RefObject<WritingSubmissionController | null>;

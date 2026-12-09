@@ -3,10 +3,7 @@ import {
   type AgentWritingQueueCancelRequest,
 } from "@research-assistant/core/agent";
 import type {AgentInputQueueGateway, AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentTurnGateway, AgentWritingCompactionGateway} from "@research-assistant/data/agent";
-import {
-  acquireWritingSubmissionController, releaseWritingSubmissionController,
-  type WritingQueueCancellationRecovery, type WritingQueueCancellationSnapshot,
-} from "@research-assistant/workbench-sdk/agent-writing";
+import {acquireWritingSubmissionController, releaseWritingSubmissionController, type WritingQueueCancellationRecovery, type WritingQueueCancellationSnapshot} from "./submission";
 import type {WritingQueuedCompactionRecovery} from "./writingQueuedCompactionRecovery";
 
 export interface WritingQueuedCompactionCancellationPorts {

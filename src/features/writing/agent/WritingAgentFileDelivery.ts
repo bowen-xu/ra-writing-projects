@@ -1,7 +1,7 @@
 import type { AgentApplicationState, AgentProposalRequest, AgentProposalReview } from "@research-assistant/core/agent";
 import type { AgentSessionGateway, AgentProposalGateway, AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
 import { AgentConversationController } from "@research-assistant/workbench-sdk/agent-conversations";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingSubmissionAdmission} from "./submission";
 import type { AcceptWritingProposal } from "./useWritingProposalApplication";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import { WritingDeliveryConflict } from "./WritingDeliveryConflict";

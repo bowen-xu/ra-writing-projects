@@ -3,7 +3,7 @@ import type { AgentConversationProjection, AgentConversationSummary, AgentWorksp
 import type { ManuscriptFile } from "@research-assistant/writing";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import type { ReadWritingEditorSnapshot } from "../editor/editorSession";
-import type { WritingSubmissionAdmission } from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingSubmissionAdmission} from "./submission";
 import type { AgentMessageSearchTarget } from "@research-assistant/workbench-sdk/agent-conversations";
 import type { WritingAgentRuntimeGateways } from "./writingRuntimeGateways";
 import type { AgentTaskStackProps } from "@research-assistant/workbench-sdk/agent-presentation";

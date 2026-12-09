@@ -3,15 +3,15 @@ import { executionModeForModel, sameAgentWritingStartRequest, sameAgentWritingQu
 import { notify, type NotificationAction } from "@research-assistant/workbench-sdk/feedback";
 import { AGENT_START_FAILURE, recoverAgentPreparationFailure } from "@research-assistant/workbench-sdk/agent-submission";
 import { useAgentMountedGuard } from "@research-assistant/workbench-sdk/agent-presentation";
-import type { WritingSubmissionAdmission, WritingSubmissionController, WritingSubmissionSnapshot } from "@research-assistant/workbench-sdk/agent-writing";
-import { writingQueueCancellationMessage } from "@research-assistant/workbench-sdk/agent-writing";
-import { sameWritingQueueCancellationIntent } from "@research-assistant/workbench-sdk/agent-writing";
-import {writingQueuePreparationMessage} from "@research-assistant/workbench-sdk/agent-writing";
-import {writingWorkspacePreparationMessage} from "@research-assistant/workbench-sdk/agent-writing";
-import {writingQueuedStartMessage} from "@research-assistant/workbench-sdk/agent-writing";
-import type {WritingQueuedStartSnapshot} from "@research-assistant/workbench-sdk/agent-writing";
-import {writingPreparationMessage} from "@research-assistant/workbench-sdk/agent-writing";
-import type {WritingPreparationSnapshot} from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingSubmissionAdmission, WritingSubmissionController, WritingSubmissionSnapshot} from "./submission";
+import {writingQueueCancellationMessage} from "./submission";
+import {sameWritingQueueCancellationIntent} from "./submission";
+import {writingQueuePreparationMessage} from "./submission";
+import {writingWorkspacePreparationMessage} from "./submission";
+import {writingQueuedStartMessage} from "./submission";
+import type {WritingQueuedStartSnapshot} from "./submission";
+import {writingPreparationMessage} from "./submission";
+import type {WritingPreparationSnapshot} from "./submission";
 
 function originalPreviewEligible(owner: WritingSubmissionController, state: WritingSubmissionSnapshot): () => boolean {
   const original = state.preview, originalQueue = state.queue;

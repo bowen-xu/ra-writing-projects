@@ -6,7 +6,7 @@ import {decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompaction
 import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent";
 import type {WritingCompactionReceiptStore} from "./writingCompactionReceipt";
 import {decodeWritingManualCompactionRecovery, isWritingManualCompactionRecovery, writingManualPreparationRejection, type WritingManualCompactionRecovery} from "./writingManualCompactionRecovery";
-import {decodeWritingDraftAcknowledgment, type WritingDraftAcknowledgmentPort} from "@research-assistant/workbench-sdk/agent-writing";
+import {decodeWritingDraftAcknowledgment, type WritingDraftAcknowledgmentPort} from "./submission";
 import type { ConversationDraftAcknowledgmentToken } from "@research-assistant/workbench-sdk/agent-drafts";
 import {WritingCompactionAdmission} from "./writingCompactionAdmission";
 export interface WritingManualCompactionPreparationSnapshot {

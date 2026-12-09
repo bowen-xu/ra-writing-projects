@@ -1,6 +1,6 @@
 import type { PendingConceptRetrieval } from "@research-assistant/workbench-sdk/concept-retrieval";
 import type { AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
-import type {WritingDraftReceipt} from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingDraftReceipt} from "./submission";
 
 export type WritingPendingRetrieval = PendingConceptRetrieval & {
   readonly requestId: string;

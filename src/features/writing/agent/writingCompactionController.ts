@@ -8,13 +8,13 @@ import {
 } from "@research-assistant/core/agent";
 import type { AgentSessionGateway, AgentTurnGateway, AgentWritingCompactionGateway } from "@research-assistant/data/agent";
 import { AgentConversationController } from "@research-assistant/workbench-sdk/agent-conversations";
-import { ReviewedSubmissionController, type ReviewedSubmissionSnapshot } from "@research-assistant/workbench-sdk/agent-writing";
-import { ReviewedSubmissionOwnerRegistry } from "@research-assistant/workbench-sdk/agent-writing";
+import {ReviewedSubmissionController, type ReviewedSubmissionSnapshot} from "@research-assistant/workbench-sdk/agent-submission";
+import {ReviewedSubmissionOwnerRegistry} from "@research-assistant/workbench-sdk/agent-submission";
 import { decodeWritingCompactionReceipt } from "./writingCompactionReceipt";
 import {isWritingQueuedCompactionRecovery, type WritingQueuedCompactionRecovery} from "./writingQueuedCompactionRecovery";
 import {WritingManualCompactionPreparation} from "./writingManualCompactionPreparation";
 import type {WritingCompactionReceiptStore} from "./writingCompactionReceipt";
-import type {WritingDraftAcknowledgmentPort} from "@research-assistant/workbench-sdk/agent-writing";
+import type {WritingDraftAcknowledgmentPort} from "./submission";
 import type { ConversationDraftAcknowledgmentToken } from "@research-assistant/workbench-sdk/agent-drafts";
 import type {AgentExecutionMode} from "@research-assistant/core/agent";
 import {WritingCompactionAdmission, WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";

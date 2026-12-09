@@ -17,7 +17,7 @@ import type {WritingManualCompactionPreparationSnapshot} from "./writingManualCo
 import type { ConversationDraftAcknowledgmentToken } from "@research-assistant/workbench-sdk/agent-drafts";
 import {useWritingRuntimeAdmission} from "../persistence/writingRuntimeAdmission";
 import {WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";
-import {writingQueueCancellationRecovery} from "@research-assistant/workbench-sdk/agent-writing";
+import {writingQueueCancellationRecovery} from "./submission";
 
 interface Options extends WritingCompactionPorts {
   readonly scope: WritingCompactionScope | null;

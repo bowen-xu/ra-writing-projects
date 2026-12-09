@@ -14,7 +14,7 @@ import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeli
 import { agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import {desktopWritingApplicationGateways} from "../agent/useWritingProposalApplication";
 import type {PluginEditorRuntimeBinding, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
-import {hasPendingWritingSubmissions} from "@research-assistant/workbench-sdk/agent-writing";
+import {hasPendingWritingSubmissions} from "../agent/submission";
 import {useAgentQueueOwners, useAgentSteeringOwners} from "@research-assistant/workbench-sdk/agent-submission";
 import {WritingRuntimeAdmissionScope, writingRuntimeAdmission} from "./writingRuntimeAdmission";
 import {hasPendingWritingCompactions} from "../agent/writingCompactionController";

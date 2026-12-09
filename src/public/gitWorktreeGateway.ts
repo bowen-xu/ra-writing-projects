@@ -1,3 +1,3 @@
-/** Compatibility access to the Core-owned typed Git worktree capability. */
-export { getGitWorktreeGateway } from "@research-assistant/workbench-sdk/git-worktrees";
+/** Writing-plugin-owned Git worktree gateway over plugin backend operations. */
+export { getGitWorktreeGateway } from "../features/writing/gateway/writingGitGateways";
 export type { ManuscriptGitWorktree, GitWorktreeGateway } from "./contracts/gitWorktreeGateway";

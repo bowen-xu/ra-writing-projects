@@ -11,6 +11,7 @@ import {createWritingCompileHandlers} from "./operations-compile.ts";
 import {createWritingContextSourceHandler} from "./context-source.ts";
 import {createWritingDirectoryHandlers} from "./operations-directories.ts";
 import {createWritingExtraHandlers} from "./operations-extra.ts";
+import {createWritingGitHandlers} from "./operations-git.ts";
 import {createWritingScopeCheckHandler} from "./session-kind.ts";
 import {createWritingSubmissionPreparationHandlers} from "./prepare-writing-submission.ts";
 import {createWritingTransferHandlers} from "./operations-transfer.ts";
@@ -72,6 +73,7 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
     ...createWritingContextSourceHandler(),
     ...createWritingDirectoryHandlers(),
     ...createWritingExtraHandlers(),
+    ...createWritingGitHandlers(),
     ...createWritingScopeCheckHandler(),
     ...createWritingSubmissionPreparationHandlers(),
     ...createWritingTransferHandlers(),

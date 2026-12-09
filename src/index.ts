@@ -7,7 +7,7 @@ import {WritingFileRuntimeProvider} from "./public/fileRuntime";
 import {WritingBoundConversationSession, WritingConversationSession} from "./public/conversationSession";
 import {getWritingGateway} from "./public/writingGateway";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
-import {bindWritingCheckpointTransport, bindWritingNoteAssetTransport, bindWritingTransport} from "./features/writing/gateway";
+import {bindWritingCheckpointTransport, bindWritingGitTransport, bindWritingNoteAssetTransport, bindWritingTransport} from "./features/writing/gateway";
 
 export {writingProjectsManifest} from "./public/manifest";
 export {writingConfiguration as configuration} from "./public/configuration";
@@ -35,6 +35,7 @@ export function activate(context: PluginActivationContext): void {
   const releaseWritingTransport = bindWritingTransport(context.transport);
   const releaseWritingCheckpointTransport = bindWritingCheckpointTransport(context.transport);
   const releaseWritingNoteAssetTransport = bindWritingNoteAssetTransport(context.transport);
+  const releaseWritingGitTransport = bindWritingGitTransport(context.transport);
   const sourceCapability = context.provideCapability({id: "project.sources", version: 1, service: {
     listProjects: () => getWritingGateway().listManuscripts(),
     listFiles: (projectId: string) => getWritingGateway().listFiles(projectId),
@@ -63,5 +64,6 @@ export function activate(context: PluginActivationContext): void {
     releaseWritingTransport();
     releaseWritingCheckpointTransport();
     releaseWritingNoteAssetTransport();
+    releaseWritingGitTransport();
   });
 }

@@ -139,8 +139,8 @@ const second = await deployed(), before = await (async () => {const db = await o
     await db.exec('BEGIN'); await db.run('delete from manuscripts where id=?1', [referenced]); await db.exec('ROLLBACK');
     assert.equal(Number((await db.get('select count(*) as count from manuscripts'))?.count), 3);
     const reasons = async (id: string) => {const found: string[] = []; for (const keeper of coreReferenceKeepers) if (await keeper.refersTo(db, id)) found.push(keeper.reason); return found;};
-    assert.deepEqual(await reasons(referenced), ['Agent 变更集', 'Git 工作区']);
-    assert.deepEqual(await reasons(workspaced), ['Git 工作区']);
+    assert.deepEqual(await reasons(referenced), ['Agent 变更集']);
+    assert.deepEqual(await reasons(workspaced), []);
     assert.deepEqual(await reasons(unreferred), []);
     await db.transaction(async tx => {
       for (const keeper of coreReferenceKeepers) assert.equal(await keeper.refersTo(tx, unreferred), false);
@@ -198,7 +198,7 @@ try {
     return f;
   }
   try {
-    for (const [owner, message] of [['change set', '稿件仍有 Agent 变更集，不能删除；未清除任何文件。'], ['Git workspace', '稿件仍有 Git 工作区，不能删除；未清除任何文件。']] as const) {
+    for (const [owner, message] of [['change set', '稿件仍有 Agent 变更集，不能删除；未清除任何文件。']] as const) {
       const f = await record(owner), saved = outcome();
       await assert.rejects(deleteProject(f.makeOperation({kind: 'List'}), f.manager, f.deletion, saved), (cause: unknown) => {
         assert.ok(cause instanceof NativeHostError); assert.equal(cause.code, 'storage_error'); assert.equal(cause.message, message);
@@ -214,4 +214,4 @@ try {
   } finally {for (const cleanup of cleanups.reverse()) await cleanup();}
 }
 console.log(JSON.stringify({status: 'passed', migrationFrom: deployedVersion, migratedTo: migration.version, startupVersion: latest, rebuilt, kept,
-  rowsPreserved: tables, triggersIndexesAndChildrenKept: true, startupUpgradesItself: true, coldReopen: 2, ownersRefuseBeforeRemoval: ['Agent 变更集', 'Git 工作区'], dependentsFollow: ['Agent 指令信任']}));
+  rowsPreserved: tables, triggersIndexesAndChildrenKept: true, startupUpgradesItself: true, coldReopen: 2, ownersRefuseBeforeRemoval: ['Agent 变更集'], dependentsFollow: ['Agent 指令信任']}));

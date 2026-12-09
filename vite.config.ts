@@ -7,7 +7,7 @@ const sdkLeaves = new Set([
   "agent-canvas", "agent-context", "agent-context-controls", "agent-conversations", "agent-delivery", "agent-diagnostics",
   "agent-drafts", "agent-gateways", "agent-presentation", "agent-submission", "agent-ui", "ai-assistance",
   "block-content", "code-editor-extensions", "concept-retrieval", "configuration-hooks", "document-recovery", "document-windows",
-  "domain-capabilities", "editor-review", "environment", "feedback", "git-versions", "git-worktrees", "note-catalog-storage", "note-documents", "overlay",
+  "domain-capabilities", "editor-review", "environment", "feedback", "note-catalog-storage", "note-documents", "overlay",
   "pdf", "platform", "source-navigation", "storage", "text-diff-stats", "ui", "workbench", "workspace-state", "writing-storage",
 ]);
 const bareModules: Readonly<Record<string, string>> = {

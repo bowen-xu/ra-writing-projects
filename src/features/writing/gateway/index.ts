@@ -34,4 +34,13 @@ export {bindWritingCheckpointTransport} from "./writingCheckpointGateway";
 export {createTransportWritingCheckpointGateway} from "./writingCheckpointGateway";
 export {bindWritingNoteAssetGateway, bindWritingNoteAssetTransport} from "./writingNoteAssetGateway";
 export {createTransportWritingNoteAssetGateway} from "./writingNoteAssetGateway";
+export {
+  bindGitWorktreeGateway,
+  bindManuscriptVersionGateway,
+  bindWritingGitTransport,
+  createTransportGitWorktreeGateway,
+  createTransportManuscriptVersionGateway,
+  getGitWorktreeGateway,
+  getManuscriptVersionGateway,
+} from "./writingGitGateways";
 export type { WritingGateway } from "./writingGateway";

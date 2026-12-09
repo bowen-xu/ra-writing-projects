@@ -12,7 +12,6 @@ import {randomUUID} from 'node:crypto';
 import {rm} from 'node:fs/promises';
 import {PluginDataError} from '../../../../ra-workbench/services/core/src/plugin-data/errors.mts';
 import * as trust from '../../../../ra-workbench/services/core/src/agent/instruction-trust-commands.mts';
-import * as git from '../../../../ra-workbench/services/core/src/agent/git-commands.mts';
 import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
 
 const ok = (reply: OpReply): unknown => {
@@ -45,7 +44,6 @@ try {
     assert.deepEqual(payloads, [{conversationId: null, resourceId: resource, submission: null, admitted: true}], `${who} asked the package about something else, or more than once`);
   };
   const unavailable = (cause: unknown) => cause instanceof trust.TrustCommandError && cause.kind === 'Unavailable';
-  const gitRefused = (kind: git.GitVersionError['kind']) => (cause: unknown) => cause instanceof git.GitVersionError && cause.kind === kind;
 
   // 1. A manuscript through the package's own operations.
   const manuscriptId = (ok(await callOp(current().context, current().packageKey, 'create_runtime_manuscript', {draft: {title: 'Trusted', rootPath: 'main.tex'}}, 'req-create-1')) as {id: string}).id;
@@ -60,31 +58,22 @@ try {
   assert.equal(granted.granted, true); assert.equal(granted.rootMatches, true);
   asked('the trusted read', manuscriptId);
 
-  // 3. The Git version listing asks the same way, then goes on to the repository, which this manuscript does not have.
-  const versions = () => git.listVersions(store(), {manuscriptId, limit: null});
-  await assert.rejects(versions(), gitRefused('NotAGitRepository'));
-  asked('the version listing', manuscriptId);
-
-  // 4. Archived through the package: the package's own answer refuses each entry, and the grant is kept as it was.
+  // 3. Archived through the package: the package's own answer refuses each entry, and the grant is kept as it was.
   ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-1'));
   await assert.rejects(trust.read(store(), manuscriptId), unavailable); asked('the archived trust read', manuscriptId);
   await assert.rejects(trust.update(store(), {manuscriptId, expectedRevision: 1n, granted: false}), unavailable); asked('the archived revocation', manuscriptId);
-  await assert.rejects(versions(), gitRefused('ManuscriptNotFound')); asked('the archived version listing', manuscriptId);
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-1'));
   assert.deepEqual(await trust.read(store(), manuscriptId), granted); asked('the restored read', manuscriptId);
 
-  // 5. A manuscript the package does not have, and a package that cannot answer: nothing is read, and the refusals are the ones the entries always gave.
+  // 4. A manuscript the package does not have, and a package that cannot answer: nothing is read, and the refusals are the ones the entries always gave.
   const unknown = randomUUID();
   await assert.rejects(trust.read(store(), unknown), unavailable); asked('the unknown manuscript', unknown);
-  await assert.rejects(git.listVersions(store(), {manuscriptId: unknown, limit: null}), gitRefused('ManuscriptNotFound')); asked('the unknown manuscript', unknown);
   refusing = true;
   await assert.rejects(trust.read(store(), manuscriptId), unavailable); asked('the unanswering package', manuscriptId);
-  refusing = true;
-  await assert.rejects(versions(), gitRefused('GitUnavailable')); asked('the unanswering package', manuscriptId);
   assert.deepEqual(await trust.read(store(), manuscriptId), granted); asked('the read after the package answers again', manuscriptId);
 
   console.info(JSON.stringify({status: 'passed', realPackage: true, realStore: true, trustAskedAboutManuscriptAlone: true, trustGrantedAndKept: true,
-    archivedRefusedByPackage: true, unknownRefusedByPackage: true, gitVersionListingAsked: true, syntheticData: true, repositoryCreated: false}));
+    archivedRefusedByPackage: true, unknownRefusedByPackage: true, syntheticData: true, repositoryCreated: false}));
 } finally {
   await runtime?.close();
   await rm(profile.root, {recursive: true, force: true});

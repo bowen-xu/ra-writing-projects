@@ -149,6 +149,11 @@ export function createWritingWorkspaceHandlers(): Readonly<Record<string, Operat
       if (activeFlag !== 0) {
         throw new BackendFailure("compile_already_running", "该稿件已有编译任务正在运行");
       }
+      const gitRows = await context.read("git-workspace-count", [textParam(manuscriptId)]);
+      const gitCount = gitRows[0] === undefined ? 0 : rowSafeNumber(gitRows[0], 0, "git-workspace-count");
+      if (gitCount !== 0) {
+        throw new BackendFailure("storage_error", "稿件仍有 Git 工作区，不能删除；未清除任何文件。");
+      }
       try {
         await context.callParticipant("core.projects", "releaseRecord", {id: manuscriptId});
       } catch (cause) {
@@ -164,6 +169,10 @@ export function createWritingWorkspaceHandlers(): Readonly<Record<string, Operat
       });
       await context.callParticipant("core.workspace-files", "remove", {
         scope: `compile-${manuscriptId}`,
+        relativePath: "",
+      }).catch(() => undefined);
+      await context.callParticipant("core.workspace-files", "remove", {
+        scope: `git-${manuscriptId}`,
         relativePath: "",
       }).catch(() => undefined);
       await context.write("project-delete", [textParam(manuscriptId)]);

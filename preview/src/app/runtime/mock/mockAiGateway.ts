@@ -40,8 +40,7 @@ export async function createMockAiGateway(storage: Storage): Promise<AiAssistanc
       configuration = { ...configuration, providers: configuration.providers.map(provider => provider.providerId === providerId ? { ...provider, credentialConfigured: false } : provider) }; persist();
       return { providerId, configured: false };
     },
-    testProvider: async providerId => ({ providerId, modelId: "preview", reachable: true, message: "模拟连接成功；未连接真实服务。" }),
-    listProviders: async () => [], listRuns: async () => [], listCandidates: async () => [], listPaperReadingSessions: async () => [],
+    listCandidates: async () => [],
     getLatestPaperAnalysisWorkflow: async () => undefined,
     cancelRun: async () => true, cancelConceptRetrievalPreview: async () => true,
   };

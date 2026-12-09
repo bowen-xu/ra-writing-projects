@@ -36,7 +36,6 @@ import { getResearchKnowledgeGateway } from "@research-assistant/literature-libr
 import { getEvidenceGateway } from "@research-assistant/literature-library-preview";
 import { getEvidenceMatrixGateway } from "@research-assistant/literature-library-preview";
 import { getReferenceRecordGateway } from "@research-assistant/literature-library-preview";
-import { getSemanticIndexGateway } from "@research-assistant/workbench-preview/semantic-index-gateway";
 import { getContentStorageGateway } from "@research-assistant/workbench-preview/content-storage-gateway";
 import { decodeMockState, encodeMockState } from "@research-assistant/workbench-preview/mock-state-codec";
 import { createPreviewControls } from "@research-assistant/workbench-preview/preview-controls";
@@ -199,7 +198,6 @@ export async function createMockAppRuntime(storage: Storage, options: {readonly 
           return saved;
         },
         exportNotes: async request => ({ folderName: request.folderName, fileCount: request.files.length, assetCount: request.assets.length }), cancelNoteExport: async () => true }, controls),
-      getSemanticIndexGateway: monitorMockGateway(getSemanticIndexGateway(), controls),
       getContentStorageGateway: monitorMockGateway(getContentStorageGateway(), controls), getDoclingGateway: docling,
       getAiAssistanceGateway: monitorMockGateway(ai, controls), getWritingGateway: writing, getWritingCheckpointGateway: checkpoints,
       ...writingPorts, ...researchPorts, ...createMockResearchQueues(agents, researchPorts), ...unified,

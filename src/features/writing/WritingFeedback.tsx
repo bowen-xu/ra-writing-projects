@@ -1,4 +1,4 @@
-import type { BibliographyStatus, CitationUsage, RecoveryDraft } from "@research-assistant/writing";
+import type { BibliographyStatus, CitationUsage, RecoveryDraft } from "../../domain/writing/index";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
 
 interface WritingFeedbackProps {

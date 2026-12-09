@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
-import { isWritingNotePath, parseManuscriptPath, type ManuscriptFile, type ManuscriptFileContent, type RecoveryDraft } from "@research-assistant/writing";
+import { isWritingNotePath, parseManuscriptPath, type ManuscriptFile, type ManuscriptFileContent, type RecoveryDraft } from "../../domain/writing/index";
 import type { WritingGateway } from "./gateway";
 import { errorCode, errorMessage, type SaveState } from "./workspaceState";
 import type { WritingFileSessions } from "./editor/writingFileSessions";

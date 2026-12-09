@@ -1,5 +1,5 @@
 import { closeCompletion, insertCompletionText, pickedCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSection } from "@codemirror/autocomplete";
-import { createStableCitationKey, type CitationCandidate } from "@research-assistant/writing";
+import { createStableCitationKey, type CitationCandidate } from "../../../../domain/writing/index";
 import { writingEditorIdentity } from "../editorSession";
 import { citationInsertion, markCitationInsertion } from "./citationIdentity";
 import "./libraryCitationCompletion.css";

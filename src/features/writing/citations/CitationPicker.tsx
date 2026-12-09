@@ -2,7 +2,7 @@ import {
   createStableCitationKey,
   type CitationCandidate,
   type CitationScope,
-} from "@research-assistant/writing";
+} from "../../../domain/writing/index";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
 

@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestorationRequest, AgentUndoRequest } from "@research-assistant/core/agent";
 import { WritingFileSessions } from "../editor/writingFileSessions";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../domain/writing/index";
 import { createExclusiveWritingGateway } from "../gateway/exclusiveWritingGateway";
 import type { WritingGateway } from "../gateway/writingGateway";
 import { useWritingProposalApplication } from "./useWritingProposalApplication";

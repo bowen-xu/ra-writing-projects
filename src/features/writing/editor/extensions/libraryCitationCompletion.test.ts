@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { acceptCompletion, completionStatus, currentCompletions, startCompletion } from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
-import type { CitationCandidate } from "@research-assistant/writing";
+import type { CitationCandidate } from "../../../../domain/writing/index";
 import { createLatexEditorState } from "../editorState";
 import type { LibraryCitationCompletion } from "./libraryCitationCompletion";
 

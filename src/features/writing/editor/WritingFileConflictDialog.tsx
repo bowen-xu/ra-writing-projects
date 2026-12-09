@@ -1,4 +1,4 @@
-import { isWritingNotePath } from "@research-assistant/writing";
+import { isWritingNotePath } from "../../../domain/writing/index";
 import { lazy, Suspense } from "react";
 const WritingNoteEditor = lazy(() => import("../notes/WritingNoteEditor"));
 import { useEffect, useRef, useState } from "react";

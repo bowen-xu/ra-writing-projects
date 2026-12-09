@@ -13,7 +13,7 @@ import {
   type RecoveryDraft,
   type WritingSession,
   type ManuscriptDirectory,
-} from "@research-assistant/writing";
+} from "../../../domain/writing/index";
 
 import type { WritingGateway } from "./writingGateway";
 

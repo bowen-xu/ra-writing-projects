@@ -3,7 +3,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseManuscriptPath, type Manuscript } from "@research-assistant/writing";
+import { parseManuscriptPath, type Manuscript } from "../../../domain/writing/index";
 
 import { ManuscriptLibrary } from "./ManuscriptLibrary";
 

@@ -1,5 +1,5 @@
 import {expect, it, vi} from "vitest";
-import {parseManuscriptPath, inspectCitationKeys, inspectCitationUsage, type ManuscriptFile} from "@research-assistant/writing";
+import {parseManuscriptPath, inspectCitationKeys, inspectCitationUsage, type ManuscriptFile} from "../../domain/writing/index";
 import {WritingSourceReads} from "./WritingSourceReads";
 import {WritingBibliographyReads} from "./WritingBibliographyReads";
 const file = (sha256 = "one"): ManuscriptFile => ({manuscriptId: "m", relativePath: parseManuscriptPath("chapter.tex"), kind: "tex", sha256, sizeBytes: 10, modifiedAt: "now"});

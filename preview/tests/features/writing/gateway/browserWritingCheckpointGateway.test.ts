@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {expect, it, vi} from "vitest";
-import {decodeWritingCheckpointRecord, type WritingDocumentCheckpoint} from "@research-assistant/writing";
+import {decodeWritingCheckpointRecord, type WritingDocumentCheckpoint} from "../../../../../src/domain/writing/index";
 import fixture from "../../../fixtures/document-checkpoint-v1.json";
 import receiptFixture from "../../../fixtures/document-checkpoint-editor-receipt-v1.json";
 import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";

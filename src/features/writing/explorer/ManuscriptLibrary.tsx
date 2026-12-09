@@ -2,7 +2,7 @@ import {ManuscriptRowActions,type ManuscriptLibraryOperations} from "./Manuscrip
 import { Archive, ArrowDown, ArrowUp, FileText, FolderOpen, Plus, Search } from "lucide-react";
 import { ManuscriptDeleteDialog } from "./ManuscriptDeleteDialog";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../../domain/writing/index";
 
 interface ManuscriptLibraryProps {
   readonly operations?: ManuscriptLibraryOperations;

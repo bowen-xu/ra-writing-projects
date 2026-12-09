@@ -7,7 +7,7 @@ import type { AgentConversationSummary } from "@research-assistant/core/agent";
 import { getAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { resetConversationCreationOwnersForTests } from "@research-assistant/workbench-preview/conversation-creation-controller";
 import { readBoundCreation } from "@research-assistant/workbench-preview/bound-conversation-creation-pending";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { useWritingAgentHistory } from "@research-assistant/writing-projects-preview/use-writing-agent-history";
 import { WritingDiffDemoHistory } from "../../../src/app/previews/agent/WritingDiffDemoHistory";
 import { clearAgentSessionSelection, readAgentSessionSelection, writeAgentSessionSelection } from "@research-assistant/workbench-preview/agent-session-selection";

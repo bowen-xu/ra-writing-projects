@@ -1,8 +1,8 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { ExplorerCreateSlot } from "./ExplorerCreateSlot";
-import { isWritingSourcePath, isWritingNoteAssetPath, isWritingNotePath } from "@research-assistant/writing";
+import { isWritingSourcePath, isWritingNoteAssetPath, isWritingNotePath } from "../../../domain/writing/index";
 import { WritingNotesList, type WritingNotesActions } from "../notes/WritingNotesList";
-import type { LatexOutlineEntry, ManuscriptDirectory, ManuscriptFile } from "@research-assistant/writing";
+import type { LatexOutlineEntry, ManuscriptDirectory, ManuscriptFile } from "../../../domain/writing/index";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { BookOpen, ChevronDown, ChevronRight, FileCode2, FilePlus2, FileText, Folder, FolderOpen, FolderPlus, Image, MoreVertical, X } from "lucide-react";
 import { WritingMenu, WritingMenuItem } from "../WritingMenu";

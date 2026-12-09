@@ -1,7 +1,7 @@
 import type {WritingGateway} from "./gateway";
 import type {LiteratureInteroperability} from "./literatureCapability";
 import {exportLiterature} from "@research-assistant/core/citation";
-import type {CitationBinding} from "@research-assistant/writing";
+import type {CitationBinding} from "../../domain/writing/index";
 
 interface BibliographyRead {
   key: string; delivered: boolean; metadataSynced: boolean;

@@ -3,7 +3,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { createWritingNote } from "@research-assistant/writing";
+import { createWritingNote } from "../../../domain/writing/index";
 import { WritingNoteToolbar } from "./WritingNoteToolbar";
 
 // The standalone SDK package intentionally keeps the Core note presentation

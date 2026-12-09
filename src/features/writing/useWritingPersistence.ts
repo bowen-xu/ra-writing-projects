@@ -1,5 +1,5 @@
 import { clearWritingRecoveryDraft } from "./persistence/clearWritingRecoveryDraft";
-import { parseManuscriptPath, type ManuscriptFile } from "@research-assistant/writing";
+import { parseManuscriptPath, type ManuscriptFile } from "../../domain/writing/index";
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import type { WritingGateway } from "./gateway/writingGateway";

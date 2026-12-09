@@ -1,5 +1,5 @@
 import { bibliographyFixture } from "./bibliographyFixture";
-import { parseManuscriptPath, type CompileRun } from "@research-assistant/writing";
+import { parseManuscriptPath, type CompileRun } from "../../../../../src/domain/writing/index";
 import { createBrowserWritingGateway } from "../../../../../src/features/writing/gateway/browserWritingGateway";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 import { decodeMockState, encodeMockState } from "@research-assistant/workbench-preview/mock-state-codec";

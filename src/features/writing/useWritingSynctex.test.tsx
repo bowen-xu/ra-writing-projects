@@ -2,7 +2,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { CompileRun, SynctexPdfLocation } from "@research-assistant/writing";
+import type { CompileRun, SynctexPdfLocation } from "../../domain/writing/index";
 import { browserWritingGateway } from "./gateway/browserWritingGateway";
 import { useWritingSynctex } from "./useWritingSynctex";
 

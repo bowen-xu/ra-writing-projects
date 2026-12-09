@@ -1,5 +1,5 @@
 import { clearSnippet, insertCompletionText, pickedCompletion, snippet, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
-import { scanLatexEnvironments, type LatexEnvironmentScan } from "@research-assistant/writing";
+import { scanLatexEnvironments, type LatexEnvironmentScan } from "../../../../domain/writing/index";
 import type { EditorView } from "@codemirror/view";
 import { environmentNames, environmentTemplate } from "./environmentTemplates";
 

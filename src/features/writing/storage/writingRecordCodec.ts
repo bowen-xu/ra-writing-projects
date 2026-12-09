@@ -1,4 +1,4 @@
-import { classifyManuscriptFile, parseManuscriptPath, type Manuscript, type ManuscriptFile, type ManuscriptFileContent, type RecoveryDraft, type WritingSession } from "@research-assistant/writing";
+import { classifyManuscriptFile, parseManuscriptPath, type Manuscript, type ManuscriptFile, type ManuscriptFileContent, type RecoveryDraft, type WritingSession } from "../../../domain/writing/index";
 
 export interface StoredWritingProject { readonly manuscript: Manuscript; readonly directories: readonly string[] }
 export function decodeWritingCheckpointState(value: string): Map<string, unknown> {

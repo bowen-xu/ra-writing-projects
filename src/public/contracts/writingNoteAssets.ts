@@ -1,6 +1,6 @@
 /** Fixed native asset transport. Business validation, browser persistence and
  * runtime ownership checks stay with the writing note host. */
-import type {WritingNoteAsset} from "@research-assistant/writing";
+import type {WritingNoteAsset} from "../../domain/writing/index";
 
 export interface WritingNoteAssetGateway {
   importAsset(request: {readonly manuscriptId: string; readonly displayName: string;

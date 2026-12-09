@@ -1,4 +1,4 @@
-import type { ManuscriptImportPreview } from "@research-assistant/writing";
+import type { ManuscriptImportPreview } from "../../../domain/writing/index";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
 

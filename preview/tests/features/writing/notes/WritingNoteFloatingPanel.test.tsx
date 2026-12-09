@@ -2,7 +2,7 @@
 import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createWritingNote, parseManuscriptPath } from "@research-assistant/writing";
+import { createWritingNote, parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { createBrowserWritingGateway } from "@research-assistant/writing-projects-preview/browser-writing-gateway";
 import { selectAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { WritingNoteFloatingPanel, type WritingNoteWindowPort } from "@research-assistant/writing-projects-preview/writing-note-floating-panel";

@@ -3,7 +3,7 @@ import type { AgentProposalGateway } from "@research-assistant/data/agent";
 import type { WritingCheckpointPersistence } from "../persistence/WritingCheckpointPersistence";
 import type { WritingFileSessions } from "./writingFileSessions";
 import type { WritingEditorDelivery } from "./editorApplication";
-import type { WritingDocumentOperation } from "@research-assistant/writing";
+import type { WritingDocumentOperation } from "../../../domain/writing/index";
 
 type Source = (scope: AgentApplicationScope, path: string) => Promise<Omit<WritingDocumentOperation, "resultSha256">>;
 

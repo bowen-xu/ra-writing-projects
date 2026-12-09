@@ -3,7 +3,7 @@ import { chooseAppFile } from "@research-assistant/workbench-sdk/platform";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useCreateBlockNote, type DefaultReactSuggestionItem } from "@blocknote/react";
 import { blocksToEditor, editorToBlocks, isAllowedNoteHref } from "@research-assistant/core/notes";
-import { decodeWritingNote, type WritingNoteFileV1 } from "@research-assistant/writing";
+import { decodeWritingNote, type WritingNoteFileV1 } from "../../../domain/writing/index";
 import { blockEditorDefaults } from "@research-assistant/workbench-sdk/block-content";
 import { writingNoteSchema, WritingNoteOwner, type WritingNoteEditor, type WritingNotePartialBlock } from "./writingNoteSchema";
 import { importWritingNoteAsset } from "./writingNoteAssets";

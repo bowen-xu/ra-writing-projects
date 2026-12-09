@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ManuscriptFile } from "@research-assistant/writing";
+import type { ManuscriptFile } from "../../domain/writing/index";
 import type { WritingGateway } from "./gateway";
 
 /** Returning from an external editor checks identities/hashes, not every file body. */

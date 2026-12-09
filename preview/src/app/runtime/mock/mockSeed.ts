@@ -1,6 +1,6 @@
 import type { LiteratureItem } from "@research-assistant/core/literature";
 import { noteBlockId } from "@research-assistant/core/notes";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 import { initialChanges } from "../../previews/agent/WritingDiffFixtures";
 import { getNotesGateway } from "@research-assistant/workbench-preview/gateways-gateway";

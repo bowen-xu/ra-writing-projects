@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@research-assistant/workbench-sdk/overlay";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../domain/writing/index";
 import type { HistoricalVersionFile, ManuscriptGitBranches, ManuscriptVersionCommit, ManuscriptVersionDiff } from "../../public/contracts/gitVersionGateway";
 import type { ManuscriptGitWorktree } from "../../public/contracts/gitWorktreeGateway";
 import { WritingGitWorktrees } from "./agent/WritingGitWorktrees";

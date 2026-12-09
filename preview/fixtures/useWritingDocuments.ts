@@ -6,7 +6,7 @@ import { useWritingCloseBoundary } from "../../src/features/writing/persistence/
 import { prepareWritingClose } from "../../src/features/writing/persistence/writingCloseBoundary";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { errorCode, errorMessage, type SaveState } from "../../src/features/writing/workspaceState";
-import { isWritingNotePath, isWritingSourcePath, type ManuscriptFile, type RecoveryDraft } from "@research-assistant/writing";
+import { isWritingNotePath, isWritingSourcePath, type ManuscriptFile, type RecoveryDraft } from "../../src/domain/writing/index";
 import { useWritingFileConflict } from "../../src/features/writing/useWritingFileConflict";
 import { handleWritingSaveFailure } from "../../src/features/writing/persistence/writingSaveFailure";
 import { useWritingPersistence } from "../../src/features/writing/useWritingPersistence";

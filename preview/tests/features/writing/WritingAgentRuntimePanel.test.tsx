@@ -3,7 +3,7 @@ import { mocks, id, submissionContext, WritingAgentRuntimePanel } from "./Writin
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { AgentPanel } from "@research-assistant/workbench-preview/writing-agent-panel";
 import { agentMetadataGateway } from "@research-assistant/workbench-preview/agent-gateway";
 import { renameProof } from "@research-assistant/workbench-preview/conversation-rename-test-facts";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CompileRun, LatexToolchainInfo, SynctexPdfLocation, SynctexSourceLocation } from "@research-assistant/writing";
+import type { CompileRun, LatexToolchainInfo, SynctexPdfLocation, SynctexSourceLocation } from "../../domain/writing/index";
 import type { WritingGateway } from "./gateway";
 import type { PdfReadingPosition } from "./preview/writingPdfCoordinates";
 import { errorMessage } from "./workspaceState";

@@ -1,5 +1,5 @@
 /** Public domain contract. No platform adapter or UI implementation imports. */
-import type { WritingCheckpointRecord, WritingCheckpointWrite } from "@research-assistant/writing";
+import type { WritingCheckpointRecord, WritingCheckpointWrite } from "../../domain/writing/index";
 
 export interface WritingCheckpointGateway {
   save(write: WritingCheckpointWrite): Promise<WritingCheckpointRecord>;

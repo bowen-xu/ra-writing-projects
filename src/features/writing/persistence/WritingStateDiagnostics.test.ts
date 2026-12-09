@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { undo, redo } from "@codemirror/commands";
 import { afterEach, expect, it, vi } from "vitest";
-import { parseManuscriptPath, type WritingCheckpointRecord } from "@research-assistant/writing";
+import { parseManuscriptPath, type WritingCheckpointRecord } from "../../../domain/writing/index";
 import { WritingFileSessions } from "../editor/writingFileSessions";
 import { createMemoryWritingCheckpointGateway } from "../gateway/writingCheckpointGateway";
 import { WritingCheckpointPersistence } from "./WritingCheckpointPersistence";

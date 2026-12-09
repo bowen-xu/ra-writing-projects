@@ -1,7 +1,7 @@
 import { editorSearchScope } from "@research-assistant/workbench-sdk/code-editor-extensions";
 import { closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import type { WritingDocumentContent } from "@research-assistant/writing";
+import type { WritingDocumentContent } from "../../../domain/writing/index";
 import {
   bracketMatching,
   defaultHighlightStyle,

@@ -1,4 +1,4 @@
-import {citationKeysInSource, indexLatexSource, type ManuscriptFile} from "@research-assistant/writing";
+import {citationKeysInSource, indexLatexSource, type ManuscriptFile} from "../../domain/writing/index";
 import type {WritingGateway} from "./gateway";
 
 export interface ParsedWritingSource {

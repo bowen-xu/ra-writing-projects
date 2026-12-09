@@ -1,4 +1,4 @@
-import {isWritingNotePath} from "@research-assistant/writing";
+import {isWritingNotePath} from "../../../domain/writing/index";
 import {createCatalogStores} from "@research-assistant/workbench-sdk/note-catalog-storage";
 import {writingFileKey} from "./browserWritingRecords";
 import {decodeWritingFile, decodeWritingProject} from "./writingRecordCodec";

@@ -1,9 +1,9 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { WritingNoteToolbar } from "../notes/WritingNoteToolbar";
-import { isWritingNotePath, writingNoteTitle } from "@research-assistant/writing";
+import { isWritingNotePath, writingNoteTitle } from "../../../domain/writing/index";
 import { WritingNoteSessions } from "../notes/WritingNoteSessions";
 import "../notes/WritingNotes.css";
-import type { CompileDiagnostic } from "@research-assistant/writing";
+import type { CompileDiagnostic } from "../../../domain/writing/index";
 import { useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePublishWorkspaceTabs } from "@research-assistant/workbench-sdk/workbench";

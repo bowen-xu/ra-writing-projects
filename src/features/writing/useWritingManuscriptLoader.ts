@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import type { BibliographyStatus, CitationBinding, Manuscript, ManuscriptDirectory, ManuscriptFile, RecoveryDraft } from "@research-assistant/writing";
+import type { BibliographyStatus, CitationBinding, Manuscript, ManuscriptDirectory, ManuscriptFile, RecoveryDraft } from "../../domain/writing/index";
 import type { WritingGateway } from "./gateway";
 import type { WritingCheckpointPersistence } from "./persistence/WritingCheckpointPersistence";
 import type { useWritingFileLoader } from "./useWritingFileLoader";

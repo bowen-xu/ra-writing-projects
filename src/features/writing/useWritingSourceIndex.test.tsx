@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {expect,it,vi} from "vitest";
-import {parseManuscriptPath,type BibliographyStatus,type ManuscriptFile} from "@research-assistant/writing";
+import {parseManuscriptPath,type BibliographyStatus,type ManuscriptFile} from "../../domain/writing/index";
 import type {WritingGateway} from "./gateway";
 import {useWritingSourceIndex} from "./useWritingSourceIndex";
 

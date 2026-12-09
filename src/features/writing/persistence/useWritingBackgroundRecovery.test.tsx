@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { parseManuscriptPath, type WritingCheckpointRecord } from "@research-assistant/writing";
+import { parseManuscriptPath, type WritingCheckpointRecord } from "../../../domain/writing/index";
 import { WritingFileSessions } from "../editor/writingFileSessions";
 import { createMemoryWritingCheckpointGateway } from "../gateway/writingCheckpointGateway";
 import { WritingCheckpointPersistence } from "./WritingCheckpointPersistence";

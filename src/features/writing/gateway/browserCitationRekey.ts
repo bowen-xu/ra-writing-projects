@@ -1,5 +1,5 @@
 import { decodeWritingDocumentCheckpoint, rewriteCitationKeys, isValidCitationKey,
-  type CitationKeyAssignment, type ManuscriptFileContent, type WritingCheckpointRecord } from "@research-assistant/writing";
+  type CitationKeyAssignment, type ManuscriptFileContent, type WritingCheckpointRecord } from "../../../domain/writing/index";
 import { getWritingCheckpointGateway } from "./writingCheckpointGateway";
 import type { CitationKeyMigration } from "../citations/citationKeyMigration";
 

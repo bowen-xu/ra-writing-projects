@@ -1,4 +1,4 @@
-import type { CompileRun } from "@research-assistant/writing";
+import type { CompileRun } from "../../domain/writing/index";
 import { describe, expect, it, vi } from "vitest";
 
 import { applyCompilePollResult, codeCheckBlocksAutoCompile, startCompileAfterSave } from "./useWritingCompiler";

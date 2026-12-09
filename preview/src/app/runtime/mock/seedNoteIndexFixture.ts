@@ -1,6 +1,6 @@
 import {readState, writeState} from "@research-assistant/workbench-preview/browser-notes-storage";
 import { createNoteDocumentFromText, noteBlockId, notePageId, type NotePage } from "@research-assistant/core/notes";
-import { createWritingNote } from "@research-assistant/writing";
+import { createWritingNote } from "../../../../../src/domain/writing/index";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 import type { NotesGateway } from "@research-assistant/data/notes";
 import { PREVIEW_PAPER_ID, PREVIEW_ATTACHMENT_ID } from "./mockSeed";

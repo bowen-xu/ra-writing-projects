@@ -1,5 +1,5 @@
 import { WritingMenuItem } from "../WritingMenu";
-import type { Manuscript, ManuscriptImportPreview } from "@research-assistant/writing";
+import type { Manuscript, ManuscriptImportPreview } from "../../../domain/writing/index";
 import { open } from "@research-assistant/workbench-sdk/platform";
 import { useRef, useState } from "react";
 

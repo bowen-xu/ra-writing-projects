@@ -1,6 +1,6 @@
 import type { WritingFileSessions } from "./editor/writingFileSessions";
 import { clearWritingRecoveryDraft } from "./persistence/clearWritingRecoveryDraft";
-import { createWritingNote, writingNoteTitle, isWritingNotePath, isWritingSourcePath, parseManuscriptPath, type Manuscript, type ManuscriptDirectory, type ManuscriptFile } from "@research-assistant/writing";
+import { createWritingNote, writingNoteTitle, isWritingNotePath, isWritingSourcePath, parseManuscriptPath, type Manuscript, type ManuscriptDirectory, type ManuscriptFile } from "../../domain/writing/index";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { WritingGateway } from "./gateway";

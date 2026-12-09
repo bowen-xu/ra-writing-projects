@@ -1,4 +1,4 @@
-import { inspectCitationKeys, type BibliographyStatus, type CitationBinding, type CitationUsage, type LatexOutlineEntry, type ManuscriptFile } from "@research-assistant/writing";
+import { inspectCitationKeys, type BibliographyStatus, type CitationBinding, type CitationUsage, type LatexOutlineEntry, type ManuscriptFile } from "../../domain/writing/index";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import type {LiteratureInteroperability} from "./literatureCapability";
 import type { WritingGateway } from "./gateway";

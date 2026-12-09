@@ -5,7 +5,7 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeAgentEvent, type AgentApplicationScope, type AgentHistoryResponse, type AgentProposalReview, type AgentWritingFileDeliveryPage } from "@research-assistant/core/agent";
-import { parseManuscriptPath, type WritingCheckpointRecord } from "@research-assistant/writing";
+import { parseManuscriptPath, type WritingCheckpointRecord } from "../../../../../src/domain/writing/index";
 import { undo } from "@codemirror/commands";
 import type { WritingGateway } from "@research-assistant/writing-projects-preview/index";
 import { WritingFileSessions } from "@research-assistant/writing-projects-preview/writing-file-sessions";

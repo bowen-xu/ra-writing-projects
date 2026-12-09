@@ -21,7 +21,7 @@ import {
   type ManuscriptDirectory,
   type RecoveryDraft,
   type SynctexSourceLocation,
-} from "@research-assistant/writing";
+} from "../../domain/writing/index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentEditorSessionPort } from "./editor/editorSessionTypes";
 import { agentCompileResultGateway, agentMetadataGateway } from "@research-assistant/workbench-sdk/agent-gateways";

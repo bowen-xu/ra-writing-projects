@@ -1,4 +1,4 @@
-import { classifyManuscriptFile } from "@research-assistant/writing";
+import { classifyManuscriptFile } from "../../../domain/writing/index";
 import { writingFileKey } from "./browserWritingRecords";
 import { decodeWritingBody, decodeWritingDraft, decodeWritingProject, decodeWritingSession, record, text } from "./writingRecordCodec";
 

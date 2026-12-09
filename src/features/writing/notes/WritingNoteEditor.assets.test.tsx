@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import {createWritingNote, decodeWritingNote, type WritingNoteAsset, type WritingNoteFileV1} from "@research-assistant/writing";
+import {createWritingNote, decodeWritingNote, type WritingNoteAsset, type WritingNoteFileV1} from "../../../domain/writing/index";
 import {editorToBlocks} from "@research-assistant/core/notes";
 import WritingNoteEditor from "./WritingNoteEditor";
 import {WritingNoteActivity} from "./WritingNoteActivity";

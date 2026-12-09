@@ -1,4 +1,4 @@
-import {parseManuscriptPath} from "@research-assistant/writing";
+import {parseManuscriptPath} from "../../../domain/writing/index";
 import {readWorkspaceState} from "@research-assistant/workbench-sdk/workspace-state";
 import type {WritingProjectTabState} from "./WritingProjectTabs";
 

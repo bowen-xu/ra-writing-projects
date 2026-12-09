@@ -1,6 +1,6 @@
 import {expect,it,vi} from "vitest";
 import {emptyLiteratureDraft,type LiteratureItem} from "@research-assistant/core/literature";
-import {parseManuscriptPath,type CitationBinding} from "@research-assistant/writing";
+import {parseManuscriptPath,type CitationBinding} from "../../domain/writing/index";
 import {WritingBibliographyReads} from "./WritingBibliographyReads";
 
 function deferred<T>() {

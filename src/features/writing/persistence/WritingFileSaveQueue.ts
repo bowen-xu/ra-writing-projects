@@ -1,4 +1,4 @@
-import { parseManuscriptPath, isWritingNotePath, type ManuscriptFileContent, type WritingDocumentIdentity } from "@research-assistant/writing";
+import { parseManuscriptPath, isWritingNotePath, type ManuscriptFileContent, type WritingDocumentIdentity } from "../../../domain/writing/index";
 import type { WritingGateway } from "../gateway";
 import { WritingFileSessions, type WritingFileSession } from "../editor/writingFileSessions";
 import type { WritingCheckpointPersistence } from "./WritingCheckpointPersistence";

@@ -1,6 +1,6 @@
 import { openNoteDocumentTab } from "@research-assistant/workbench-sdk/note-documents";
 import { useRef, useState } from "react";
-import { isWritingNotePath, type ManuscriptFile } from "@research-assistant/writing";
+import { isWritingNotePath, type ManuscriptFile } from "../../../domain/writing/index";
 import type { WritingGateway } from "../gateway";
 import { WritingNoteFloatingPanel, type WritingNoteWindowPort, type WritingNoteWindowTarget } from "./WritingNoteFloatingPanel";
 import { notify } from "@research-assistant/workbench-sdk/feedback";

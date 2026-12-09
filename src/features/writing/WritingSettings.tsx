@@ -1,7 +1,7 @@
 import { WritingInstructionSettings } from "./agent/WritingInstructionSettings";
 import { Code2, FileCog, Keyboard, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { LatexEngine, LatexToolchainInfo, ManuscriptFile } from "@research-assistant/writing";
+import type { LatexEngine, LatexToolchainInfo, ManuscriptFile } from "../../domain/writing/index";
 import type { EditorPreferences } from "./editor/editorPreferences";
 
 interface WritingSettingsProps {

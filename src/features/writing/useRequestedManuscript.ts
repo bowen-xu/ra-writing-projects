@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../domain/writing/index";
 import type { createExclusiveWritingGateway } from "./gateway/exclusiveWritingGateway";
 import { errorMessage } from "./workspaceState";
 

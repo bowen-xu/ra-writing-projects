@@ -5,7 +5,7 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
-import { findLatexCompletionContext } from "@research-assistant/writing";
+import { findLatexCompletionContext } from "../../../../domain/writing/index";
 import { EditorSelection, Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 import { libraryCitationCompletions, type LibraryCitationCompletion } from "./libraryCitationCompletion";

@@ -3,7 +3,7 @@ import {act} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
 import {open} from "@research-assistant/workbench-sdk/platform";
-import type {Manuscript} from "@research-assistant/writing";
+import type {Manuscript} from "../../../domain/writing/index";
 import type {WritingGateway} from "../gateway";
 import {WritingMenu} from "../WritingMenu";
 import {ManuscriptTransferActions} from "./ManuscriptTransferActions";

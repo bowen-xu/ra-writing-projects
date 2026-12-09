@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Pencil, Save, Trash2 } from "lucide-react";
-import { decodeWritingNote, writingNoteTitle } from "@research-assistant/writing";
+import { decodeWritingNote, writingNoteTitle } from "../../../domain/writing/index";
 import { ActionMenuItem } from "@research-assistant/workbench-sdk/overlay";
 import { NotePageToolbar } from "@research-assistant/workbench-sdk/note-documents";
 import { notify } from "@research-assistant/workbench-sdk/feedback";

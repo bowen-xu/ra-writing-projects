@@ -2,7 +2,7 @@ import { isolateHistory } from "@codemirror/commands";
 import { getChunks, getOriginalDoc, originalDocChangeEffect } from "@codemirror/merge";
 import { Compartment, EditorState, StateEffect, Transaction, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { decodeWritingDocumentCheckpoint, isWritingSourcePath, parseManuscriptPath, type WritingDocumentCheckpoint, type WritingDocumentEditorReceipt, type WritingDocumentIdentity, type WritingDocumentOperation, type WritingDocumentSnapshot } from "@research-assistant/writing";
+import { decodeWritingDocumentCheckpoint, isWritingSourcePath, parseManuscriptPath, type WritingDocumentCheckpoint, type WritingDocumentEditorReceipt, type WritingDocumentIdentity, type WritingDocumentOperation, type WritingDocumentSnapshot } from "../../../domain/writing/index";
 import type { AgentWorkspaceBuffer } from "@research-assistant/core/agent";
 import type { AgentEditorEdit, AgentEditorEditResult, AgentEditorSessionPort } from "./editorSessionTypes";
 import { captureWritingEditor } from "./editorSession";
@@ -84,7 +84,7 @@ export class WritingFileSession {
 
   recordSaved(sha256: string): void { this.savedHash = sha256; }
 
-  rekeyCitations(assignments: readonly import("@research-assistant/writing").CitationKeyAssignment[]): void {
+  rekeyCitations(assignments: readonly import("../../../domain/writing/index").CitationKeyAssignment[]): void {
     this.dispatch(citationMigrationTransaction(this.current, assignments));
   }
 

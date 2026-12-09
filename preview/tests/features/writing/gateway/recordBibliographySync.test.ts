@@ -2,7 +2,7 @@
 import {afterEach,expect,it,vi} from "vitest";
 import {exportLiterature} from "@research-assistant/core/citation";
 import {emptyLiteratureDraft,type LiteratureItem} from "@research-assistant/core/literature";
-import {parseManuscriptPath,type BibliographyEntryInput} from "@research-assistant/writing";
+import {parseManuscriptPath,type BibliographyEntryInput} from "../../../../../src/domain/writing/index";
 import {createRecordWritingGateway} from "@research-assistant/writing-projects-preview/record-writing-gateway";
 import {writingFileKey} from "../../../../../src/public/writingStorage";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/writing-gateway";

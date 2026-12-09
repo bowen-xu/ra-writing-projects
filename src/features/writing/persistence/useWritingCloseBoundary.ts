@@ -1,4 +1,4 @@
-import { isWritingNotePath } from "@research-assistant/writing";
+import { isWritingNotePath } from "../../../domain/writing/index";
 import { useEffect, useId, useRef } from "react";
 import { getReaderCloseCoordinator } from "@research-assistant/workbench-sdk/workbench";
 import { notify } from "@research-assistant/workbench-sdk/feedback";

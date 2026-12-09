@@ -1,6 +1,6 @@
 import { expect,it,vi } from "vitest";
 import type { LiteratureItem } from "@research-assistant/core/literature";
-import type { ProjectBibliographyEntry } from "@research-assistant/writing";
+import type { ProjectBibliographyEntry } from "../../../domain/writing/index";
 import type {LiteratureInteroperability} from "../literatureCapability";
 import type { WritingGateway } from "../gateway";
 import { matchBibliographyItem,promoteBibliographyEntries } from "./bibliographyManagement";

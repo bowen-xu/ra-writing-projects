@@ -15,7 +15,7 @@ import {WritingSubmissionController, resetWritingSubmissionControllersForTests} 
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
 import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
-import {parseManuscriptPath} from "@research-assistant/writing";
+import {parseManuscriptPath} from "../../../../src/domain/writing/index";
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 function noticeAction(options: NotificationOptions | undefined, id: "primary" | "secondary") {
   const action = options?.actions?.find(value => value.id === id) ?? (id === "primary" ? options?.action : options?.cancel);

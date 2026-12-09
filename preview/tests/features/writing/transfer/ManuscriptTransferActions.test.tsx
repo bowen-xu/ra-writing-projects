@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../../../../src/domain/writing/index";
 import { downloadDir, join } from "@research-assistant/workbench-sdk/platform";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import type { WritingGateway } from "@research-assistant/writing-projects-preview/index";

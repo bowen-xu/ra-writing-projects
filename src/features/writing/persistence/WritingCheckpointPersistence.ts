@@ -1,5 +1,5 @@
 import { decodeWritingDocumentCheckpoint, isWritingNotePath, isWritingSourcePath, type ManuscriptFileContent, type WritingCheckpointRecord, type WritingCheckpointWrite, type WritingDocumentOperation,
-  type WritingDocumentIdentity, type WritingDocumentSaveIntent, type WritingDocumentSnapshot } from "@research-assistant/writing";
+  type WritingDocumentIdentity, type WritingDocumentSaveIntent, type WritingDocumentSnapshot } from "../../../domain/writing/index";
 import type { WritingCheckpointGateway } from "../gateway/writingCheckpointGateway";
 import type { AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
 import type { AgentEditorEdit, AgentEditorEditResult } from "../editor/editorSessionTypes";

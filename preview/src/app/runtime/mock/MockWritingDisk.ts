@@ -1,4 +1,4 @@
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";

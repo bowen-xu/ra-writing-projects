@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { WritingCheckpointRecord } from "@research-assistant/writing";
+import type { WritingCheckpointRecord } from "../../../domain/writing/index";
 import fixture from "../../../../../../ra-workbench-sdk/packages/writing/fixtures/document-checkpoint-v1.json";
 import receiptFixture from "../../../../../../ra-workbench-sdk/packages/writing/fixtures/document-checkpoint-editor-receipt-v1.json";
 import { createMemoryWritingCheckpointGateway } from "./writingCheckpointGateway";

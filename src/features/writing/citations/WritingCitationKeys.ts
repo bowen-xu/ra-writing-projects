@@ -1,4 +1,4 @@
-import { planCitationKeys } from "@research-assistant/writing";
+import { planCitationKeys } from "../../../domain/writing/index";
 import type { createExclusiveWritingGateway } from "../gateway/exclusiveWritingGateway";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import type { WritingCheckpointPersistence } from "../persistence/WritingCheckpointPersistence";

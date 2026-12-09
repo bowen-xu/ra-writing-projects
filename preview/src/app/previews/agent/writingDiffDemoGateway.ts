@@ -1,4 +1,4 @@
-import { parseManuscriptPath, type WritingSession } from "@research-assistant/writing";
+import { parseManuscriptPath, type WritingSession } from "../../../../../src/domain/writing/index";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 

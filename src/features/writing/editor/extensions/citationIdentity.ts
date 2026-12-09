@@ -1,7 +1,7 @@
 import { Facet, StateEffect, StateField, Transaction, EditorState, ChangeSet, type Extension } from "@codemirror/state";
 import { invertedEffects, isolateHistory } from "@codemirror/commands";
 import { getOriginalDoc, originalDocChangeEffect } from "@codemirror/merge";
-import { citationKeyRanges, type CitationKeyAssignment } from "@research-assistant/writing";
+import { citationKeyRanges, type CitationKeyAssignment } from "../../../../domain/writing/index";
 import { writingTextChanges } from "../writingDiffCommands";
 
 export interface CitationIdentity { readonly referenceId: string; readonly citationKey: string }

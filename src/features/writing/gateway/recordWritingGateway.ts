@@ -1,4 +1,4 @@
-import { classifyManuscriptFile, normalizeManuscriptDraft, parseManuscriptPath, type ManuscriptFileContent } from "@research-assistant/writing";
+import { classifyManuscriptFile, normalizeManuscriptDraft, parseManuscriptPath, type ManuscriptFileContent } from "../../../domain/writing/index";
 import { createBrowserBibliography, matchesBibliographyFile } from "./browserBibliography";
 import {writingFileKey, type WritingRecordChange, type WritingRecordSelection, type WritingRecordSnapshot} from "../storage/browserWritingRecords";
 import type {WritingRecordAccess} from "../storage/writingRecordAccess";

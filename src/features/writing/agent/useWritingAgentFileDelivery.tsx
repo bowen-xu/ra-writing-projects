@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { isWritingSourcePath } from "@research-assistant/writing";
+import { isWritingSourcePath } from "../../../domain/writing/index";
 import type { AgentApplicationState, AgentProposalReview } from "@research-assistant/core/agent";
 import type { AgentSessionGateway, AgentProposalGateway, AgentWorkspaceReviewGateway, AgentWritingFileDeliveryGateway, AgentWorkspaceSuccessorGateway } from "@research-assistant/data/agent";
 import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentWorkspaceSuccessorGateway } from "@research-assistant/workbench-sdk/agent-gateways";

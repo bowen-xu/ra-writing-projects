@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
-import { isWritingNotePath, writingNoteTitle, type Manuscript } from "@research-assistant/writing";
+import { isWritingNotePath, writingNoteTitle, type Manuscript } from "../../../domain/writing/index";
 import { usePublishWorkspaceTabs } from "@research-assistant/workbench-sdk/workbench";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import type { WritingFileSessions } from "../editor/writingFileSessions";

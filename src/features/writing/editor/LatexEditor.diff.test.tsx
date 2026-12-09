@@ -9,7 +9,7 @@ import { LatexEditor } from "./LatexEditor";
 import { createWritingEditorSessionPort } from "./editorSessionPort";
 import { Text } from "@codemirror/state";
 import { WritingFileSessions } from "./writingFileSessions";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../domain/writing/index";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;

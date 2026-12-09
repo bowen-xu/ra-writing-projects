@@ -4,7 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { getOriginalDoc } from "@codemirror/merge";
 import { WritingFileSession } from "../writingFileSessions";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../domain/writing/index";
 
 it("renames both review sides without adding an undo step and preserves history identities", () => {
   const source = "\\cite{key:a} and \\cite{key:b}";

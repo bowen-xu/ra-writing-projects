@@ -2,7 +2,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { ManuscriptExplorer as ProductionManuscriptExplorer } from "@research-assistant/writing-projects-preview/manuscript-explorer";
 import {BuiltinPluginConfigurationTest} from "../../../ConfigurationTest";
 import {selectAppStorage} from "@research-assistant/workbench-preview/app-storage";

@@ -1,4 +1,4 @@
-import {isWritingNotePath, writingNoteTitle, type ManuscriptFile} from "@research-assistant/writing";
+import {isWritingNotePath, writingNoteTitle, type ManuscriptFile} from "../../../domain/writing/index";
 import {noteSearchGrams, type NoteCatalogHeader, type NoteCatalogRuntime, catalogRequest, catalogPostingUpdater,
   catalogTransactionDone, loadBrowserNoteCatalogRuntime, type BrowserCatalogBody} from "@research-assistant/workbench-sdk/note-catalog-storage";
 import {writingFileKey, type WritingRecordChange} from "./browserWritingRecords";

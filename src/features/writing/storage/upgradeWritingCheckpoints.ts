@@ -1,4 +1,4 @@
-import {decodeWritingCheckpointRecord} from "@research-assistant/writing";
+import {decodeWritingCheckpointRecord} from "../../../domain/writing/index";
 import {writingFileKey} from "./browserWritingRecords";
 import {decodeWritingCheckpointState} from "./writingRecordCodec";
 

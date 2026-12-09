@@ -4,7 +4,7 @@ import { getChunks, getOriginalDoc, originalDocChangeEffect } from "@codemirror/
 import { isolateHistory } from "@codemirror/commands";
 import { Transaction } from "@codemirror/state";
 import { useEffect, useRef, useState } from "react";
-import type { CompileDiagnostic, WritingDocumentContent } from "@research-assistant/writing";
+import type { CompileDiagnostic, WritingDocumentContent } from "../../../domain/writing/index";
 
 import { createLatexEditorState, type EditorStateOptions } from "./editorState";
 import type { WritingFileSession } from "./writingFileSessions";

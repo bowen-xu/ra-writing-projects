@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AgentInputQueueRegistry, AgentSteeringRegistry, AgentSteeringHandoffRegistry, type AgentSteeringHandoffGateway, type AgentInputQueueGateway, type AgentSteeringGateway, type AgentSubmissionGateway, type AgentTurnGateway, type AgentWorkspaceGateway, type AgentForkOriginGateway, type AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
 import { EMPTY_AGENT_CONTEXT, createAgentConversationProjection, insertAgentReference, serializeAgentSourceReferences, type AgentWritingQueueResponse, type AgentWritingStartResponse, type AgentReferenceInput } from "@research-assistant/core/agent";
 import type { LlmConfiguration } from "@research-assistant/core/ai";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { WritingAgentRuntimePanel, resetWritingRetrievalOwnersForTests } from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import type { WritingAgentRuntimeGateways, WritingSteeringScope } from "@research-assistant/writing-projects-preview/writing-runtime-gateways";
 import { createMockAgentResourceGateways } from "@research-assistant/writing-projects-preview/mock-agent-resource-gateways";

@@ -1,4 +1,4 @@
-import type { WritingDocumentIdentity } from "@research-assistant/writing";
+import type { WritingDocumentIdentity } from "../../../domain/writing/index";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import type { WritingDiagnosticSource } from "./WritingStateDiagnostics";
 

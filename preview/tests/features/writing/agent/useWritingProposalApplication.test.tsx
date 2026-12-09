@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestorationRequest, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
 import type { AgentEditorSessionPort } from "../../../../../src/features/writing/editor/editorSessionTypes";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { history,undo } from "@codemirror/commands";

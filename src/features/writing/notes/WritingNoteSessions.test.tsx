@@ -2,7 +2,7 @@
 import { act, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { writingNotePath } from "@research-assistant/writing";
+import { writingNotePath } from "../../../domain/writing/index";
 import { WritingNoteSessions } from "./WritingNoteSessions";
 
 const { mounts, callbacks } = vi.hoisted(() => ({ mounts: vi.fn(), callbacks: new Map<string, (value: string) => void>() }));

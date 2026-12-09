@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { parseManuscriptPath, type Manuscript } from "@research-assistant/writing";
+import { parseManuscriptPath, type Manuscript } from "../../../../../src/domain/writing/index";
 import { WorkspaceTabBar, WorkspaceTabsProvider } from "@research-assistant/workbench-preview/workbench-c5927e";
 import { WritingFileSessions } from "@research-assistant/writing-projects-preview/writing-file-sessions";
 import { WritingProjectTabs } from "@research-assistant/writing-projects-preview/writing-project-tabs";

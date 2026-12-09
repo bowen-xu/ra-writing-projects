@@ -1,4 +1,4 @@
-import type { WritingDocumentIdentity, WritingDocumentSnapshot } from "@research-assistant/writing";
+import type { WritingDocumentIdentity, WritingDocumentSnapshot } from "../../../domain/writing/index";
 
 export type WritingDiagnosticPhase = "install" | "recovery" | "checkpoint" | "save-intent" | "formal-save" | "draft-clear";
 export type WritingDiagnosticSource = "disk-open" | "checkpoint-restore" | "input" | "agent" | "review" | "undo" | "redo" | "disk-reload"

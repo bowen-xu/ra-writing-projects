@@ -3,7 +3,7 @@ import { WritingMenuItem } from "./WritingMenu";
 import { act as reactAct } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../domain/writing/index";
 import { WritingProjectMenu } from "./WritingProjectMenu";
 import type { ManuscriptGitBranches } from "../../public/contracts/gitVersionGateway";
 

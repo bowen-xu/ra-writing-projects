@@ -1,6 +1,6 @@
 import {useRef,useState} from "react";
 import {Archive,Copy,Download,FileDown,MoreHorizontal,Trash2,Undo2} from "lucide-react";
-import type {Manuscript} from "@research-assistant/writing";
+import type {Manuscript} from "../../../domain/writing/index";
 import type {WritingGateway} from "../gateway";
 import {WritingMenu,WritingMenuItem} from "../WritingMenu";
 import {downloadManuscript} from "../transfer/downloadManuscript";

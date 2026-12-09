@@ -4,7 +4,7 @@ import {act} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 import type {AgentWorkspaceBuffer} from "@research-assistant/core/agent";
-import {parseManuscriptPath} from "@research-assistant/writing";
+import {parseManuscriptPath} from "../../../../src/domain/writing/index";
 import {WritingRuntimeAdmissionScope} from "@research-assistant/writing-projects-preview/writing-runtime-admission";
 
 let root: Root, host: HTMLDivElement, disabled: boolean;

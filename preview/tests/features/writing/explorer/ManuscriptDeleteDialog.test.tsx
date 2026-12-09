@@ -4,7 +4,7 @@ vi.mock("@research-assistant/workbench-preview/notifications", () => ({ notify: 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { ManuscriptDeleteDialog } from "@research-assistant/writing-projects-preview/manuscript-delete-dialog";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

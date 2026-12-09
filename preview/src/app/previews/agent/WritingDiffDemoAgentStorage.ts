@@ -10,7 +10,7 @@ import type { WritingSubmissionAdmission } from "../../../../../src/features/wri
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";
 import type { DemoChange } from "./WritingDiffFixtures";
-import { isWritingSourcePath } from "@research-assistant/writing";
+import { isWritingSourcePath } from "../../../../../src/domain/writing/index";
 import { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
 import { WritingDemoDeliveryTools } from "./WritingDemoDeliveryTools";
 import { WritingDiffDemoUndoStorage } from "../../../../agent/WritingDiffDemoUndoStorage";

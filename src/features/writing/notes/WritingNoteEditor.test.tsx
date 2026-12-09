@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { createWritingNote } from "@research-assistant/writing";
+import { createWritingNote } from "../../../domain/writing/index";
 import WritingNoteEditor from "./WritingNoteEditor";
 
 it("embeds the shared note surface without a toolbar or NotesClient and retains the editor on save echoes", async () => {

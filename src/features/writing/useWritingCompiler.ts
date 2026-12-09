@@ -1,4 +1,4 @@
-import type { CompileRun, LatexEngine, LatexToolchainInfo } from "@research-assistant/writing";
+import type { CompileRun, LatexEngine, LatexToolchainInfo } from "../../domain/writing/index";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WritingGateway } from "./gateway";

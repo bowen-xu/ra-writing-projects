@@ -1,6 +1,6 @@
 import type { AgentApplicationFile, AgentApplicationState, AgentEditorRestoration, AgentEditorRestorationRequest,
   AgentWorkspaceBuffer, AgentWorkspaceCheckpointVersion } from "@research-assistant/core/agent";
-import type { WritingCheckpointRecord } from "@research-assistant/writing";
+import type { WritingCheckpointRecord } from "../../src/domain/writing/index";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import type { WritingDiffDemoRestorationStorage } from "./WritingDiffDemoRestorationStorage";

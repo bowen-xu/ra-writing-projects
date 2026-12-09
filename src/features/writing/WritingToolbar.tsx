@@ -1,6 +1,6 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { ChevronDown, Settings2, Minimize } from "lucide-react";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../domain/writing/index";
 import { useRef, type ReactNode } from "react";
 import type { SaveState } from "./workspaceState";
 import { WritingMenu, WritingMenuItem } from "./WritingMenu";

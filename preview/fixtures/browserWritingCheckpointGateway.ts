@@ -1,4 +1,4 @@
-import {advanceWritingCheckpoint, decodeWritingCheckpointRecord, type WritingCheckpointRecord} from "@research-assistant/writing";
+import {advanceWritingCheckpoint, decodeWritingCheckpointRecord, type WritingCheckpointRecord} from "../../src/domain/writing/index";
 import {decodeMockState, encodeMockState} from "@research-assistant/workbench-preview/storage";
 import {storagePersistence} from "@research-assistant/workbench-preview/storage";
 import {writingFileKey, writingRecords, type WritingRecordAccess} from "../../src/public/writingStorage";

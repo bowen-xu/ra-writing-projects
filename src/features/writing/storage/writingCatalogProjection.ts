@@ -1,6 +1,6 @@
 import {noteDocumentPlainText, notePageId, type NoteIndexItem} from "@research-assistant/core/notes";
 import {projectNoteCatalogItemHeader, type NoteCatalogRuntime} from "@research-assistant/workbench-sdk/note-catalog-storage";
-import {decodeWritingNoteValue, writingNoteTitle, type Manuscript, type ManuscriptFile} from "@research-assistant/writing";
+import {decodeWritingNoteValue, writingNoteTitle, type Manuscript, type ManuscriptFile} from "../../../domain/writing/index";
 
 export type WritingCatalogContent = {readonly noteId: string; readonly text: string} | {readonly error: string};
 /** Parse committed bytes only. This projection is never an editable document. */

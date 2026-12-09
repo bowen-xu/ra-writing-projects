@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../domain/writing/index";
 import { WritingFileSessions } from "../editor/writingFileSessions";
 import { readWritingSubmissionBuffers } from "./writingSubmissionSources";
 

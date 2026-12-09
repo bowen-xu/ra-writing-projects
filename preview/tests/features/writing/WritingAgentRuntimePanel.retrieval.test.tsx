@@ -3,7 +3,7 @@ import { mocks, retrieval, workspace, id, submissionContext, WritingAgentRuntime
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import * as coreEnvironment from "@research-assistant/workbench-preview/runtime-environment";
 import {NATIVE_PREVIEW_OWNER_CAPABILITY} from "@research-assistant/workbench-preview/preview-owner";

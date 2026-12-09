@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {expect, it, vi} from "vitest";
-import {parseManuscriptPath, type ManuscriptFileContent} from "@research-assistant/writing";
+import {parseManuscriptPath, type ManuscriptFileContent} from "../../../../../src/domain/writing/index";
 import type {LiteratureItem} from "@research-assistant/core/literature";
 import {createBrowserBibliography} from "@research-assistant/writing-projects-preview/browser-bibliography";
 

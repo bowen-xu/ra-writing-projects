@@ -2,7 +2,7 @@
 import { act, useState, type Dispatch, type SetStateAction } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath, type Manuscript } from "@research-assistant/writing";
+import { parseManuscriptPath, type Manuscript } from "../../domain/writing/index";
 import { useWritingManuscriptLoader } from "./useWritingManuscriptLoader";
 import { WritingProjectTabs } from "./tabs/WritingProjectTabs";
 

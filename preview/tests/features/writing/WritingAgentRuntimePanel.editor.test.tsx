@@ -3,7 +3,7 @@ import { mocks, workspace, id, buttonByText, submissionContext, WritingAgentRunt
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { WritingFileSessions } from "@research-assistant/writing-projects-preview/writing-file-sessions";
 import { captureWritingEditor } from "@research-assistant/writing-projects-preview/editor-session";
 import { notify } from "@research-assistant/workbench-preview/feedback";

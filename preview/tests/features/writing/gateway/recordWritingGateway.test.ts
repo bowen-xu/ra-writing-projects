@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {expect, it, vi} from "vitest";
-import {parseManuscriptPath} from "@research-assistant/writing";
+import {parseManuscriptPath} from "../../../../../src/domain/writing/index";
 import {createBrowserWritingGateway} from "@research-assistant/writing-projects-preview/browser-writing-gateway";
 import {memoryWritingRecords, memoryWritingState, registerWritingRecords} from "../../../../fixtures/memoryWritingRecords";
 import {createIndexedPreviewStorage} from "@research-assistant/workbench-preview/preview-indexed-storage";

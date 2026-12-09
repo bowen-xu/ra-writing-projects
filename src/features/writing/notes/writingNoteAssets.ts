@@ -1,6 +1,6 @@
 import { downloadDir, join } from "@research-assistant/workbench-sdk/platform";
 import {getRuntimeEnvironment, getRuntimeStorage, isDesktopRuntime, type RuntimeEnvironment} from "@research-assistant/workbench-sdk/environment";
-import { MAX_WRITING_NOTE_ASSET_BYTES, type WritingNoteAsset } from "@research-assistant/writing";
+import { MAX_WRITING_NOTE_ASSET_BYTES, type WritingNoteAsset } from "../../../domain/writing/index";
 import { noteImageDisplayName } from "@research-assistant/core/notes";
 import { flushStorage } from "@research-assistant/workbench-sdk/storage";
 import { getWritingGateway } from "../gateway";

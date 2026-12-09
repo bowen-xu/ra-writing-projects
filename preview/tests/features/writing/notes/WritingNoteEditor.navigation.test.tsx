@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {expect, it, vi} from "vitest";
-import {createWritingNote} from "@research-assistant/writing";
+import {createWritingNote} from "../../../../../src/domain/writing/index";
 import WritingNoteEditor from "@research-assistant/writing-projects-preview/writing-note-editor";
 import {SOURCE_NAVIGATION_EVENT, type SourceNavigationRequest} from "@research-assistant/workbench-preview/source-navigation";
 

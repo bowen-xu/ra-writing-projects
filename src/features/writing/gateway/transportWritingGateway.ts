@@ -26,7 +26,7 @@ import type {
   UpdateManuscriptRequest,
   WritingSession,
   WritingSessionDraft,
-} from "@research-assistant/writing";
+} from "../../../domain/writing/index";
 import type {WritingGateway} from "./writingGateway";
 
 const PROJECT_FILES = "writing.project-files";

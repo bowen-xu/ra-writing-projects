@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {expect, it, vi} from "vitest";
 import {emptyLiteratureDraft, type LiteratureItem} from "@research-assistant/core/literature";
-import {planCitationKeys, type ProjectBibliographyEntry} from "@research-assistant/writing";
+import {planCitationKeys, type ProjectBibliographyEntry} from "../../../domain/writing/index";
 import type {WritingGateway} from "../gateway";
 import {createExclusiveWritingGateway} from "../gateway/exclusiveWritingGateway";
 import {WritingFileSessions} from "../editor/writingFileSessions";

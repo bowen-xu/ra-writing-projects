@@ -1,11 +1,11 @@
 /** Public domain contract. No platform adapter or UI implementation imports. */
-import type { Manuscript, ManuscriptDraft, ManuscriptFile, ManuscriptFileContent, ManuscriptDirectory, SaveManuscriptFileRequest, WritingSessionDraft, CompileRun, CompileOptions, LatexEngine, LatexToolchainInfo, BibliographyEntryInput, BibliographyStatus, CitationBinding, CitationCandidate, CitationScope, RecoveryDraft, RecoveryDraftInput, UpdateManuscriptRequest, WritingSession, ManuscriptImportPreview, ManuscriptTransferResult, ManuscriptExportResult, SynctexPdfLocation, SynctexSourceLocation, ManuscriptResourceImportResult } from "@research-assistant/writing";
+import type { Manuscript, ManuscriptDraft, ManuscriptFile, ManuscriptFileContent, ManuscriptDirectory, SaveManuscriptFileRequest, WritingSessionDraft, CompileRun, CompileOptions, LatexEngine, LatexToolchainInfo, BibliographyEntryInput, BibliographyStatus, CitationBinding, CitationCandidate, CitationScope, RecoveryDraft, RecoveryDraftInput, UpdateManuscriptRequest, WritingSession, ManuscriptImportPreview, ManuscriptTransferResult, ManuscriptExportResult, SynctexPdfLocation, SynctexSourceLocation, ManuscriptResourceImportResult } from "../../domain/writing/index";
 
 export interface WritingGateway {
   /** Read-only source of the unified note catalog; absent capabilities fail explicitly. */
   readonly noteCatalog?: import("@research-assistant/data/notes").WritingNoteCatalogGateway;
-  rekeyCitations(manuscriptId: string, assignments: readonly import("@research-assistant/writing").CitationKeyAssignment[]): Promise<import("./citationKeyMigration").CitationKeyMigration>;
-  listBibliographyEntries(manuscriptId: string, includeUnusedAutomatic?: boolean): Promise<readonly import("@research-assistant/writing").ProjectBibliographyEntry[]>;
+  rekeyCitations(manuscriptId: string, assignments: readonly import("../../domain/writing/index").CitationKeyAssignment[]): Promise<import("./citationKeyMigration").CitationKeyMigration>;
+  listBibliographyEntries(manuscriptId: string, includeUnusedAutomatic?: boolean): Promise<readonly import("../../domain/writing/index").ProjectBibliographyEntry[]>;
   removeUnusedImportedBibliographyEntries(manuscriptId: string): Promise<number>;
   linkBibliographyEntry(manuscriptId: string, entryId: string, literatureItemId: string): Promise<void>;
   updateBibliographyEntry(manuscriptId: string, entryId: string, expectedBibtex: string, draft: import("@research-assistant/core/literature").LiteratureDraft): Promise<void>;

@@ -1,5 +1,5 @@
 import {useWritingEditableWorkspace} from "./agent/useWritingEditableWorkspace";
-import { holdRejectedQueuePreparation } from "@research-assistant/workbench-sdk/agent-submission";
+import { holdRejectedQueuePreparation } from "./agent/holdRejectedQueuePreparation";
 import {useWritingQueuedStartRecovery} from "./agent/useWritingQueuedStartRecovery";
 import type { WritingAgentRuntimeProps as ProductionProps } from "./agent/writingRuntimeProps";
 import { useAgentContextUsage } from "@research-assistant/workbench-sdk/agent-context-controls";
@@ -11,7 +11,7 @@ import { addToolRecoveryFallbacks } from "./agent/toolRecoveryPresentation";
 import { useContextContribution } from "@research-assistant/workbench-sdk/agent-context-controls";
 import { useConversationSteeringHandoff } from "@research-assistant/workbench-sdk/agent-context-controls";
 import { useHiddenHandoffQueueInputs } from "@research-assistant/workbench-sdk/agent-context-controls";
-import { writingQueuePreparingPresentation } from "@research-assistant/workbench-sdk/agent-submission";
+import { writingQueuePreparingPresentation } from "./agent/writingQueuePreparingPresentation";
 import { useAgentSteeringOwners } from "@research-assistant/workbench-sdk/agent-submission";
 import { agentContextGateway } from "@research-assistant/workbench-sdk/agent-context-controls";
 import { recoverRejectedSteer, pauseRejectedSteerQueue } from "@research-assistant/workbench-sdk/agent-submission";
@@ -56,7 +56,7 @@ import { useAgentQueueAutoPrepare } from "@research-assistant/workbench-sdk/agen
 import { AgentTaskStack } from "@research-assistant/workbench-sdk/agent-presentation";
 import { useConversationForkActions } from "@research-assistant/workbench-sdk/agent-conversations";
 import { ConversationForkOrigin } from "@research-assistant/workbench-sdk/agent-conversations";
-import { PaperConceptRetrievalControl } from "@research-assistant/workbench-sdk/concept-retrieval";
+import { ConceptRetrievalControl } from "@research-assistant/workbench-sdk/concept-retrieval";
 import { useAgentChildTasks } from "@research-assistant/workbench-sdk/agent-presentation";
 import { useAgentHostLifecycle } from "@research-assistant/workbench-sdk/agent-presentation";
 import {writingQueueCancellationRecovery} from "./agent/submission";
@@ -946,7 +946,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
         {...(props.hostFailure.retry ? {retry: {label: "重新读取", onClick: props.hostFailure.retry}} : {})}/>}
       {changes.error && <AgentTransientFailure id="writing-change-history" content={changes.error} retry={changes.retry} />}
       {handoffNeedsAttention && queueReady && <AgentSteeringHandoffRecovery available={handoff.available} state={handoff.state} disabled={!props.historyReady || !!props.archived} canRetry={!!handoff.state?.intent && props.projection?.activeTurn === handoff.state.intent.turnId} queueContainsInput={!!queue.state?.queue?.inputs.some(input => input.inputId === handoff.state?.intent?.queueInputId || handoff.state?.items.some(item => item.intent.queueInputId === input.inputId))} onCheck={() => void handoff.refresh()} onRetry={() => void handoff.retry()}/>}
-      <ConversationCreationRecovery {...creation} captureAdoption={captureAdoption} onFinished={creationFinished}/><WritingCompactionFeedback {...compaction}/>{pendingRetrieval && <PaperConceptRetrievalControl checked disabled pending={pendingRetrieval} onCancel={cancelRetrieval} onChange={() => undefined} onConfirm={confirmRetrieval} />}{props.archived && <p role="status">此对话已归档。历史和草稿保留，恢复后可继续。</p>}<AgentSteeringReceipt hidePendingMessages awaitingHistory={steering.state.awaitingHistory} transferFailures={steering.state.transferFailures} onRetryTransfer={id=>void reconcileSteeringTransfer(queue.controller.current,id,steering.retryConfirmation)} uncertain={steering.uncertain} pending={steering.pending} text={steering.state.request?.text} status={steering.status} {...(steering.state.request?.inputId ? { requestId: steering.state.request.inputId } : {})} disabled={!props.historyReady||!!metadataIssue||!!props.archived} onRetry={()=>void steering.retry()}/></>}
+      <ConversationCreationRecovery {...creation} captureAdoption={captureAdoption} onFinished={creationFinished}/><WritingCompactionFeedback {...compaction}/>{pendingRetrieval && <ConceptRetrievalControl checked disabled pending={pendingRetrieval} onCancel={cancelRetrieval} onChange={() => undefined} onConfirm={confirmRetrieval} />}{props.archived && <p role="status">此对话已归档。历史和草稿保留，恢复后可继续。</p>}<AgentSteeringReceipt hidePendingMessages awaitingHistory={steering.state.awaitingHistory} transferFailures={steering.state.transferFailures} onRetryTransfer={id=>void reconcileSteeringTransfer(queue.controller.current,id,steering.retryConfirmation)} uncertain={steering.uncertain} pending={steering.pending} text={steering.state.request?.text} status={steering.status} {...(steering.state.request?.inputId ? { requestId: steering.state.request.inputId } : {})} disabled={!props.historyReady||!!metadataIssue||!!props.archived} onRetry={()=>void steering.retry()}/></>}
     composerAccessory={showQueue || props.taskGoal ? (options) => { lastSubmitOptions.current = options; return <AgentTaskStack {...(props.taskGoal?{goal:props.taskGoal}:{})} {...(showQueue && queue.state ? {queue:{
       state: queue.state, hiddenInputIds:hiddenHandoffInputs, preparingStatus:queuePreparingStatus, compaction: commands.pending && compactRequestId && props.conversationId ? { id: compactRequestId, conversationId: props.conversationId, requestId: compactRequestId, inputId: compaction.queuedInputId, state: "pending" } : undefined, disabled: runtimeDisabled || handoffBlocked || (!pendingConversation && !contribution.ready) || !!steering.state.awaitingHistory?.length || dispatchingQueue || !queueReady || (submissionPending && !running) || steering.unresolved,
       ...(steeringTurn ? {steerDisabled:runtimeDisabled || toolRecoveryBlocked || handoffInputBlocked || !handoff.canSubmit(steeringTurn) || (!pendingConversation && !contribution.ready) || commands.pending || !queueReady || dispatchingQueue || steering.unresolved || !!state?.stopRequested} : {}), onEdit: (edit) => isRuntimeDisabled() ? Promise.resolve(false) : queue.controller.current?.edit(edit, undefined, undefined, undefined, isRuntimeDisabled) ?? Promise.resolve(false),

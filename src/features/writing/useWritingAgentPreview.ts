@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentConversationProjection } from "@research-assistant/core/agent";
-import type { SynctexPdfLocation, SynctexSourceLocation } from "@research-assistant/writing";
+import type { SynctexPdfLocation, SynctexSourceLocation } from "../../domain/writing/index";
 import { agentCompileResultGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { latestAgentCompileResult } from "./preview/latestAgentCompileResult";

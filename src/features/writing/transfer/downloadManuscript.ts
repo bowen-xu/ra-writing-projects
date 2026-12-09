@@ -1,5 +1,5 @@
 import { downloadDir, join } from "@research-assistant/workbench-sdk/platform";
-import type { Manuscript, ManuscriptExportResult } from "@research-assistant/writing";
+import type { Manuscript, ManuscriptExportResult } from "../../../domain/writing/index";
 import type { WritingGateway } from "../gateway";
 
 /** Use the OS download directory, keeping the gateway's atomic no-overwrite rule. */

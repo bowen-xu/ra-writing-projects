@@ -1,6 +1,6 @@
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { Compartment, type Extension } from "@codemirror/state";
-import type { CompileDiagnostic } from "@research-assistant/writing";
+import type { CompileDiagnostic } from "../../../domain/writing/index";
 
 export const compileDiagnosticsCompartment = new Compartment();
 

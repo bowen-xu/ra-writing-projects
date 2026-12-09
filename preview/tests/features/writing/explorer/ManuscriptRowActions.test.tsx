@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {expect,it,vi} from "vitest";
-import type {Manuscript} from "@research-assistant/writing";
+import type {Manuscript} from "../../../../../src/domain/writing/index";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/index";
 import {ManuscriptRowActions} from "@research-assistant/writing-projects-preview/manuscript-row-actions";
 const notice=vi.hoisted(()=>({success:vi.fn(),error:vi.fn()}));

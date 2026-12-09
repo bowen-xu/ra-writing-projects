@@ -1,5 +1,5 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
-import type { LatexOutlineEntry } from "@research-assistant/writing";
+import type { LatexOutlineEntry } from "../../../domain/writing/index";
 
 interface OutlinePanelProps {
   readonly entries: readonly LatexOutlineEntry[];

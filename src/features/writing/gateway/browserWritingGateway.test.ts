@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../domain/writing/index";
 
 import { browserWritingGateway } from "./browserWritingGateway";
 

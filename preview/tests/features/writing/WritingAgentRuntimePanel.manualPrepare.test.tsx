@@ -16,7 +16,7 @@ import {resetWritingCompactionOwnersForTests} from "@research-assistant/writing-
 import {WritingAgentRuntimePanel} from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import {SpeechInputAdapterProvider} from "@research-assistant/workbench-preview/speech-input-adapter";
 import {demoAgentSpeechAdapter} from "@research-assistant/workbench-preview/demo-agent-speech-adapter";
-import {parseManuscriptPath} from "@research-assistant/writing";
+import {parseManuscriptPath} from "../../../../src/domain/writing/index";
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => {for (const close of cleanup.splice(0).reverse()) await close(); resetWritingCompactionOwnersForTests(); resetWritingSubmissionControllersForTests(); vi.restoreAllMocks();});

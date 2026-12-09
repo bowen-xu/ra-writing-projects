@@ -1,7 +1,7 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { ExplorerCreateSlot } from "../explorer/ExplorerCreateSlot";
 import { useNotificationState } from "@research-assistant/workbench-sdk/feedback";
-import { isWritingNotePath, parseManuscriptPath, writingNotePath, writingNoteTitle, type ManuscriptFile, type ManuscriptDirectory } from "@research-assistant/writing";
+import { isWritingNotePath, parseManuscriptPath, writingNotePath, writingNoteTitle, type ManuscriptFile, type ManuscriptDirectory } from "../../../domain/writing/index";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, MoreVertical } from "lucide-react";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { WritingMenu, WritingMenuItem } from "../WritingMenu";

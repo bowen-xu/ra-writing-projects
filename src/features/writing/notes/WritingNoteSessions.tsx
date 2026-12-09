@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef } from "react";
-import { isWritingNotePath } from "@research-assistant/writing";
+import { isWritingNotePath } from "../../../domain/writing/index";
 const WritingNoteEditor = lazy(() => import("./WritingNoteEditor"));
 
 interface Props {

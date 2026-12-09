@@ -1,4 +1,4 @@
-import type { ProjectBibliographyEntry } from "@research-assistant/writing";
+import type { ProjectBibliographyEntry } from "../../../domain/writing/index";
 
 export interface WritingCitationLabel {
   readonly referenceId?: string;

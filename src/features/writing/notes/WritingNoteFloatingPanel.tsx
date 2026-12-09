@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { NoteFloatingWindow } from "@research-assistant/workbench-sdk/document-windows";
-import { decodeWritingNote, writingNoteTitle, type ManuscriptFile } from "@research-assistant/writing";
+import { decodeWritingNote, writingNoteTitle, type ManuscriptFile } from "../../../domain/writing/index";
 import type { WritingGateway } from "../gateway";
 import { useWritingPersistence } from "../useWritingPersistence";
 import { useWritingFileConflict } from "../useWritingFileConflict";

@@ -1,6 +1,6 @@
 import { useNotificationState } from "@research-assistant/workbench-sdk/feedback";
 import { useEffect, useRef, useState } from "react";
-import type { Manuscript } from "@research-assistant/writing";
+import type { Manuscript } from "../../../domain/writing/index";
 
 interface Props {
   manuscript: Manuscript;

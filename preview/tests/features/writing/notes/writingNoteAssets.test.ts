@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
-import {MAX_WRITING_NOTE_ASSET_BYTES} from "@research-assistant/writing";
+import {MAX_WRITING_NOTE_ASSET_BYTES} from "../../../../../src/domain/writing/index";
 import {getAppRuntime, selectAppRuntime, type AppRuntime} from "@research-assistant/workbench-preview/app-runtime";
 import {configurePreviewDatabase} from "@research-assistant/workbench-preview/preview-indexed-database";
 import {createIndexedPreviewStorage} from "@research-assistant/workbench-preview/preview-indexed-storage";

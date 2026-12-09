@@ -2,7 +2,7 @@ import type { WritingCheckpointGateway } from "../../../public/contracts/writing
 export type { WritingCheckpointGateway } from "../../../public/contracts/writingCheckpointGateway";
 import type {PluginTransport} from "@research-assistant/workbench-sdk/transport";
 import { advanceWritingCheckpoint, decodeWritingCheckpointRecord, decodeWritingDocumentCheckpoint,
-  type WritingCheckpointRecord, type WritingCheckpointWrite } from "@research-assistant/writing";
+  type WritingCheckpointRecord, type WritingCheckpointWrite } from "../../../domain/writing/index";
 
 /** The receipt describes the original dispatch, not the current candidate. */
 export async function validateWritingCheckpointWrite(write: WritingCheckpointWrite): Promise<WritingCheckpointWrite> {

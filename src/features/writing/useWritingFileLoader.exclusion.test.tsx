@@ -8,7 +8,7 @@ import type { WritingGateway } from "./gateway/writingGateway";
 import { WritingFileSessions } from "./editor/writingFileSessions";
 import { WritingCheckpointPersistence } from "./persistence/WritingCheckpointPersistence";
 import { createMemoryWritingCheckpointGateway } from "./gateway/writingCheckpointGateway";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../domain/writing/index";
 
 it("does not install a late file read after exclusive ownership has been requested", async () => {
   const root = createRoot(document.createElement("div"));

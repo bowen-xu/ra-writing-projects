@@ -1,5 +1,5 @@
 import {useEffect, useEffectEvent} from "react";
-import type {CitationBinding, ManuscriptFile} from "@research-assistant/writing";
+import type {CitationBinding, ManuscriptFile} from "../../../domain/writing/index";
 import type {WritingGateway} from "../gateway";
 import type {WritingFileSessions} from "../editor/writingFileSessions";
 import type {WritingCitationKeys} from "./WritingCitationKeys";

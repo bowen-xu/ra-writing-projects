@@ -3,7 +3,7 @@ import { mocks, workspace, id, runningProjection, buttonByText, submissionContex
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseManuscriptPath } from "@research-assistant/writing";
+import { parseManuscriptPath } from "../../../../src/domain/writing/index";
 import { AgentQueueProvider } from "@research-assistant/workbench-preview/agent-queue-provider";
 import { AgentDraftProvider } from "@research-assistant/workbench-preview/agent-draft-provider";
 import { ConversationDraftStore } from "@research-assistant/workbench-preview/conversation-draft-store";

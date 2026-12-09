@@ -43,4 +43,15 @@ export {
   getGitWorktreeGateway,
   getManuscriptVersionGateway,
 } from "./writingGitGateways";
+export {
+  bindAgentCompileResultGateway,
+  bindAgentCompileResultTransport,
+  createTransportAgentCompileResultGateway,
+  getAgentCompileResultGateway,
+} from "./agentCompileResultGateway";
+export type {
+  AgentCompileResultGateway,
+  AgentSynctexPdfLocation,
+  AgentSynctexSourceLocation,
+} from "./agentCompileResultGateway";
 export type { WritingGateway } from "./writingGateway";

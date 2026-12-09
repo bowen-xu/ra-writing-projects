@@ -27,6 +27,7 @@ type JsonObject = {readonly [key: string]: JsonValue};
 
 const MANUSCRIPT_ROOT = "manuscripts";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const AGENT_COMPILE_TTL_SECONDS = 3600;
 const MAX_PDF_BYTES = 256 * 1024 * 1024;
 const MAX_SYNCTEX_BYTES = 256 * 1024 * 1024;
 const NOTE_ASSET_MAX_BYTES = 16 * 1024 * 1024;
@@ -443,5 +444,215 @@ export function createWritingCompileHandlers(): Readonly<Record<string, Operatio
       }
       return Array.from(Buffer.from(read.bytesBase64, "base64"));
     },
+
+    async read_runtime_agent_compile_pdf(context) {
+      const record = requireObject(context.payload, "读取 Agent 编译 PDF 请求无效。");
+      const verified = await verifyAgentCompileResult(context, record, ["pdf"]);
+      let read: JsonValue;
+      try {
+        read = await context.callParticipant("core.workspace-files", "readBytes", {
+          adoptedRoot: MANUSCRIPT_ROOT,
+          scope: verified.manuscriptId,
+          relativePath: `${verified.resultPrefix}/result.pdf`,
+          maxBytes: MAX_PDF_BYTES,
+        });
+      } catch {
+        throw new BackendFailure("compile_result_expired", "Agent 编译结果已过期或不存在。");
+      }
+      if (!isObject(read) || typeof read.bytesBase64 !== "string") {
+        throw new BackendFailure("compile_result_expired", "Agent 编译结果读取失败。");
+      }
+      const bytes = Buffer.from(read.bytesBase64, "base64");
+      if (!bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+        throw new BackendFailure("compile_result_invalid_pdf", "Agent 编译 PDF 内容无效。");
+      }
+      return Array.from(bytes);
+    },
+
+    async forward_runtime_agent_compile_synctex(context) {
+      const record = requireObject(context.payload, "Agent 正向 SyncTeX 请求无效。");
+      const verified = await verifyAgentCompileResult(context, record, ["pdf", "synctex"]);
+      const relativePath = requireString(record, "relativePath", "稿件路径无效").trim();
+      const line = record.line;
+      const column = record.column;
+      if (typeof line !== "number" || !Number.isSafeInteger(line) || line <= 0
+        || typeof column !== "number" || !Number.isSafeInteger(column) || column < 0) {
+        throw invalidPath();
+      }
+      try {validateRelativePath(relativePath);} catch {throw invalidPath();}
+      const srcStat = await context.callParticipant("core.workspace-files", "stat", {
+        adoptedRoot: MANUSCRIPT_ROOT,
+        scope: verified.manuscriptId,
+        relativePath: `${verified.resultPrefix}/source/${relativePath}`,
+      });
+      if (!isObject(srcStat) || srcStat.exists !== true || srcStat.kind !== "file") {
+        throw new BackendFailure("not_found", "稿件源码快照文件不存在。");
+      }
+      const runResult = await context.callParticipant("core.process", "run", {
+        program: "synctex",
+        adoptedRoot: MANUSCRIPT_ROOT,
+        scope: verified.manuscriptId,
+        cwdRelative: verified.resultPrefix,
+        pathVars: {SNAPSHOT: `${verified.resultPrefix}/source`, PDF: `${verified.resultPrefix}/result.pdf`},
+        isolatedTemp: true,
+        offline: true,
+        timeoutMs: 10_000,
+        args: ["view", "-i", `${line}:${column}:\${pathVar:SNAPSHOT}/./${relativePath}`, "-o", "${pathVar:PDF}"],
+      });
+      if (!isObject(runResult) || runResult.exitCode !== 0) {
+        throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      }
+      const rawOutput = `${typeof runResult.stdout === "string" ? runResult.stdout : ""}\n${typeof runResult.stderr === "string" ? runResult.stderr : ""}`;
+      const locations = parseForwardOutput(rawOutput);
+      if (locations.length === 0) throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      return locations;
+    },
+
+    async inverse_runtime_agent_compile_synctex(context) {
+      const record = requireObject(context.payload, "Agent 反向 SyncTeX 请求无效。");
+      const verified = await verifyAgentCompileResult(context, record, ["pdf", "synctex"]);
+      const page = record.page;
+      const x = record.x;
+      const y = record.y;
+      if (typeof page !== "number" || !Number.isSafeInteger(page) || page <= 0
+        || typeof x !== "number" || !Number.isFinite(x) || x < 0
+        || typeof y !== "number" || !Number.isFinite(y) || y < 0) {
+        throw invalidPath();
+      }
+      const runResult = await context.callParticipant("core.process", "run", {
+        program: "synctex",
+        adoptedRoot: MANUSCRIPT_ROOT,
+        scope: verified.manuscriptId,
+        cwdRelative: verified.resultPrefix,
+        pathVars: {PDF: `${verified.resultPrefix}/result.pdf`},
+        isolatedTemp: true,
+        offline: true,
+        timeoutMs: 10_000,
+        args: ["edit", "-o", `${page}:${x.toFixed(3)}:${y.toFixed(3)}:\${pathVar:PDF}`],
+      });
+      if (!isObject(runResult) || runResult.exitCode !== 0) {
+        throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      }
+      const rawOutput = `${typeof runResult.stdout === "string" ? runResult.stdout : ""}\n${typeof runResult.stderr === "string" ? runResult.stderr : ""}`;
+      const candidates = parseInverseCandidates(rawOutput);
+      const listed = await context.callParticipant("core.workspace-files", "list", {
+        adoptedRoot: MANUSCRIPT_ROOT,
+        scope: verified.manuscriptId,
+        subpath: `${verified.resultPrefix}/source`,
+      });
+      const knownFiles = new Set<string>(
+        isObject(listed) && Array.isArray(listed.entries)
+          ? (listed.entries as readonly JsonValue[])
+            .filter((e): e is JsonObject => isObject(e) && e.kind === "file" && typeof e.relativePath === "string")
+            .map(e => String(e.relativePath))
+          : [],
+      );
+      const locations: {readonly relativePath: string; readonly line: number; readonly column: number | null}[] = [];
+      let invalidInput = false;
+      for (const item of candidates.items) {
+        const resolved = resolveSnapshotInput(item.input, knownFiles);
+        if (resolved === null) {invalidInput = true; continue;}
+        locations.push({relativePath: resolved, line: item.line, column: item.column !== null && item.column > 0 ? item.column : null});
+      }
+      if (locations.length === 0) {
+        if (invalidInput && !candidates.generatedInput) throw invalidPath();
+        throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      }
+      return locations;
+    },
   };
+}
+
+function requireUuidField(record: JsonObject, key: string, code: string): string {
+  const value = record[key];
+  if (typeof value !== "string") throw new BackendFailure(code, `字段 ${key} 无效。`);
+  const trimmed = value.trim();
+  if (!UUID_RE.test(trimmed)) throw new BackendFailure(code, `字段 ${key} 不是有效的 UUID。`);
+  return trimmed.toLowerCase();
+}
+
+async function verifyAgentCompileResult(
+  context: OperationContext,
+  record: JsonObject,
+  requiredKinds: readonly ("pdf" | "synctex")[],
+): Promise<{readonly manuscriptId: string; readonly resultId: string; readonly resultPrefix: string}> {
+  const resultId = requireUuidField(record, "resultId", "invalid_result_id");
+  const conversationId = requireUuidField(record, "conversationId", "invalid_identity");
+  const requestId = requireUuidField(record, "requestId", "invalid_identity");
+  const turnId = requireUuidField(record, "turnId", "invalid_identity");
+  const contextSnapshotId = requireUuidField(record, "contextSnapshotId", "invalid_identity");
+  const manuscriptId = requireUuidField(record, "manuscriptId", "invalid_identity");
+  const leaseId = requireUuidField(record, "leaseId", "invalid_identity");
+  const manifestHash = requireString(record, "manifestHash", "编译清单摘要无效").trim();
+  const resultPrefix = `agent-compile-results/${resultId}`;
+  let metadataRead: JsonValue;
+  try {
+    metadataRead = await context.callParticipant("core.workspace-files", "readText", {
+      adoptedRoot: MANUSCRIPT_ROOT,
+      scope: manuscriptId,
+      relativePath: `${resultPrefix}/metadata.json`,
+    });
+  } catch {
+    throw new BackendFailure("compile_result_expired", "Agent 编译结果已过期或不存在。");
+  }
+  if (!isObject(metadataRead) || typeof metadataRead.content !== "string") {
+    throw new BackendFailure("compile_result_expired", "Agent 编译结果元数据不可读。");
+  }
+  let metadata: unknown;
+  try {
+    metadata = JSON.parse(metadataRead.content);
+  } catch {
+    throw new BackendFailure("compile_result_corrupt", "Agent 编译结果元数据损坏。");
+  }
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
+    throw new BackendFailure("compile_result_corrupt", "Agent 编译结果元数据格式无效。");
+  }
+  const metaRecord = metadata as Record<string, unknown>;
+  const savedIdentity = metaRecord.identity;
+  if (typeof metaRecord.resultId !== "string" || metaRecord.resultId.toLowerCase() !== resultId
+    || savedIdentity === null || typeof savedIdentity !== "object" || Array.isArray(savedIdentity)) {
+    throw new BackendFailure("compile_result_identity_mismatch", "Agent 编译结果身份不匹配。");
+  }
+  const idRec = savedIdentity as Record<string, unknown>;
+  const expected: readonly (readonly [string, string])[] = [
+    ["conversationId", conversationId],
+    ["requestId", requestId],
+    ["turnId", turnId],
+    ["contextSnapshotId", contextSnapshotId],
+    ["manuscriptId", manuscriptId],
+    ["leaseId", leaseId],
+    ["manifestHash", manifestHash],
+  ];
+  for (const [key, value] of expected) {
+    const actual = idRec[key];
+    if (typeof actual !== "string" || actual.trim().toLowerCase() !== value.toLowerCase()) {
+      throw new BackendFailure("compile_result_identity_mismatch", "Agent 编译结果身份不匹配。");
+    }
+  }
+  const created = metaRecord.createdAtUnixSeconds;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (typeof created !== "number" || !Number.isFinite(created) || created < 0
+    || nowSeconds < created || nowSeconds - created >= AGENT_COMPILE_TTL_SECONDS) {
+    throw new BackendFailure("compile_result_expired", "Agent 编译结果已过期。");
+  }
+  for (const kind of requiredKinds) {
+    if (kind === "pdf" && metaRecord.pdf !== true) {
+      throw new BackendFailure("compile_result_kind_mismatch", "Agent 编译结果缺少 PDF 产物。");
+    }
+    if (kind === "synctex" && metaRecord.synctex !== true) {
+      throw new BackendFailure("compile_result_kind_mismatch", "Agent 编译结果缺少 SyncTeX 产物。");
+    }
+  }
+  for (const kind of requiredKinds) {
+    const fileName = kind === "pdf" ? "result.pdf" : "result.synctex.gz";
+    const fileStat = await context.callParticipant("core.workspace-files", "stat", {
+      adoptedRoot: MANUSCRIPT_ROOT,
+      scope: manuscriptId,
+      relativePath: `${resultPrefix}/${fileName}`,
+    });
+    if (!isObject(fileStat) || fileStat.exists !== true || fileStat.kind !== "file") {
+      throw new BackendFailure("compile_result_expired", "Agent 编译产物已不存在。");
+    }
+  }
+  return {manuscriptId, resultId, resultPrefix};
 }

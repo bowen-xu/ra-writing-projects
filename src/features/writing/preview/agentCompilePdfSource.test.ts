@@ -9,7 +9,7 @@ const result = { status: "succeeded" as const, resultId: id, compileVersion: id,
 describe("readAgentCompilePdfSource", () => {
   it("binds the shared viewer source to the manuscript and compile result", async () => {
     const readPdf = vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
-    const source = await readAgentCompilePdfSource({ readPdf, readSynctex: vi.fn(), forwardSynctex: vi.fn(), inverseSynctex: vi.fn() }, result);
+    const source = await readAgentCompilePdfSource({ readPdf, forwardSynctex: vi.fn(), inverseSynctex: vi.fn() }, result);
     expect(source.key).toBe(`${id}:agent-compile:${id}`);
     expect(source.revision).toBe(id);
     expect(source.bytes).toEqual(new Uint8Array([37, 80, 68, 70]));

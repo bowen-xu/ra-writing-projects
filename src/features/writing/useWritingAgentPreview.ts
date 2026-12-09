@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentConversationProjection } from "@research-assistant/core/agent";
 import type { SynctexPdfLocation, SynctexSourceLocation } from "../../domain/writing/index";
-import { agentCompileResultGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { getAgentCompileResultGateway } from "./gateway";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { latestAgentCompileResult } from "./preview/latestAgentCompileResult";
 import type { PdfReadingPosition } from "./preview/writingPdfCoordinates";
@@ -32,7 +32,7 @@ export function useWritingAgentPreview({ projection, activeManuscriptId, activeP
     const epoch = ++agentInverseEpoch.current;
     const isCurrent = (): boolean => agentInverseEpoch.current === epoch && latestAgentResult?.resultId === result.resultId;
     try {
-      const matches = await agentCompileResultGateway.inverseSynctex(result, page, x, y);
+      const matches = await getAgentCompileResultGateway().inverseSynctex(result, page, x, y);
       if (!isCurrent()) return;
       const match = matches[0];
       if (!match) { notify.error("没有找到此 Agent PDF 位置对应的源码"); return; }
@@ -47,7 +47,7 @@ export function useWritingAgentPreview({ projection, activeManuscriptId, activeP
     const before = content.slice(0, offset);
     const line = before.split("\n").length;
     const column = offset - (before.lastIndexOf("\n") + 1);
-    const matches = await agentCompileResultGateway.forwardSynctex(result, activePath, line, column);
+    const matches = await getAgentCompileResultGateway().forwardSynctex(result, activePath, line, column);
     if (latestAgentResult?.resultId !== result.resultId) return undefined;
     const match = matches[0];
     if (!match) { notify.error("没有找到此源码位置对应的 Agent PDF 内容"); return undefined; }

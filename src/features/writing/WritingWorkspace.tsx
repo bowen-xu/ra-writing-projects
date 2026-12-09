@@ -24,7 +24,8 @@ import {
 } from "../../domain/writing/index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentEditorSessionPort } from "./editor/editorSessionTypes";
-import { agentCompileResultGateway, agentMetadataGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentMetadataGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { getAgentCompileResultGateway } from "./gateway";
 import { readAgentCompilePdfSource } from "./preview/agentCompilePdfSource";
 import { useRequestedManuscript } from "./useRequestedManuscript";
 import { useWritingNavigation } from "./useWritingNavigation";
@@ -519,7 +520,7 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
             run={compiler.run}
             toolchain={compiler.toolchain}
             synctexLocation={sync.location}
-            {...(latestAgentResult ? { agentCompileResult: latestAgentResult, loadAgentPdf: (result: import("@research-assistant/core/agent").AgentCompileResult) => readAgentCompilePdfSource(agentCompileResultGateway, result) } : {})}
+            {...(latestAgentResult ? { agentCompileResult: latestAgentResult, loadAgentPdf: (result: import("@research-assistant/core/agent").AgentCompileResult) => readAgentCompilePdfSource(getAgentCompileResultGateway(), result) } : {})}
             {...(latestAgentResult ? { onAgentInverseSearch: handleAgentInverseSearch } : {})}
             onAgentPdfReadingPosition={setAgentPdfReadingPosition}
             onAgentPdfVisibilityChange={setAgentPdfVisible}

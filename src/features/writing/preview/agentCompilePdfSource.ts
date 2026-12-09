@@ -1,6 +1,6 @@
 import type { AgentCompileResult } from "@research-assistant/core/agent";
 import type { PdfSource } from "@research-assistant/core/pdf-view";
-import type { AgentCompileResultGateway } from "@research-assistant/data/agent";
+import type { AgentCompileResultGateway } from "../gateway";
 
 /**
  * Converts an identity-checked Agent compile artifact into the shared PDF View

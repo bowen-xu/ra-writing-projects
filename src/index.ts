@@ -1,6 +1,6 @@
 import {FilePenLine} from "lucide-react";
 import {createElement} from "react";
-import type {PluginActivationContext, PluginWritingRuntimeProps} from "@research-assistant/workbench-sdk/activation";
+import type {PluginActivationContext, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
 import type {AgentDomainExtensionFacets, AgentExtensionRequest} from "@research-assistant/workbench-sdk/agent-extensions";
 import {WritingWorkspace} from "./public/workspace";
 import {WritingFileRuntimeProvider} from "./public/fileRuntime";
@@ -12,7 +12,7 @@ import {bindWritingCheckpointTransport, bindWritingNoteAssetTransport, bindWriti
 export {writingProjectsManifest} from "./public/manifest";
 export {writingConfiguration as configuration} from "./public/configuration";
 
-function WritingRuntime(props: PluginWritingRuntimeProps): React.JSX.Element {
+function WritingRuntime(props: PluginEditorRuntimeProps): React.JSX.Element {
   return createElement(WritingFileRuntimeProvider, {runtime: props, children: null});
 }
 
@@ -43,7 +43,7 @@ export function activate(context: PluginActivationContext): void {
   const view = context.registerView({
     id: "writing", title: "写作", sourceRole: "editor", icon: FilePenLine, priority: 100,
     agent: writingAgentExtensions(),
-    writing: {Runtime: WritingRuntime, Session: WritingConversationSession},
+    editor: {Runtime: WritingRuntime, Session: WritingConversationSession},
     sessionOwner: {Runtime: WritingRuntime},
     sessions: [{kind: "manuscript", Session: WritingBoundConversationSession}],
     render({active, writingWorkspace}) {

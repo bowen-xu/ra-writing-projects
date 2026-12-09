@@ -1,7 +1,7 @@
 import {createContext, useContext, useSyncExternalStore, type ReactNode} from "react";
-import type {PluginWritingRuntimeProps} from "@research-assistant/workbench-sdk/activation";
+import type {PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
 
-export type WritingRuntimeAdmission = Pick<PluginWritingRuntimeProps, "isDisabled" | "subscribe">;
+export type WritingRuntimeAdmission = Pick<PluginEditorRuntimeProps, "isDisabled" | "subscribe">;
 
 const staticAdmission: WritingRuntimeAdmission = {
   isDisabled: () => false,

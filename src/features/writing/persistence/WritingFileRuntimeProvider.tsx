@@ -13,7 +13,7 @@ import {getRuntimeEnvironment, getNativePreviewCapabilities} from "@research-ass
 import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentPendingWritingApplicationGateway, agentPendingWritingUndoGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import { agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import {desktopWritingApplicationGateways} from "../agent/useWritingProposalApplication";
-import type {PluginWritingRuntimeBinding, PluginWritingRuntimeProps} from "@research-assistant/workbench-sdk/activation";
+import type {PluginEditorRuntimeBinding, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
 import {hasPendingWritingSubmissions} from "@research-assistant/workbench-sdk/agent-writing";
 import {useAgentQueueOwners, useAgentSteeringOwners} from "@research-assistant/workbench-sdk/agent-submission";
 import {WritingRuntimeAdmissionScope, writingRuntimeAdmission} from "./writingRuntimeAdmission";
@@ -28,7 +28,7 @@ export function useWritingFileRuntime(): WritingFileRuntimeStore {
 }
 export function WritingFileRuntimeProvider({children, runtime}: {
   readonly children: ReactNode;
-  readonly runtime?: PluginWritingRuntimeProps;
+  readonly runtime?: PluginEditorRuntimeProps;
 }): React.JSX.Element {
   const [files] = useState(() => new WritingFileSessions());
   const [access] = useState(() => createExclusiveWritingGateway(getWritingGateway()));
@@ -38,7 +38,7 @@ export function WritingFileRuntimeProvider({children, runtime}: {
   const admission = useMemo(() => writingRuntimeAdmission(runtime && {
     isDisabled: runtime.isDisabled, subscribe: runtime.subscribe,
   }), [runtime?.isDisabled, runtime?.subscribe]);
-  const binding = useMemo<PluginWritingRuntimeBinding>(() => {
+  const binding = useMemo<PluginEditorRuntimeBinding>(() => {
     function Scope({children}: {readonly children: ReactNode}): React.JSX.Element {
       return <Context.Provider value={owner}>
         <WritingRuntimeAdmissionScope value={admission}>{children}</WritingRuntimeAdmissionScope>

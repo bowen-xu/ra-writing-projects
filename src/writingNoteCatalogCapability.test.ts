@@ -61,12 +61,13 @@ describe("writing.note-catalog activation", () => {
     const sources = provideCapability.mock.calls.find(([value]) => value.id === "project.sources")?.[0];
     expect(sources).toMatchObject({id: "project.sources", version: 1});
     expect(Object.keys(sources?.service ?? {}).sort()).toEqual(["listFiles", "listProjects"]);
-    expect(registerView).toHaveBeenCalledWith(expect.objectContaining({id: "writing", writing: {
+    expect(registerView).toHaveBeenCalledWith(expect.objectContaining({id: "writing", editor: {
       Runtime: expect.any(Function), Session: expect.any(Function),
     }}));
     const registered = registerView.mock.calls[0]?.[0];
+    expect(registered?.writing).toBeUndefined();
     expect(registered?.sessions).toEqual([{kind: "manuscript", Session: expect.any(Function)}]);
-    expect(registered?.sessionOwner?.Runtime).toBe(registered?.writing?.Runtime);
+    expect(registered?.sessionOwner?.Runtime).toBe(registered?.editor?.Runtime);
     expect(state.resolve).not.toHaveBeenCalled();
     if (!contribution) throw new Error("capability not registered");
     const service = contribution.service as WritingNoteCatalogGateway;

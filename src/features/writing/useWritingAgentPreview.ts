@@ -28,7 +28,7 @@ export function useWritingAgentPreview({ projection, activeManuscriptId, activeP
   const [agentSyncBusy, setAgentSyncBusy] = useState(false);
   const agentInverseEpoch = useRef(0);
   useEffect(() => { agentInverseEpoch.current += 1; }, [activeManuscriptId, latestAgentResult?.resultId]);
-  const handleAgentInverseSearch = useCallback(async (result: import("@research-assistant/core/agent").AgentCompileResult, page: number, x: number, y: number): Promise<void> => {
+  const handleAgentInverseSearch = useCallback(async (result: import("../../domain/writing").AgentCompileResult, page: number, x: number, y: number): Promise<void> => {
     const epoch = ++agentInverseEpoch.current;
     const isCurrent = (): boolean => agentInverseEpoch.current === epoch && latestAgentResult?.resultId === result.resultId;
     try {
@@ -41,7 +41,7 @@ export function useWritingAgentPreview({ projection, activeManuscriptId, activeP
       if (isCurrent()) notify.error(String(reason));
     }
   }, [activeManuscriptId, focusSourceLocation, latestAgentResult?.resultId]);
-  const handleAgentForwardSearch = useCallback(async (result: import("@research-assistant/core/agent").AgentCompileResult): Promise<(SynctexPdfLocation & { readonly token: number }) | undefined> => {
+  const handleAgentForwardSearch = useCallback(async (result: import("../../domain/writing").AgentCompileResult): Promise<(SynctexPdfLocation & { readonly token: number }) | undefined> => {
     if (!activePath) { notify.error("请先打开源码文件"); return undefined; }
     const offset = cursorOffsets[activePath] ?? content.length;
     const before = content.slice(0, offset);

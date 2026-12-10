@@ -18,10 +18,8 @@ import {NoteDocumentSerde, type NoteDocumentAnalysis} from "../../.dependencies/
 import {DocumentCheckpointSerde, type CheckpointInput, type CheckpointRecord, type CheckpointWrite, type DocumentCheckpoint} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-checkpoint.js";
 import type {ContextInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
 import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
-import type {Input as CompileInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-compile/decisions.js";
 import {bibliographyProofDecision} from "./publication-proof.mts";
 import {bibliographyRegenerationDecision} from "./bibliography-regeneration.mts";
-import {parseInverseCandidates} from "./compile-synctex.mts";
 import {contextDecision, filesDecision, projectFromRow, readProject, rowInteger, rowText, rowsFiles} from "./context-source.mts";
 import {exportLiterature, parseBibtex, type LiteratureDraft} from "../../.dependencies/sdk/web/core/lib/index.js";
 import type {JsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
@@ -112,8 +110,6 @@ class WritingProjectHost {
         ? checkpointDecision(input.input)
       : input.kind === "context"
         ? contextDecision(input.input)
-      : input.kind === "compile"
-        ? compileDecision(input.input)
       : input.kind === "checkRootKind" && fileKindPolicyKind(FILE_KIND_POLICY, input.relativePath) === "tex"
         ? {kind: "rootKindAccepted" as const, relativePath: input.relativePath}
         : {kind: "rejected" as const, reason: "invalidPath" as const};
@@ -357,28 +353,6 @@ function checkpointDecision(input: CheckpointInput): Decision {
   catch (cause) {throw new Error(`writing_host_input_invalid: writing checkpoint JSON: ${String(cause)}`, {cause});}
 }
 
-
-function floatBits(value: number): bigint {const bytes = new ArrayBuffer(8), view = new DataView(bytes); view.setFloat64(0, value, false); return view.getBigUint64(0, false);}
-function bitsFloat(value: bigint): number {const bytes = new ArrayBuffer(8), view = new DataView(bytes); view.setBigUint64(0, value, false); return view.getFloat64(0, false);}
-function compileDiagnostics(raw: string): readonly {readonly severity: string; readonly message: string; readonly file: string | null; readonly line: bigint | null; readonly column: bigint | null}[] {
-  const seen = new Set<string>(), output: {severity: string; message: string; file: string | null; line: bigint | null; column: bigint | null}[] = [];
-  for (const line of raw.split(/\r?\n/u)) {const match = /^(.+?):(\d+):\s*(.+)$/u.exec(line.trim()); if (!match) continue; const file = match[1]!.replace(/^\.\//u, ""); try {validateRelativePath(file);} catch {continue;} const message = match[3]!.trim().slice(0, 1000); if (!message) continue; const severity = /warning/iu.test(message) ? "warning" : /error|undefined control sequence/iu.test(message) || message.startsWith("!") ? "error" : "info"; const key = `${severity}\u0000${message}\u0000${file}\u0000${match[2]}`; if (seen.has(key)) continue; seen.add(key); output.push({severity, message, file, line: BigInt(match[2]!), column: null}); if (output.length >= 500) break;}
-  return output;
-}
-function compileDecision(input: CompileInput): Decision {
-  if (input.phase === "validateForward") {try {if (input.line <= 0 || input.runId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(input.runId)) throw 0; validateRelativePath(input.relativePath); return {kind: "compile", decision: {kind: "accepted"}};} catch {return {kind: "compile", decision: {kind: "rejected", reason: "invalidPath"}};}}
-  if (input.phase === "validateInverse") {const x = bitsFloat(input.xBits), y = bitsFloat(input.yBits); return input.page > 0 && Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && (input.runId === null || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(input.runId)) ? {kind: "compile", decision: {kind: "accepted"}} : {kind: "compile", decision: {kind: "rejected", reason: "invalidPath"}};}
-  if (input.phase === "validateEngine" || input.phase === "engineArgument") {const argument = input.engine === "pdflatex" ? "pdf" : input.engine === "xelatex" ? "xelatex" : input.engine === "lualatex" ? "lualatex" : null; return argument === null ? {kind: "compile", decision: {kind: "rejected", reason: "invalidEngine"}} : {kind: "compile", decision: input.phase === "validateEngine" ? {kind: "accepted"} : {kind: "engineArgument", argument}};}
-  if (input.phase === "projectToolchain") {const available = name => input.tools.some(tool => tool.name === name && tool.available), latexmk = available("latexmk"), supportedEngines = ["pdflatex", "xelatex", "lualatex"].filter(name => latexmk && available(name)); return {kind: "compile", decision: {kind: "toolchain", toolchain: {available: supportedEngines.length > 0, tools: input.tools, supportedEngines, checkedAt: input.checkedAt}}};}
-  if (input.phase === "validateToolchain") return input.toolchain.available && input.toolchain.supportedEngines.includes(input.engine) ? {kind: "compile", decision: {kind: "accepted"}} : {kind: "compile", decision: {kind: "rejected", reason: "toolchainUnavailable"}};
-  if (input.phase === "flags") return {kind: "compile", decision: {kind: "flags", flags: [input.options.stopOnFirstError ? "haltOnError" : "force", ...(input.options.draft ? ["draftGraphics" as const] : []), ...(input.options.fromScratch ? ["fromScratch" as const] : [])]}};
-  if (input.phase === "diagnostics") return {kind: "compile", decision: {kind: "diagnostics", items: compileDiagnostics(input.rawOutput)}};
-  if (input.phase === "projectRun") return {kind: "compile", decision: {kind: "run", run: input.run.status === "timed_out" ? {...input.run, status: "timedOut"} : input.run}};
-  if (input.phase === "forwardOutput") {const locations: {page: number; xBits: bigint; yBits: bigint; widthBits: bigint; heightBits: bigint}[] = []; let current: {page: number; x?: number; y?: number; width: number; height: number} | null = null; for (const line of input.rawOutput.split(/\r?\n/u)) {const [key, raw] = line.split(/:(.*)/u).map(value => value?.trim()); if (key === "Page") {if (current?.x !== undefined && current.y !== undefined) locations.push({page: current.page, xBits: floatBits(current.x), yBits: floatBits(current.y), widthBits: floatBits(current.width), heightBits: floatBits(current.height)}); current = {page: Number(raw), width: 0, height: 0};} else if (current && key === "x") current.x = Number(raw); else if (current && key === "y") current.y = Number(raw); else if (current && key === "W") current.width = Number(raw); else if (current && key === "H") current.height = Number(raw);} if (current?.x !== undefined && current.y !== undefined) locations.push({page: current.page, xBits: floatBits(current.x), yBits: floatBits(current.y), widthBits: floatBits(current.width), heightBits: floatBits(current.height)}); return locations.length === 0 ? {kind: "compile", decision: {kind: "rejected", reason: "synctexNoResult"}} : {kind: "compile", decision: {kind: "forwardLocations", locations}};}
-  if (input.phase === "inverseCandidates") {const candidates = parseInverseCandidates(input.rawOutput); return {kind: "compile", decision: {kind: "inverseCandidates", candidates}};}
-  if (input.phase === "inverseResolved") return input.locations.length > 0 ? {kind: "compile", decision: {kind: "inverseLocations", locations: input.locations}} : {kind: "compile", decision: {kind: "rejected", reason: input.invalidInput && !input.generatedInput ? "invalidPath" : "synctexNoResult"}};
-  const status = input.state === "cancelled" ? "cancelled" : input.state === "timedOut" ? "timedOut" : input.successful ? "succeeded" : "failed"; const diagnostics = [...compileDiagnostics(input.rawOutput), ...(status === "failed" && !compileDiagnostics(input.rawOutput).some(item => item.severity === "error") ? [{severity: "error", message: "LaTeX 编译失败，请查看原始日志", file: null, line: null, column: null}] : [])]; return {kind: "compile", decision: {kind: "completion", status, diagnostics}};
-}
 
 function fileChangeDecision(request: {readonly kind: "rename"; readonly manuscriptId: string; readonly fromPath: string; readonly toPath: string} | {readonly kind: "delete"; readonly manuscriptId: string; readonly relativePath: string}):
   {readonly kind: "fileChangePrepared"; readonly request: typeof request} | {readonly kind: "rejected"; readonly reason: {readonly managedBibliography: string}} {

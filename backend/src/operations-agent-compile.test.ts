@@ -125,4 +125,66 @@ describe("runtime agent compile result operations", () => {
     );
     expect(inverse).toEqual([{relativePath: "main.tex", line: 12, column: 4}]);
   });
+
+  it("plans workspace compile recipes, parses diagnostics, and reads agent compile diagnostics", async () => {
+    const handlers = createWritingCompileHandlers();
+    const plan = await handlers.plan_runtime_workspace_compile!(
+      makeContext(
+        {resourceId: BASE_PAYLOAD.manuscriptId, outputDirectory: "/tmp/out", arguments: {rootPath: "main.tex", engine: "xelatex", draft: true}},
+        async (participant, action) => {
+          if (participant === "core.process" && action === "probeTools") {
+            return {
+              checkedAt: "2026-12-10T00:00:00Z",
+              tools: [
+                {name: "latexmk", available: true, path: "/Library/TeX/texbin/latexmk", version: "4.80"},
+                {name: "xelatex", available: true, path: "/Library/TeX/texbin/xelatex", version: null},
+              ],
+            };
+          }
+          throw new Error(`unexpected ${participant}.${action}`);
+        },
+      ),
+    ) as {program: string; arguments: string[]; outputArtifacts: {field: string}[]};
+    expect(plan.program).toBe("/Library/TeX/texbin/latexmk");
+    expect(plan.arguments).toContain("-xelatex");
+    expect(plan.arguments).toContain("-latexoption=-draftmode");
+    expect(plan.outputArtifacts.map(a => a.field)).toEqual(["pdf", "synctex"]);
+
+    const parsed = await handlers.parse_runtime_compile_diagnostics!(
+      makeContext({rawOutput: "./main.tex:12: Undefined control sequence\n"}, async () => null),
+    );
+    expect(parsed).toEqual([{severity: "error", message: "Undefined control sequence", file: "main.tex", line: 12, column: null}]);
+
+    const ctx = makeContext(
+      {session: {conversationId: BASE_PAYLOAD.conversationId, resourceKind: "manuscript", resourceId: BASE_PAYLOAD.manuscriptId}, arguments: {}},
+      async () => null,
+    );
+    (ctx as {read: unknown}).read = async (stmt: string) => (stmt === "project-get" ? [[{type: "text", value: BASE_PAYLOAD.manuscriptId}]] : []);
+    const emptyDiag = await handlers.read_runtime_agent_compile_diagnostics!(ctx);
+    expect(emptyDiag).toEqual({status: "no_compile_run"});
+
+    const fullCtx = makeContext(
+      {session: {conversationId: BASE_PAYLOAD.conversationId, resourceKind: "manuscript", resourceId: BASE_PAYLOAD.manuscriptId}, arguments: {includeRawOutput: true}},
+      async () => null,
+    );
+    (fullCtx as {read: unknown}).read = async (stmt: string) => {
+      if (stmt === "project-get") return [[{kind: "text", value: BASE_PAYLOAD.manuscriptId}]];
+      if (stmt === "project-compile-latest") return [[{kind: "text", value: "run-1"}]];
+      if (stmt === "project-compile-get") {
+        return [[
+          {kind: "text", value: "run-1"},
+          {kind: "text", value: BASE_PAYLOAD.manuscriptId},
+          {kind: "text", value: "pdflatex"},
+          {kind: "text", value: "succeeded"},
+          {kind: "text", value: "raw-log"},
+          {kind: "integer", value: 0n},
+          {kind: "text", value: "2026-12-10T00:00:00Z"},
+          {kind: "text", value: "2026-12-10T00:00:01Z"},
+        ]];
+      }
+      return [];
+    };
+    const fullDiag = await handlers.read_runtime_agent_compile_diagnostics!(fullCtx);
+    expect(fullDiag).toMatchObject({status: "succeeded", runId: "run-1", engine: "pdflatex", rawOutput: "raw-log"});
+  });
 });

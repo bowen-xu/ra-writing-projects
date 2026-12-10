@@ -43,8 +43,11 @@ describe("the scope of a writing session", () => {
     expect(WRITING_BACKEND_OPERATIONS.filter(op => op.name === CHECK_WRITING_SCOPE)).toEqual([
       {name: "check_writing_scope", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
     ]);
-    expect(WRITING_AGENT.submissionKinds).toEqual([{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
-      prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}]);
+    expect(WRITING_AGENT.submissionKinds).toHaveLength(1);
+    expect(WRITING_AGENT.submissionKinds[0]).toMatchObject({kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
+      prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION});
+    expect(WRITING_AGENT.submissionKinds[0].tools.map(t => t.name)).toEqual(["read_compile_diagnostics", "forward_synctex"]);
+    expect(WRITING_AGENT.submissionKinds[0].workspaceBuild.toolName).toBe("compile_workspace");
     // Core's bounds for a declared preamble: text, not blank, at most 8 KiB, no control characters but newlines.
     expect(WRITING_PREAMBLE.startsWith("You are a research writing assistant. ")).toBe(true);
     expect(WRITING_PREAMBLE.endsWith("the live manuscript was updated.\n\n")).toBe(true);

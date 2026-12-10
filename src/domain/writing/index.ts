@@ -16,6 +16,7 @@ export type {
 } from "./citationBinding";
 export { inspectCitationUsage, citationKeysInSource, inspectCitationKeys } from "./citationBinding";
 export { retainedBibliographyKeys } from "./bibliographyRetention";
+export * from "./agentCompileResult";
 export type {
   CompileArtifact,
   CompileOptions,

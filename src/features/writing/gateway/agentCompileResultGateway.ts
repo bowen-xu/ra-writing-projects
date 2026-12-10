@@ -1,4 +1,5 @@
-import { AgentSubmissionDecodeError, decodeAgentCompileResult, type AgentCompileResult } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentCompileResult, type AgentCompileResult } from "../../../domain/writing";
 import type { PluginTransport } from "@research-assistant/workbench-sdk/transport";
 
 export interface AgentSynctexPdfLocation {

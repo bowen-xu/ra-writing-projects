@@ -33,11 +33,65 @@ export const LOOKUP_WRITING_PREPARATION = "lookup_writing_preparation";
 /** What this package offers Agent sessions: the current content of a manuscript file
  * named by a context, the candidates of a search over those files, and sessions
  * bound to one manuscript. Core checks both declarations with the package's data. */
+export const READ_AGENT_COMPILE_DIAGNOSTICS = "read_runtime_agent_compile_diagnostics";
+export const FORWARD_AGENT_FORMAL_SYNCTEX = "forward_runtime_agent_formal_synctex";
+export const PLAN_WORKSPACE_COMPILE = "plan_runtime_workspace_compile";
+export const PARSE_COMPILE_DIAGNOSTICS = "parse_runtime_compile_diagnostics";
+
 export const WRITING_AGENT = {
   contextSources: [{kind: "manuscriptFile", operation: READ_CONTEXT_SOURCE, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE},
     {kind: "manuscript", directory: LIST_CONTEXT_MANUSCRIPTS, search: SEARCH_CONTEXT_FILES, label: LABEL_CONTEXT_RESOURCE, inventory: INVENTORY_CONTEXT_GROUP, memberOwner: CHECK_CONTEXT_MEMBER_OWNER}],
-  submissionKinds: [{kind: "manuscript", instructions: WRITING_PREAMBLE, check: CHECK_WRITING_SCOPE,
-    prepare: PREPARE_WRITING_SUBMISSION, lookup: LOOKUP_WRITING_PREPARATION}],
+  submissionKinds: [{
+    kind: "manuscript",
+    instructions: WRITING_PREAMBLE,
+    check: CHECK_WRITING_SCOPE,
+    prepare: PREPARE_WRITING_SUBMISSION,
+    lookup: LOOKUP_WRITING_PREPARATION,
+    tools: [
+      {
+        name: "read_compile_diagnostics",
+        description: "Read the latest persisted LaTeX compile status, diagnostics, and artifact summary for the bound manuscript. This is read-only and never starts a compile. Raw compiler output is omitted unless requested and is capped at 12000 characters.",
+        parameters: {type: "object", properties: {includeRawOutput: {type: "boolean"}}, additionalProperties: false},
+        operation: READ_AGENT_COMPILE_DIAGNOSTICS,
+      },
+      {
+        name: "forward_synctex",
+        description: "Map a source file and line in the latest successful, current manuscript compile to PDF page coordinates using SyncTeX. This is read-only; stale source, missing SyncTeX, or no matching location is returned as a tool error.",
+        parameters: {
+          type: "object",
+          properties: {
+            relativePath: {type: "string", minLength: 1, maxLength: 4096},
+            line: {type: "integer", minimum: 1, maximum: 10000000},
+            column: {type: "integer", minimum: 0, maximum: 10000000},
+          },
+          required: ["relativePath", "line"],
+          additionalProperties: false,
+        },
+        operation: FORWARD_AGENT_FORMAL_SYNCTEX,
+      },
+    ],
+    workspaceBuild: {
+      toolName: "compile_workspace",
+      description: "Compile the approved offline writing copy with the installed LaTeX toolchain. The root path is relative to that copy; engine and compile flags are bounded. The live manuscript and its production compile history are never changed. Returns diagnostics and ephemeral PDF/SyncTeX availability after generated files are safely removed.",
+      parameters: {
+        type: "object",
+        properties: {
+          rootPath: {type: "string", minLength: 1, maxLength: 4096},
+          engine: {type: "string", enum: ["pdflatex", "xelatex", "lualatex"]},
+          draft: {type: "boolean"},
+          stopOnFirstError: {type: "boolean"},
+          fromScratch: {type: "boolean"},
+        },
+        required: ["rootPath", "engine"],
+        additionalProperties: false,
+      },
+      planOperation: PLAN_WORKSPACE_COMPILE,
+      parseOperation: PARSE_COMPILE_DIAGNOSTICS,
+      artifactsRoot: "manuscripts",
+      artifactsSubdir: "agent-compile-results",
+      identityResourceKey: "manuscriptId",
+    },
+  }],
 } as const;
 
 export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
@@ -100,6 +154,10 @@ export const WRITING_BACKEND_OPERATIONS: readonly OperationSpec[] = [
   {name: "read_runtime_agent_compile_pdf", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "forward_runtime_agent_compile_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "inverse_runtime_agent_compile_synctex", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: READ_AGENT_COMPILE_DIAGNOSTICS, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: FORWARD_AGENT_FORMAL_SYNCTEX, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: PLAN_WORKSPACE_COMPILE, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
+  {name: PARSE_COMPILE_DIAGNOSTICS, capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "import_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "write"},
   {name: "read_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},
   {name: "export_runtime_writing_note_asset", capability: WRITING_PROJECT_FILES_CAPABILITY, access: "read"},

@@ -44,11 +44,12 @@ const BODY = '\\documentclass{article}\nZephyr rises over the ridge.\n';
  * Core `22641317`, before the manuscript kind moved into this package: one system message,
  * the preamble this package declares followed by the fragments every host shares. */
 const RECORDED = {system: ['3548964843049a20e15ab74c9047d075563c298d5b3c13a3ea91a186336e5d03']};
-/** The tools of that request, recorded with it: what a writing session is offered over a store
- * of this schema, by the names the model sees and by the digest of their definitions. */
-const RECORDED_TOOLS: readonly string[] = ['research_apply_patch', 'research_forward_synctex', 'research_list_sources', 'research_read_compile_diagnostics',
-  'research_read_file', 'research_read_source', 'research_review_workspace_changes', 'research_search_sources'];
-const RECORDED_TOOLS_DIGEST = '35e29beb04f190eef46e3f13b322762da8729ab6765c438d9f416fbe04291234';
+/** The tools of that request, updated after compile diagnostics and SyncTeX moved into
+ * this package's `submissionKinds.tools` (plan wave 46) and are offered under the plugin
+ * prefix `writing_projects__*`. */
+const RECORDED_TOOLS: readonly string[] = ['research_apply_patch', 'research_list_sources', 'research_read_file', 'research_read_source',
+  'research_review_workspace_changes', 'research_search_sources', 'writing_projects__forward_synctex', 'writing_projects__read_compile_diagnostics'];
+const RECORDED_TOOLS_DIGEST = 'a5c0cf7c221dc35ab4483e2a42b800ca4c8fb6aa5ff32dd44e7364ce31423543';
 
 const profile = await createProfile();
 let runtime: Runtime | undefined, models: AgentModelResolver | undefined;

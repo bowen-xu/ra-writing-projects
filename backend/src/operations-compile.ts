@@ -560,6 +560,170 @@ export function createWritingCompileHandlers(): Readonly<Record<string, Operatio
       }
       return locations;
     },
+
+    async read_runtime_agent_compile_diagnostics(context) {
+      const record = requireObject(context.payload, "编译诊断读取请求无效。");
+      const session = isObject(record.session) ? record.session : null;
+      const args = isObject(record.arguments) ? record.arguments : {};
+      const manuscriptId = session !== null && typeof session.resourceId === "string"
+        ? session.resourceId.trim()
+        : requireString(args, "manuscriptId", "稿件标识无效").trim();
+      const includeRawOutput = args.includeRawOutput === true;
+      const projectRows = await context.read("project-get", [textParam(manuscriptId)]);
+      if (projectRows.length === 0) throw manuscriptNotFound();
+      const runRows = await context.read("project-compile-latest", [textParam(manuscriptId)]);
+      const latest = runRows[0];
+      if (latest === undefined) return {status: "no_compile_run"};
+      const runId = rowText(latest, 0, "compile-latest");
+      const [fullRunRows, diagRows, artRows] = await Promise.all([
+        context.read("project-compile-get", [textParam(runId)]),
+        context.read("project-compile-diagnostics", [textParam(runId)]),
+        context.read("project-compile-artifacts", [textParam(runId)]),
+      ]);
+      const fullRun = fullRunRows[0];
+      if (fullRun === undefined) return {status: "no_compile_run"};
+      const run = decodeCompileRun(fullRun, diagRows, artRows);
+      const rawText = typeof run.rawOutput === "string" ? run.rawOutput : "";
+      const chars = [...rawText];
+      const tailed = chars.length <= 12000 ? rawText : `…${chars.slice(chars.length - 12000).join("")}`;
+      return {
+        status: run.status ?? null,
+        runId: run.id ?? null,
+        manuscriptId: run.manuscriptId ?? null,
+        engine: run.engine ?? null,
+        diagnostics: run.diagnostics ?? [],
+        artifacts: run.artifacts ?? [],
+        exitCode: run.exitCode ?? null,
+        startedAt: run.startedAt ?? null,
+        finishedAt: run.finishedAt ?? null,
+        ...(includeRawOutput ? {rawOutput: tailed} : {}),
+      };
+    },
+
+    async forward_runtime_agent_formal_synctex(context) {
+      const record = requireObject(context.payload, "正向 SyncTeX 请求无效。");
+      const session = isObject(record.session) ? record.session : null;
+      const args = isObject(record.arguments) ? record.arguments : record;
+      const manuscriptId = session !== null && typeof session.resourceId === "string"
+        ? session.resourceId.trim()
+        : requireString(args, "manuscriptId", "稿件标识无效").trim();
+      const relativePath = requireString(args, "relativePath", "稿件路径无效").trim();
+      const line = args.line;
+      const column = args.column === undefined ? 0 : args.column;
+      if (relativePath.includes("\0") || typeof line !== "number" || !Number.isSafeInteger(line) || line <= 0
+        || typeof column !== "number" || !Number.isSafeInteger(column) || column < 0) {
+        throw invalidPath();
+      }
+      try {validateRelativePath(relativePath);} catch {throw invalidPath();}
+      const runRows = await context.read("project-compile-latest-pdf", [textParam(manuscriptId)]);
+      const latest = runRows[0];
+      if (latest === undefined) throw new BackendFailure("synctex_unavailable", "该稿件尚无成功的编译记录。");
+      const runId = rowText(latest, 0, "compile-latest-pdf");
+      const ctx = await loadSynctexContext(context, runId);
+      const srcStat = await context.callParticipant("core.workspace-files", "stat", {
+        scope: ctx.scope, relativePath: `${runId}/snapshot/${relativePath}`,
+      });
+      if (!isObject(srcStat) || srcStat.exists !== true || srcStat.kind !== "file") {
+        throw new BackendFailure("not_found", "稿件文件不存在");
+      }
+      const runResult = await context.callParticipant("core.process", "run", {
+        program: "synctex",
+        scope: ctx.scope,
+        cwdRelative: `${runId}/output`,
+        pathVars: {SNAPSHOT: `${runId}/snapshot`, PDF: ctx.pdfRel},
+        isolatedTemp: true,
+        offline: true,
+        timeoutMs: 10_000,
+        args: ["view", "-i", `${line}:${column}:\${pathVar:SNAPSHOT}/./${relativePath}`, "-o", "${pathVar:PDF}"],
+      });
+      if (!isObject(runResult) || runResult.exitCode !== 0) {
+        throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      }
+      const rawOutput = `${typeof runResult.stdout === "string" ? runResult.stdout : ""}\n${typeof runResult.stderr === "string" ? runResult.stderr : ""}`;
+      const locations = parseForwardOutput(rawOutput);
+      if (locations.length === 0) throw new BackendFailure("synctex_no_result", "SyncTeX 没有找到对应位置");
+      return locations;
+    },
+
+    async plan_runtime_workspace_compile(context) {
+      const record = requireObject(context.payload, "工作区编译规划请求无效。");
+      const args = isObject(record.arguments) ? record.arguments : requireObject(record.arguments, "编译参数无效。");
+      const outputDirectory = requireString(record, "outputDirectory", "输出目录无效").trim();
+      const rootPath = requireString(args, "rootPath", "根文件路径无效").trim();
+      const engine = requireString(args, "engine", "LaTeX 引擎无效").trim();
+      const engineArg = ENGINE_ARGS[engine];
+      if (engineArg === undefined) throw new BackendFailure("invalid_engine", "LaTeX engine 只允许 pdflatex、xelatex 或 lualatex");
+      if (Buffer.byteLength(rootPath) > 4096) throw invalidPath();
+      try {validateRelativePath(rootPath);} catch {throw invalidPath();}
+      const draft = args.draft === true;
+      const stopOnFirstError = args.stopOnFirstError === true;
+      const fromScratch = args.fromScratch === true;
+      const probed = await context.callParticipant("core.process", "probeTools", {
+        names: [...LATEX_TOOL_NAMES],
+        versionFlags: {latexmk: "-v"},
+      });
+      if (!isObject(probed) || !Array.isArray(probed.tools)) {
+        throw new BackendFailure("toolchain_unavailable", "本机没有可用的 latexmk 与 LaTeX engine");
+      }
+      const tools = probed.tools as readonly {readonly name: string; readonly available: boolean; readonly path?: string | null}[];
+      const hasTool = (name: string) => tools.some(t => t.name === name && t.available);
+      const latexmk = tools.find(t => t.name === "latexmk" && t.available && typeof t.path === "string");
+      if (!latexmk?.path || !hasTool(engine)) {
+        throw new BackendFailure("toolchain_unavailable", "本机没有可用的 latexmk 与 LaTeX engine");
+      }
+      const dirs: string[] = [];
+      for (const tool of tools) {
+        if (typeof tool.path === "string" && tool.path.length > 0) {
+          const dir = path.posix.dirname(tool.path);
+          if (!dirs.includes(dir)) dirs.push(dir);
+        }
+      }
+      const readOnly = [...new Set([
+        ...dirs.filter(d => !["/usr", "/bin", "/System"].some(base => d === base || d.startsWith(`${base}/`))),
+        "/usr/local/texlive",
+        "/Library",
+        "/usr",
+      ])];
+      const flags = [
+        stopOnFirstError ? "-halt-on-error" : "-f",
+        ...(draft ? ["-latexoption=-draftmode"] : []),
+        ...(fromScratch ? ["-g"] : []),
+      ];
+      return {
+        rootPath,
+        program: latexmk.path,
+        arguments: [
+          "-norc",
+          engineArg,
+          "-interaction=nonstopmode",
+          "-file-line-error",
+          "-synctex=1",
+          "-latexoption=-no-shell-escape",
+          `-outdir=${outputDirectory}`,
+          `-auxdir=${outputDirectory}`,
+          ...flags,
+          rootPath,
+        ],
+        path: dirs.length > 0 ? dirs.join(":") : "/usr/bin:/bin",
+        readOnly,
+        outputArtifacts: [
+          {field: "pdf", sourceSuffix: ".pdf", targetName: "result.pdf", magicPrefix: "%PDF-"},
+          {field: "synctex", sourceSuffix: ".synctex.gz", targetName: "result.synctex.gz"},
+        ],
+      };
+    },
+
+    async parse_runtime_compile_diagnostics(context) {
+      const record = requireObject(context.payload, "编译诊断解析请求无效。");
+      const rawOutput = typeof record.rawOutput === "string" ? record.rawOutput : "";
+      return compileDiagnostics(rawOutput).map(d => ({
+        severity: d.severity,
+        message: d.message,
+        file: d.file,
+        line: d.line === null ? null : Number(d.line),
+        column: d.column === null ? null : Number(d.column),
+      }));
+    },
   };
 }
 

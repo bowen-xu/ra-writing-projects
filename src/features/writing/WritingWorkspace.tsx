@@ -520,7 +520,7 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
             run={compiler.run}
             toolchain={compiler.toolchain}
             synctexLocation={sync.location}
-            {...(latestAgentResult ? { agentCompileResult: latestAgentResult, loadAgentPdf: (result: import("@research-assistant/core/agent").AgentCompileResult) => readAgentCompilePdfSource(getAgentCompileResultGateway(), result) } : {})}
+            {...(latestAgentResult ? { agentCompileResult: latestAgentResult, loadAgentPdf: (result: import("../../domain/writing").AgentCompileResult) => readAgentCompilePdfSource(getAgentCompileResultGateway(), result) } : {})}
             {...(latestAgentResult ? { onAgentInverseSearch: handleAgentInverseSearch } : {})}
             onAgentPdfReadingPosition={setAgentPdfReadingPosition}
             onAgentPdfVisibilityChange={setAgentPdfVisible}

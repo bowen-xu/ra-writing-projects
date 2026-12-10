@@ -1,7 +1,7 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
 import { WritingMenuItem } from "../WritingMenu";
 import type { PdfDocumentIdentity, PdfSource } from "@research-assistant/core/pdf-view";
-import type { AgentCompileResult } from "@research-assistant/core/agent";
+import type { AgentCompileResult } from "../../../domain/writing";
 import type { CompileRun, LatexToolchainInfo, SynctexPdfLocation } from "../../../domain/writing/index";
 import { useEffect, useRef, useState } from "react";
 import { FileText, ScrollText } from "lucide-react";

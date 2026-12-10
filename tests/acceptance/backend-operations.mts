@@ -5,7 +5,7 @@
 // operations and the transfer operations have their own runs in
 // `bibliography-operations.mts` and `transfer-operations.mts`.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {mkdir, readFile, rm} from 'node:fs/promises';
 import path from 'node:path';
 import {WRITING_BACKEND_OPERATIONS, WRITING_IMPORT_PREVIEW_CAPABILITY, WRITING_PROJECT_FILES_CAPABILITY} from '../../backend/src/operation-specs.ts';
@@ -423,6 +423,19 @@ try {
       });
       assert.equal(queriedCat.ok, true, queriedCat.ok ? '' : JSON.stringify(queriedCat.error));
       assert.equal((queriedCat.value as {items: {target: {path: string}}[]}).items.some(item => item.target.path === 'outline.ranote'), true);
+
+      const parsedDiag = await callOp(context, packageKey, 'parse_runtime_compile_diagnostics', {
+        rawOutput: './main.tex:7: Undefined control sequence\n',
+      });
+      assert.equal(parsedDiag.ok, true, parsedDiag.ok ? '' : JSON.stringify(parsedDiag.error));
+      assert.equal((parsedDiag.value as {severity: string}[]).length, 1);
+
+      const agentDiag = await callOp(context, packageKey, 'read_runtime_agent_compile_diagnostics', {
+        session: {conversationId: randomUUID(), resourceKind: 'manuscript', resourceId: newMsId},
+        arguments: {includeRawOutput: false},
+      });
+      assert.equal(agentDiag.ok, true, agentDiag.ok ? '' : JSON.stringify(agentDiag.error));
+      assert.equal((agentDiag.value as {status: string}).status, 'succeeded');
     } finally {
       await runtime.close();
     }

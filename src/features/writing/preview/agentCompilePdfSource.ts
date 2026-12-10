@@ -1,4 +1,4 @@
-import type { AgentCompileResult } from "@research-assistant/core/agent";
+import type { AgentCompileResult } from "../../../domain/writing";
 import type { PdfSource } from "@research-assistant/core/pdf-view";
 import type { AgentCompileResultGateway } from "../gateway";
 

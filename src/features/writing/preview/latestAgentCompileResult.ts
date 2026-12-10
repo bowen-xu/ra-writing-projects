@@ -1,5 +1,5 @@
-import type { AgentCompileResult, AgentConversationProjection } from "@research-assistant/core/agent";
-import { decodeAgentCompileResult } from "@research-assistant/core/agent";
+import type { AgentConversationProjection } from "@research-assistant/core/agent";
+import { decodeAgentCompileResult, type AgentCompileResult } from "../../../domain/writing";
 import { isAgentCompileExpired } from "./agentCompileLifecycle";
 
 /** Read-only projection adapter. Tool output is untrusted UI data and never grants execution or file access. */

@@ -1,4 +1,4 @@
-import type { AgentCompileResult } from "@research-assistant/core/agent";
+import type { AgentCompileResult } from "../../../domain/writing";
 
 export function agentCompileRemainingMs(result: Pick<AgentCompileResult, "createdAtUnixSeconds" | "expiresAfterSeconds">, nowMs = Date.now()): number {
   const nowSeconds = Math.floor(nowMs / 1000);

@@ -15,7 +15,10 @@ export function observeWritingNotes(source: WritingGateway): WritingGateway {
       if (typeof value !== "function") return value;
       if (!methods.has(key)) methods.set(key, async (...args: unknown[]) => {
         const result: unknown = await Reflect.apply(value, target, args);
-        if (mutations.has(key as keyof WritingGateway)) window.dispatchEvent(new Event("research-assistant:writing-notes-changed"));
+        if (mutations.has(key as keyof WritingGateway)) {
+          window.dispatchEvent(new Event("research-assistant:writing-notes-changed"));
+          window.dispatchEvent(new Event("research-assistant:workspace-notes-changed"));
+        }
         return result;
       });
       return methods.get(key);

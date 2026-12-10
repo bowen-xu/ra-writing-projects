@@ -27,7 +27,7 @@ export function captureWritingSubmissionSources(options: {
   readonly manuscriptId: string;
   readonly files: readonly ManuscriptFile[];
   readonly referencedPaths?: readonly string[] | undefined;
-  readonly contextScope: "manuscript" | "current-file";
+  readonly contextScope: "workspace" | "manuscript" | "current-file";
   readonly activePath: string | undefined;
   readonly content: string;
   readonly contentHash: string | undefined;
@@ -36,7 +36,7 @@ export function captureWritingSubmissionSources(options: {
 }): { readonly contextFiles: readonly AgentWritingContextFile[]; readonly buffers: readonly AgentWorkspaceBuffer[] } {
   const { activePath, editor } = options;
   const selected = options.files.filter((file) => isWritingSourcePath(file.relativePath)
-    && (options.contextScope === "manuscript" || file.relativePath === activePath || options.referencedPaths?.includes(file.relativePath)));
+    && (options.contextScope !== "current-file" || file.relativePath === activePath || options.referencedPaths?.includes(file.relativePath)));
   if (!selected.length) throw new Error("当前范围没有可读取的稿件源码。");
   const hasActive = selected.some((file) => file.relativePath === activePath);
   if (hasActive && !options.contentHash) throw new Error("当前文件尚未加载完成，请稍后重试。");

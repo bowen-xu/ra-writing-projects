@@ -38,7 +38,7 @@ function fixture(checkpointed = false) {
   });
   const originalScope={...scope,operationId:crypto.randomUUID()};
   const gateway=asUndo ? createAgentUndoEditorRestorationGateway(async(command,args)=>{
-    expect(command).toBe("agent_writing_undo_editor_restoration");
+    expect(command).toBe("agent_workspace_undo_editor_restoration");
     const envelope=args.request as {originalScope: typeof scope; request: AgentEditorRestorationRequest};
     expect(envelope.originalScope).toEqual(originalScope);
     return {originalScope,result:await invoke(command,{request:envelope.request})};

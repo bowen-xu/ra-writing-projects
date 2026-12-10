@@ -12,7 +12,7 @@ export function createAgentWritingFileDeliveryGateway(invoke: AgentMetadataInvok
   return {
     async list(input) {
       const request = decodeAgentWritingFileDeliveryRequest(input);
-      const page = decodeAgentWritingFileDeliveryPage(await invoke("agent_list_writing_file_deliveries", { request }));
+      const page = decodeAgentWritingFileDeliveryPage(await invoke("agent_list_workspace_file_deliveries", { request }));
       if (page.manuscriptId !== request.manuscriptId || page.items.length > request.limit
         || (page.nextCursor !== null && page.items.length !== request.limit)
         || page.items.some((item) => item.id <= (request.after ?? 0))) throw new AgentWorkspaceDecodeError();
@@ -20,7 +20,7 @@ export function createAgentWritingFileDeliveryGateway(invoke: AgentMetadataInvok
     },
     async acknowledge(input) {
       const request = decodeAgentWritingFileDeliveryAdmission(input);
-      if (await invoke("agent_acknowledge_writing_file_delivery", { request }) !== null) throw new AgentWorkspaceDecodeError();
+      if (await invoke("agent_acknowledge_workspace_file_delivery", { request }) !== null) throw new AgentWorkspaceDecodeError();
     },
   };
 }

@@ -81,7 +81,7 @@ export class WritingDiffDemoUndoStorage {
       entry.changes.map(inverse), this.checkpoints, this.restorationStorage);
   }
   readonly gateway = createAgentUndoGateway(async (command, args) => {
-    if (command === "agent_find_writing_proposal_undo") {
+    if (command === "agent_find_workspace_proposal_undo") {
       const scope = args.scope as AgentApplicationScope;
       const entry = [...this.journals.values()].find(item => sameScope(item.original, scope));
       return entry ? this.response(entry) : null;

@@ -17,7 +17,7 @@ it("discovers admitted file journals using only manuscript pagination, without f
   const invoke = vi.fn().mockResolvedValue(page());
   const gateway = createAgentPendingWritingApplicationGateway(invoke);
   expect(await gateway.list(request)).toEqual(page());
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_list_pending_writing_applications", { request });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_list_pending_workspace_applications", { request });
   invoke.mockResolvedValue({ ...page(), items: [entry(4, "prepared")], nextCursor: null });
   expect((await gateway.list({ ...request, after: 3 })).items[0]?.id).toBe(4);
   invoke.mockResolvedValue({ ...page(), items: [], nextCursor: null });

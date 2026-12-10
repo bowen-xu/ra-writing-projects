@@ -21,7 +21,7 @@ function fixture() {
     return state;
   }
   const invoke = vi.fn(async (command: string, args: Record<string, unknown>) => {
-    if (command === "agent_find_writing_proposal_application") return existing;
+    if (command === "agent_find_workspace_proposal_application") return existing;
     const request = args.request as AgentApplicationRequest;
     order.push(request.action === "applyDisk" ? request.path : request.action);
     if (request.action === "begin") return {...state, status: beginStatus};

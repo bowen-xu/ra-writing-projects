@@ -29,7 +29,7 @@ export function createAgentCompactionGateway(invoke: AgentMetadataInvoke): Agent
     ...createAgentWritingQueuedCompactionGateway(invoke),
     async prepareWriting(request) {
       const frozen = decodeAgentWritingCompactionPrepareRequest(request);
-      const response = decodeAgentWritingCompactionPreview(await invoke("agent_prepare_writing_compaction", { request: frozen.request, expectedRevision: frozen.expectedRevision }));
+      const response = decodeAgentWritingCompactionPreview(await invoke("agent_prepare_workspace_compaction", { request: frozen.request, expectedRevision: frozen.expectedRevision }));
       decodeAgentWritingPrepareResult(response.preview, frozen.request);
       checkReceipt(response, { conversationId: frozen.request.conversationId, requestId: frozen.request.requestId, manuscriptId: frozen.request.context.manuscriptId });
       if (response.expectedRevision !== frozen.expectedRevision || (frozen.request.model != null
@@ -37,12 +37,12 @@ export function createAgentCompactionGateway(invoke: AgentMetadataInvoke): Agent
       return response;
     },
     async prepareWritingStatus(input) {
-      const request = decodeAgentWritingCompactionPrepareRequest(input), response = decodeAgentWritingCompactionPrepareStatusResponse(await invoke("agent_read_writing_compaction_prepare_status", {request: request.request, expectedRevision: request.expectedRevision}));
+      const request = decodeAgentWritingCompactionPrepareRequest(input), response = decodeAgentWritingCompactionPrepareStatusResponse(await invoke("agent_read_workspace_compaction_prepare_status", {request: request.request, expectedRevision: request.expectedRevision}));
       if (!sameAgentWritingCompactionPrepareRequest(request, response.intent)) throw new AgentSubmissionDecodeError(); return response;
     },
     async restoreWriting(request) {
       const frozen = { ...request };
-      const response = decodeAgentWritingCompactionPreview(await invoke("agent_restore_writing_compaction", { request: frozen }));
+      const response = decodeAgentWritingCompactionPreview(await invoke("agent_restore_workspace_compaction", { request: frozen }));
       checkReceipt(response, frozen);
       decodeAgentWritingPrepareResult(response.preview, {conversationId: frozen.conversationId.toLowerCase(), requestId: frozen.requestId.toLowerCase(), context: {manuscriptId: frozen.manuscriptId.toLowerCase(), files: []}});
       return response;
@@ -56,7 +56,7 @@ export function createAgentCompactionGateway(invoke: AgentMetadataInvoke): Agent
     async startStatus(input) {
       const request = decodeAgentCompactionStartRequest(input);
       if (request.host.kind !== "manuscript" || request.host.manuscriptId === "00000000-0000-0000-0000-000000000000") throw new AgentSubmissionDecodeError();
-      const response = decodeAgentWritingCompactionStartStatusResponse(await invoke("agent_read_writing_compaction_start_status", {request}));
+      const response = decodeAgentWritingCompactionStartStatusResponse(await invoke("agent_read_workspace_compaction_start_status", {request}));
       if (!sameAgentWritingCompactionStartRequest(request, response.intent)) throw new AgentSubmissionDecodeError(); return response;
     },
   };

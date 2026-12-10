@@ -42,16 +42,16 @@ function retired(): AgentWritingQueuedCompactionPreview {
 
 describe("queued compaction gateway identity", () => {
   it("uses distinct I/R and dedicated endpoints without ordinary admission", async () => {
-    const invoke = vi.fn(async (command: string) => command === "agent_settle_writing_queued_compaction" ? settled() : prepared());
+    const invoke = vi.fn(async (command: string) => command === "agent_settle_workspace_queued_compaction" ? settled() : prepared());
     const gateway = createAgentCompactionGateway(invoke);
     expect(await gateway.prepareWritingQueued(request())).toEqual(prepared());
     const read = { conversationId: id(2), manuscriptId: id(4), inputId: id(1), requestId: id(3) };
     expect(await gateway.readWritingQueued(read)).toEqual(prepared());
     expect(await gateway.settleWritingQueued(settle())).toEqual(settled());
     expect(invoke.mock.calls).toEqual([
-      ["agent_prepare_writing_queued_compaction", { request: expectedRequest() }],
-      ["agent_read_writing_queued_compaction", { request: read }],
-      ["agent_settle_writing_queued_compaction", { request: settle() }],
+      ["agent_prepare_workspace_queued_compaction", { request: expectedRequest() }],
+      ["agent_read_workspace_queued_compaction", { request: read }],
+      ["agent_settle_workspace_queued_compaction", { request: settle() }],
     ]);
   });
   it("keeps discovery and exact-R lookup distinct, including ordinary purpose", async () => {
@@ -86,7 +86,7 @@ describe("queued compaction gateway identity", () => {
     value.expectedRevision = 99; value.submission.text = "new draft";
     finish(prepared());
     expect(await pending).toEqual(prepared());
-    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_writing_queued_compaction", { request: expectedRequest() });
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_workspace_queued_compaction", { request: expectedRequest() });
     const unknown = { code: "AGENT_SQL_OUTCOME_UNKNOWN", operationId: id(3) };
     const unavailable = vi.fn(async () => { throw unknown; });
     await expect(createAgentCompactionGateway(unavailable).prepareWritingQueued(original)).rejects.toBe(unknown);
@@ -113,7 +113,7 @@ describe("queued compaction durable DTO", () => {
     const invoke = vi.fn(async () => value);
     const read = {conversationId: id(2), manuscriptId: id(4), inputId: id(1), requestId: id(3)};
     expect(await createAgentCompactionGateway(invoke).readWritingQueued(read)).toEqual(value);
-    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_writing_queued_compaction", {request: read});
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_workspace_queued_compaction", {request: read});
     expect(value.queue.revision).toBe(5);
     expect(value.retirement?.status.queue.revision).toBe(10);
     await expect(createAgentCompactionGateway(async () => value).prepareWritingQueued(request())).rejects.toThrow();

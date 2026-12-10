@@ -17,7 +17,7 @@ export function createAgentProposalGateway(invoke: AgentMetadataInvoke): AgentPr
   return {
     async latest(value) {
       const request = { ...value };
-      const raw = await invoke("agent_latest_writing_proposal", { request });
+      const raw = await invoke("agent_latest_workspace_proposal", { request });
       if (raw === null) return null;
       const result = decodeAgentProposalReview(raw);
       for (const key of ["conversationId", "manuscriptId", "requestId", "contextSnapshotId"] as const) {
@@ -29,25 +29,25 @@ export function createAgentProposalGateway(invoke: AgentMetadataInvoke): AgentPr
       // Decoder creates a deep snapshot so caller edits cannot change pending checks.
       const review = decodeAgentWorkspaceReview(value);
       const request = { binding: review.binding, changes: review.changes.map(c => ({ path: c.path, before: c.before, after: c.after })) };
-      const result = decodeAgentProposalReview(await invoke("agent_publish_writing_proposal", { request }));
+      const result = decodeAgentProposalReview(await invoke("agent_publish_workspace_proposal", { request }));
       if (JSON.stringify(result.review) !== JSON.stringify(review)) throw new AgentWorkspaceDecodeError();
       return result;
     },
     async review(value) {
       const request = { ...value };
-      const result = decodeAgentProposalReview(await invoke("agent_review_writing_proposal", { request }));
+      const result = decodeAgentProposalReview(await invoke("agent_review_workspace_proposal", { request }));
       check(result.proposalId, result.review.binding, request); return result;
     },
     async reject(value) {
       const request = { ...value };
-      const result = decodeAgentProposalReview(await invoke("agent_reject_writing_proposal", { request }));
+      const result = decodeAgentProposalReview(await invoke("agent_reject_workspace_proposal", { request }));
       check(result.proposalId, result.review.binding, request);
       if (result.status !== "rejected") throw new AgentWorkspaceDecodeError();
       return result;
     },
     async readFile(value) {
       const request = { proposal: { ...value.proposal }, path: value.path };
-      const result = decodeAgentProposalFileReview(await invoke("agent_review_writing_proposal_file", { request }));
+      const result = decodeAgentProposalFileReview(await invoke("agent_review_workspace_proposal_file", { request }));
       check(result.proposalId, result.file.binding, request.proposal);
       if (result.file.change.path !== request.path) throw new AgentWorkspaceDecodeError();
       return result;

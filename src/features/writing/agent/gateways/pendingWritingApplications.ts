@@ -9,7 +9,7 @@ export interface AgentPendingWritingApplicationGateway {
 export function createAgentPendingWritingApplicationGateway(invoke: AgentMetadataInvoke): AgentPendingWritingApplicationGateway {
   return { async list(input) {
     const request = decodeAgentPendingWritingApplicationRequest(input);
-    const page = decodeAgentPendingWritingApplicationPage(await invoke("agent_list_pending_writing_applications", { request }));
+    const page = decodeAgentPendingWritingApplicationPage(await invoke("agent_list_pending_workspace_applications", { request }));
     if (page.manuscriptId !== request.manuscriptId || page.items.length > request.limit
       || (page.nextCursor !== null && page.items.length !== request.limit)
       || page.items.some(item => item.id <= (request.after ?? 0))) throw new AgentWorkspaceDecodeError();

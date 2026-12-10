@@ -12,11 +12,11 @@ it("prepares and recovers using the same native operation identity", async () =>
   const invoke = vi.fn().mockResolvedValue(confirmation);
   const gateway = createAgentWorkspaceSuccessorGateway(invoke);
   expect(await gateway.prepare({ ...identity, buffers })).toEqual(confirmation);
-  expect(invoke).toHaveBeenNthCalledWith(1, "agent_prepare_next_writing_workspace", { request: {
+  expect(invoke).toHaveBeenNthCalledWith(1, "agent_prepare_next_workspace", { request: {
     scope, generation: 1, predecessorDeliveryId: id, leaseId: id, buffers,
   } });
   expect(await gateway.recover(identity)).toEqual(confirmation);
-  expect(invoke).toHaveBeenNthCalledWith(2, "agent_recover_next_writing_workspace", { request: {
+  expect(invoke).toHaveBeenNthCalledWith(2, "agent_recover_next_workspace", { request: {
     scope, generation: 1, predecessorDeliveryId: id, leaseId: id,
   } });
 });

@@ -6,7 +6,7 @@ import type { AgentMetadataInvoke } from "@research-assistant/data/agent";
 export function createAgentUndoGateway(invoke: AgentMetadataInvoke) {
   return { async find(value: AgentApplicationScope): Promise<AgentUndoResponse | null> {
     const scope = decodeAgentApplicationScope(value);
-    const raw = await invoke("agent_find_writing_proposal_undo", { scope });
+    const raw = await invoke("agent_find_workspace_proposal_undo", { scope });
     if (raw === null) return null;
     const response = decodeAgentUndoResponse(raw);
     if (response.result?.kind !== "state") throw new AgentWorkspaceDecodeError();
@@ -16,7 +16,7 @@ export function createAgentUndoGateway(invoke: AgentMetadataInvoke) {
     return response;
   }, async execute(value: AgentUndoRequest): Promise<AgentUndoResponse> {
     const request = decodeAgentUndoRequest(value);
-    const response = decodeAgentUndoResponse(await invoke("agent_writing_proposal_undo", { request }));
+    const response = decodeAgentUndoResponse(await invoke("agent_workspace_proposal_undo", { request }));
     for (const key of ["conversationId", "manuscriptId", "proposalId", "operationId"] as const) {
       if (response.originalScope[key] !== request.scope[key]) throw new AgentWorkspaceDecodeError();
     }

@@ -14,16 +14,16 @@ it("routes read-only commands and preserves exact UTF-8 contents and identity", 
   const invoke = vi.fn().mockResolvedValueOnce(inventory).mockResolvedValueOnce(file);
   const gateway = createAgentWorkspaceReviewGateway(invoke);
   expect(await gateway.review(scope)).toEqual(inventory);
-  expect(invoke).toHaveBeenNthCalledWith(1, "agent_review_writing_workspace", { request: scope });
+  expect(invoke).toHaveBeenNthCalledWith(1, "agent_review_workspace", { request: scope });
   const request = { binding, path: change.path, before, after };
   expect(await gateway.readFile(request)).toEqual(file);
-  expect(invoke).toHaveBeenNthCalledWith(2, "agent_review_writing_workspace_file", { request });
+  expect(invoke).toHaveBeenNthCalledWith(2, "agent_review_workspace_file", { request });
 });
 it("reviews an exact binding and rejects another workspace lease", async () => {
   const invoke = vi.fn().mockResolvedValueOnce(inventory).mockResolvedValueOnce({ ...inventory, binding: { ...binding, leaseId: "22222222-2222-4222-8222-222222222222" } });
   const gateway = createAgentWorkspaceReviewGateway(invoke);
   expect(await gateway.reviewBinding(binding)).toEqual(inventory);
-  expect(invoke).toHaveBeenNthCalledWith(1, "agent_review_writing_workspace_binding", { request: binding });
+  expect(invoke).toHaveBeenNthCalledWith(1, "agent_review_workspace_binding", { request: binding });
   await expect(gateway.reviewBinding(binding)).rejects.toThrow();
 });
 it("rejects malformed inventory and impossible change kinds", () => {

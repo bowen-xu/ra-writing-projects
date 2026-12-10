@@ -351,7 +351,7 @@ it("recognizes the native coordinator's original applied journal after a lost re
   await vi.waitFor(() => expect(f.receiver.getSnapshot()).toEqual([]));
   expect(f.accept.mock.calls[0]).toEqual(f.accept.mock.calls[1]);
   expect(f.accept.mock.calls[0]?.[0].operationId).not.toBe(originalScope.operationId);
-  expect(invoke.mock.calls.every(([command]) => command === "agent_find_writing_proposal_application")).toBe(true);
+  expect(invoke.mock.calls.every(([command]) => command === "agent_find_workspace_proposal_application")).toBe(true);
   expect(editor.apply).not.toHaveBeenCalled(); expect(acquire).not.toHaveBeenCalled();
 });
 it("finishes a verified empty change list without publishing or applying", async () => {

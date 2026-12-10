@@ -27,5 +27,5 @@ export const writingDeliveryToolGateway: WritingDeliveryToolGateway = {
       .some(key => binding.scope[key] !== admission.scope[key])) return;
     receive({ ...admission, requestId, binding });
   }),
-  report: result => invoke("agent_report_writing_file_delivery", { result }),
+  report: result => invoke("agent_report_workspace_file_delivery", { result }),
 };

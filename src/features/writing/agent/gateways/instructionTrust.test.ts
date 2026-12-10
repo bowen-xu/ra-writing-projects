@@ -8,7 +8,7 @@ it("rejects invalid or cross-scope trust and preserves exact update revision", a
   const invoke = vi.fn(async () => state);
   const gateway = createAgentInstructionTrustGateway(invoke);
   expect(await gateway.update(id, 0, true)).toEqual(state);
-  expect(invoke).toHaveBeenCalledWith("agent_update_manuscript_instruction_trust", { request: { manuscriptId: id, expectedRevision: 0, granted: true } });
+  expect(invoke).toHaveBeenCalledWith("agent_update_workspace_instruction_trust", { request: { manuscriptId: id, expectedRevision: 0, granted: true } });
   await expect(gateway.update(id, 1, true)).rejects.toThrow();
   invoke.mockResolvedValue({ ...state, manuscriptId: "22222222-2222-4222-8222-222222222222" });
   await expect(gateway.read(id)).rejects.toThrow();

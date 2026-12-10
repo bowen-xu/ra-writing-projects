@@ -12,7 +12,7 @@ it("rolls back only the scoped disk plan and rejects incomplete or editor replie
   const request={action:"rollbackDisk" as const,scope:{...scope}};
   const pending=gateway.execute(request); request.scope.operationId=id(9);
   expect(await pending).toEqual(restored);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_proposal_application",{request:{action:"rollbackDisk",scope}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_proposal_application",{request:{action:"rollbackDisk",scope}});
   for(const invalid of [state,edit,{...restored,scope:request.scope},{...restored,files:[{...state.files[0],phase:"restored"}]}]) {
     invoke.mockResolvedValue(invalid);
     await expect(gateway.execute({action:"rollbackDisk",scope})).rejects.toThrow();
@@ -24,7 +24,7 @@ it.each(["applyDisk", "reconcileDisk"] as const)("%s freezes disk paths and reje
   const request={action,scope,path:"main.tex"};
   const pending=gateway.execute(request);request.path="changed.tex";
   expect(await pending).toEqual(disk);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_writing_proposal_application",{request:{action,scope,path:"main.tex"}});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_workspace_proposal_application",{request:{action,scope,path:"main.tex"}});
   for(const response of [state,edit,{...disk,files:[{...disk.files[0],path:"other.tex"}]}]) {
     invoke.mockResolvedValue(response);
     await expect(gateway.execute({action,scope,path:"main.tex"})).rejects.toThrow();
@@ -34,7 +34,7 @@ it("finds the durable operation from the proposal and rejects foreign or executa
   const invoke=vi.fn().mockResolvedValue(null),gateway=createAgentApplicationGateway(invoke);
   const request={conversationId:scope.conversationId,manuscriptId:scope.manuscriptId,proposalId:scope.proposalId};
   expect(await gateway.find(request)).toBeNull();
-  expect(invoke).toHaveBeenCalledWith("agent_find_writing_proposal_application",{request});
+  expect(invoke).toHaveBeenCalledWith("agent_find_workspace_proposal_application",{request});
   invoke.mockResolvedValue(state);
   const pending=gateway.find(request);request.proposalId=id(9);
   expect(await pending).toEqual(state);
@@ -47,7 +47,7 @@ it("round trips native actions and binds edit replies to the frozen observation"
   const request={action:"prepareEditor" as const,scope,current:{...current}};
   const pending=gateway.execute(request); request.current.text="later";
   expect(await pending).toEqual(edit);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_proposal_application",{request:{action:"prepareEditor",scope,current}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_proposal_application",{request:{action:"prepareEditor",scope,current}});
   for(const changed of [{...edit,scope:{...scope,manuscriptId:id(9)}},{...edit,expected:{...current,revision:id(9)}}]) {
     invoke.mockResolvedValue(changed);
     await expect(gateway.execute({action:"prepareEditor",scope,current})).rejects.toThrow();
@@ -71,7 +71,7 @@ it("round trips resume admission and requires an applying state",async()=>{
   const invoke=vi.fn().mockResolvedValue(pendingState),gateway=createAgentApplicationGateway(invoke);
   const buffers=[{path:"main.tex",expectedDiskSha256:"a".repeat(64),sessionId:id(5),revision:id(6),text:"before"}];
   expect(await gateway.execute({action:"resume",scope,buffers})).toEqual(pendingState);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_proposal_application",{request:{action:"resume",scope,buffers}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_proposal_application",{request:{action:"resume",scope,buffers}});
   invoke.mockResolvedValue({...pendingState,status:"recoveryRequired"});
   await expect(gateway.execute({action:"resume",scope,buffers})).rejects.toThrow();
 });
@@ -91,7 +91,7 @@ it("completes a mixed rollback remainder without weakening the disk-only action"
   const request={action:"rollbackRemainder" as const,scope:{...scope}};
   const pending=gateway.execute(request);request.scope.operationId=id(99);
   expect(await pending).toEqual(complete);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_proposal_application",{request:{action:"rollbackRemainder",scope}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_proposal_application",{request:{action:"rollbackRemainder",scope}});
   await expect(gateway.execute({action:"rollbackDisk",scope})).rejects.toThrow();
   for(const invalid of [state,edit,{...complete,scope:request.scope},{...complete,files:[{...state.files[0],phase:"restored"}]}]) {
     invoke.mockResolvedValue(invalid);
@@ -109,7 +109,7 @@ it.each(["prepareRollback", "rollbackRemainder"] as const)("%s freezes checkpoin
   const pending = gateway.execute(request);
   request.scope.operationId = id(99); buffers[0]!.text = "later"; checkpointVersions[0]!.stateVersion = 99;
   expect(await pending).toEqual(response);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_writing_proposal_application", {request: {
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_workspace_proposal_application", {request: {
     action, scope, buffers: [{...current, sessionId: id(20), revision: id(21), expectedDiskSha256: "a".repeat(64)}],
     checkpointVersions: [{path: "main.tex", revision: 3, stateVersion: 4}],
   }});

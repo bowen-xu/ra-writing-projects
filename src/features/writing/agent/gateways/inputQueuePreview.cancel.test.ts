@@ -10,13 +10,13 @@ const proof = {schemaVersion: 1, operationId: id(3), conversationId: id(1), fami
 
 it("separates cancellation from read-only status and never starts or retries a task", async () => {
   const response = {schemaVersion: 1, intent, status: {type: "committed", proof, queue}};
-  const invoke = vi.fn(async (command: string) => command === "agent_cancel_writing_queue_preview" ? queue : response);
+  const invoke = vi.fn(async (command: string) => command === "agent_cancel_workspace_queue_preview" ? queue : response);
   const gateway = createAgentInputQueuePreviewGateway(invoke);
   expect(await gateway.cancel(intent)).toEqual(queue);
   expect(await gateway.cancelStatus(intent)).toEqual(response);
   expect(invoke.mock.calls).toEqual([
-    ["agent_cancel_writing_queue_preview", {request: intent}],
-    ["agent_read_writing_queue_preview_cancel_status", {request: intent}],
+    ["agent_cancel_workspace_queue_preview", {request: intent}],
+    ["agent_read_workspace_queue_preview_cancel_status", {request: intent}],
   ]);
 });
 
@@ -36,7 +36,7 @@ it("freezes the original operation before transport and preserves unknown failur
   input.expectedRevision = 99; input.previewRequestId = id(99);
   finish(queue);
   expect(await pending).toEqual(queue);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_cancel_writing_queue_preview", {request: expected});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_cancel_workspace_queue_preview", {request: expected});
   const cause = {code: "storage", reason: {code: "DATA_SQL_COMMIT_UNKNOWN", reason: {operationId: id(3), safeCause: "sql_commit_outcome_unknown"}}};
   const unavailable = vi.fn(async () => { throw cause; });
   const gateway = createAgentInputQueuePreviewGateway(unavailable);

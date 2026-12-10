@@ -14,7 +14,7 @@ it("freezes both scopes and uses the dedicated undo restoration endpoint",async(
   const input={...request,scope:{...scope},current:{...current}};
   const pending=gateway.execute(input); input.current.text="later"; input.scope.operationId=id();
   expect(await pending).toEqual(result);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_undo_editor_restoration",{request:{originalScope,request}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_undo_editor_restoration",{request:{originalScope,request}});
 });
 it("rejects unrelated originals, undo operations and unexpected dispatches",async()=>{
   const invoke=vi.fn(), gateway=createAgentUndoEditorRestorationGateway(invoke,originalScope);

@@ -18,16 +18,16 @@ it("discovers original identities and distinguishes absent, pending and complete
   expect(await gateway.find(scope)).toEqual(receipt);
   expect((await gateway.find(scope))?.state).toBe("complete");
   expect(invoke).toHaveBeenCalledTimes(3);
-  for (const call of invoke.mock.calls) expect(call).toEqual(["agent_find_writing_workspace_discard", { request: scope }]);
+  for (const call of invoke.mock.calls) expect(call).toEqual(["agent_find_workspace_discard", { request: scope }]);
 });
 
 it("previews without executing and confirms only an exact completed receipt", async () => {
   const invoke = vi.fn().mockResolvedValueOnce(preview).mockResolvedValueOnce({ ...receipt, state: "complete" });
   const gateway = createAgentWorkspaceDiscardGateway(invoke);
   expect(await gateway.preview(scope)).toEqual(preview);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_preview_writing_workspace_discard", {request:scope});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_preview_workspace_discard", {request:scope});
   expect((await gateway.discard(confirmation)).state).toBe("complete");
-  expect(invoke).toHaveBeenLastCalledWith("agent_discard_writing_workspace", {request:confirmation});
+  expect(invoke).toHaveBeenLastCalledWith("agent_discard_workspace", {request:confirmation});
 });
 
 it("refuses pending or mismatched completion and mismatched preview inventory", async () => {

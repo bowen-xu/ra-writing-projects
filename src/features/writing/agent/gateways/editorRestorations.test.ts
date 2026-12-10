@@ -13,7 +13,7 @@ it("freezes restore preparation and rejects foreign identities or observations",
   const request={action:"prepare" as const,scope:{...scope},restoreId:id(8),current:{...current}};
   const pending=gateway.execute(request);request.current.text="later";request.scope.operationId=id(99);
   expect(await pending).toEqual(edit);
-  expect(invoke).toHaveBeenCalledWith("agent_writing_editor_restoration",{request:{action:"prepare",scope,restoreId:id(8),current}});
+  expect(invoke).toHaveBeenCalledWith("agent_workspace_editor_restoration",{request:{action:"prepare",scope,restoreId:id(8),current}});
   for(const invalid of [{...edit,restoreId:id(9)},{...edit,expected:{...current,revision:id(9)}},{...edit,scope:{...scope,manuscriptId:id(9)}}]) {
     invoke.mockResolvedValue(invalid);
     await expect(gateway.execute({action:"prepare",scope,restoreId:id(8),current})).rejects.toThrow();

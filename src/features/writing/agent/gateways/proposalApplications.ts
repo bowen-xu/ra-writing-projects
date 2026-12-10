@@ -11,7 +11,7 @@ export function createAgentApplicationGateway(invoke: AgentMetadataInvoke): {
 } {
   return {async find(value) {
     const request={...value};
-    const raw=await invoke("agent_find_writing_proposal_application",{request});
+    const raw=await invoke("agent_find_workspace_proposal_application",{request});
     if(raw===null)return null;
     const result=decodeAgentApplicationResponse(raw);
     if(result.kind!=="state")throw new AgentWorkspaceDecodeError();
@@ -21,7 +21,7 @@ export function createAgentApplicationGateway(invoke: AgentMetadataInvoke): {
     return result;
   }, async execute(value) {
     const request=decodeAgentApplicationRequest(value), scope=request.scope;
-    const result=decodeAgentApplicationResponse(await invoke("agent_writing_proposal_application",{request}));
+    const result=decodeAgentApplicationResponse(await invoke("agent_workspace_proposal_application",{request}));
     for(const key of ["conversationId","manuscriptId","proposalId","operationId"] as const) {
       if(result.scope[key]!==scope[key]) throw new AgentWorkspaceDecodeError();
     }

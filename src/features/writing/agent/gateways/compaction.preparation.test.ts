@@ -24,8 +24,8 @@ describe("writing compaction frozen-history preparation", () => {
     expect(await gateway.prepareWriting(request())).toEqual(prepared());
     expect(await gateway.restoreWriting(receipt)).toEqual(prepared());
     expect(invoke.mock.calls).toEqual([
-      ["agent_prepare_writing_compaction", decodeAgentWritingCompactionPrepareRequest(request())],
-      ["agent_restore_writing_compaction", { request: receipt }],
+      ["agent_prepare_workspace_compaction", decodeAgentWritingCompactionPrepareRequest(request())],
+      ["agent_restore_workspace_compaction", { request: receipt }],
     ]);
     const start = agentWritingCompactionStartRequest(prepared());
     expect(start).toMatchObject({ expectedRevision: 12, contextSnapshotId: id(5), model: prepared().preview.input.model });
@@ -79,7 +79,7 @@ describe("writing compaction frozen-history preparation", () => {
     value.request.text = "later edit";
     finish(prepared());
     expect(await pending).toEqual(prepared());
-    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_writing_compaction", expected);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_workspace_compaction", expected);
     const conflict = { code: "conflict" };
     await expect(createAgentCompactionGateway(async () => { throw conflict; }).prepareWriting(request())).rejects.toBe(conflict);
   });

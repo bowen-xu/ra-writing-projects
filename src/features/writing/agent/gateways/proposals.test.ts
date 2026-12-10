@@ -13,7 +13,7 @@ it("routes publication and frozen reads with only the expected file versions", a
   const invoke = vi.fn().mockResolvedValueOnce(proposal).mockResolvedValueOnce(proposal).mockResolvedValueOnce(file);
   const gateway = createAgentProposalGateway(invoke);
   expect(await gateway.publish(review)).toEqual(proposal);
-  expect(invoke).toHaveBeenNthCalledWith(1,"agent_publish_writing_proposal",{request:{binding,changes:[{path:change.path,before:null,after:change.after}]}});
+  expect(invoke).toHaveBeenNthCalledWith(1,"agent_publish_workspace_proposal",{request:{binding,changes:[{path:change.path,before:null,after:change.after}]}});
   expect(await gateway.review(request)).toEqual(proposal);
   expect(await gateway.readFile({proposal:request,path:"new.tex"})).toEqual(file);
 });
@@ -40,7 +40,7 @@ it("discovers the latest persisted proposal only for the exact submission", asyn
   const gateway = createAgentProposalGateway(invoke);
   expect(await gateway.latest(binding.scope)).toBeNull();
   expect(await gateway.latest(binding.scope)).toEqual(proposal);
-  expect(invoke).toHaveBeenLastCalledWith("agent_latest_writing_proposal",{request:binding.scope});
+  expect(invoke).toHaveBeenLastCalledWith("agent_latest_workspace_proposal",{request:binding.scope});
   invoke.mockResolvedValue({...proposal,review:{...review,binding:{...binding,scope:{...binding.scope,requestId:other}}}});
   await expect(gateway.latest(binding.scope)).rejects.toThrow();
 });
@@ -49,7 +49,7 @@ it("rejects only the requested proposal and requires a confirmed rejected state"
   const invoke = vi.fn().mockResolvedValue(rejected);
   const gateway = createAgentProposalGateway(invoke);
   expect(await gateway.reject(request)).toEqual(rejected);
-  expect(invoke).toHaveBeenCalledWith("agent_reject_writing_proposal",{request});
+  expect(invoke).toHaveBeenCalledWith("agent_reject_workspace_proposal",{request});
   for (const response of [proposal,{...rejected,proposalId:other},{...rejected,review:{...review,binding:{...binding,scope:{...binding.scope,conversationId:other}}}}]) {
     invoke.mockResolvedValue(response);
     await expect(gateway.reject(request)).rejects.toThrow();

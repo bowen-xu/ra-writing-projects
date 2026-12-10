@@ -11,7 +11,7 @@ it("preserves text and checks every returned scope before exposing recovery", as
   const invoke = vi.fn().mockResolvedValue(response);
   const gateway = createAgentSteeringRecoveryGateway(invoke);
   expect(await gateway.readWritingRecovery(request)).toEqual(response);
-  expect(invoke).toHaveBeenCalledWith("agent_read_writing_steering_recovery", { request });
+  expect(invoke).toHaveBeenCalledWith("agent_read_workspace_steering_recovery", { request });
   for (const field of ["conversationId", "manuscriptId", "turnId"]) {
     invoke.mockResolvedValue({ ...response, [field]: other });
     await expect(gateway.readWritingRecovery(request)).rejects.toThrow();

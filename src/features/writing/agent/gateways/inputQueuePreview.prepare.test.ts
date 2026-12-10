@@ -7,10 +7,10 @@ const result = {schemaVersion: 1, inputId: id(1), preview: {schemaVersion: 1, co
   input: {text: "original", model: {providerId: "provider", modelId: "model", revision: null}, reasoningEffort: null, context: []}}, queue: {
   schemaVersion: 1, conversationId: id(2), manuscriptId: id(4), revision: 2, paused: false, preparingInputId: id(1), inputs: [{inputId: id(1), text: "original"}]}};
 it("normalizes and freezes full preparation before dispatch and status uses a distinct readonly RPC", async () => {
-  const invoke = vi.fn(async (command: string) => command === "agent_prepare_writing_queue_preview" ? result : {schemaVersion: 1, intent, status: {type: "notFound"}});
+  const invoke = vi.fn(async (command: string) => command === "agent_prepare_workspace_queue_preview" ? result : {schemaVersion: 1, intent, status: {type: "notFound"}});
   const gateway = createAgentInputQueuePreviewGateway(invoke), input = structuredClone(intent), expected = decodeAgentWritingQueuePreviewRequest(intent);
   const work = gateway.prepare(input); input.submission.text = "changed caller"; await work; await gateway.prepareStatus(intent);
-  expect(invoke.mock.calls).toEqual([["agent_prepare_writing_queue_preview", {request: expected}], ["agent_read_writing_queue_preview_prepare_status", {request: expected}]]);
+  expect(invoke.mock.calls).toEqual([["agent_prepare_workspace_queue_preview", {request: expected}], ["agent_read_workspace_queue_preview_prepare_status", {request: expected}]]);
 });
 it("rejects internally valid status for a different complete intent", async () => {
   for (const submission of [{...intent.submission, text: "changed"}, {...intent.submission, resources: [{kind: "structuredObject", resourceId: "object", access: "readOnly"}]},

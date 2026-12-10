@@ -258,7 +258,7 @@ export class WritingDiffDemoAgentStorage {
     },
     application: {
       applications: createAgentApplicationGateway(async (command, args) => {
-        if (command === "agent_find_writing_proposal_application") {
+        if (command === "agent_find_workspace_proposal_application") {
           const state = this.fromProposal(args.request as AgentApplicationScope).application;
           return state ? structuredClone(state) : null;
         }

@@ -13,7 +13,7 @@ it("routes confirmed queue starts separately and validates returned receipt",asy
   const invoke=vi.fn().mockResolvedValue(returned);const gateway=createAgentInputQueuePreviewGateway(invoke);
   const start={inputId:other,expectedRevision:2,start:{...scope,requestId:id,contextSnapshotId:id,model:preview.input.model,mode:"deepSeekNonThinking" as const}};
   expect(await gateway.start(start)).toEqual(returned);
-  expect(invoke).toHaveBeenCalledWith("agent_start_writing_queued_submission",{request:start});
+  expect(invoke).toHaveBeenCalledWith("agent_start_workspace_queued_submission",{request:start});
   invoke.mockResolvedValue({...returned,requestId:other});
   await expect(gateway.start(start)).rejects.toThrow();
 });
@@ -27,7 +27,7 @@ it("decodes matching preview and queue and rejects mixed snapshots",()=>{
 it("validates request identity and revision and never automatically retries",async()=>{
   const invoke=vi.fn().mockResolvedValue(result);const gateway=createAgentInputQueuePreviewGateway(invoke);
   expect(await gateway.prepare(request)).toEqual(result);
-  expect(invoke).toHaveBeenCalledWith("agent_prepare_writing_queue_preview",{request:{...request,submission:{...request.submission,
+  expect(invoke).toHaveBeenCalledWith("agent_prepare_workspace_queue_preview",{request:{...request,submission:{...request.submission,
     userInput:[],resources:[],retrieval:null,model:null,sessionConfig:null,turnConfig:null}}});
   invoke.mockResolvedValue({...result,queue:{...queue,revision:8}});
   await expect(gateway.prepare(request)).rejects.toThrow();
@@ -40,7 +40,7 @@ it("cancellation must retain the original head and return a paused unlocked queu
   const returned={...queue,revision:3,paused:true,preparingInputId:null};
   const invoke=vi.fn().mockResolvedValue(returned);const gateway=createAgentInputQueuePreviewGateway(invoke);
   expect(await gateway.cancel(cancel)).toEqual(returned);
-  expect(invoke).toHaveBeenCalledWith("agent_cancel_writing_queue_preview",{request:cancel});
+  expect(invoke).toHaveBeenCalledWith("agent_cancel_workspace_queue_preview",{request:cancel});
   for(const change of [{paused:false},{inputs:[]},{revision:4},{conversationId:other}]) {
     invoke.mockResolvedValue({...returned,...change});
     await expect(gateway.cancel(cancel)).rejects.toThrow();
@@ -49,7 +49,7 @@ it("cancellation must retain the original head and return a paused unlocked queu
 it("recovers only a scoped pending preview and distinguishes absence from invalid responses", async () => {
   const invoke = vi.fn().mockResolvedValue(result); const gateway = createAgentInputQueuePreviewGateway(invoke);
   expect(await gateway.recover(scope)).toEqual(result);
-  expect(invoke).toHaveBeenCalledWith("agent_read_pending_writing_queue_preview", { request: scope });
+  expect(invoke).toHaveBeenCalledWith("agent_read_pending_workspace_queue_preview", { request: scope });
   invoke.mockResolvedValue(null); expect(await gateway.recover(scope)).toBeNull();
   invoke.mockResolvedValue({ ...result, queue: { ...queue, conversationId: other }, preview: { ...preview, conversationId: other } });
   await expect(gateway.recover(scope)).rejects.toThrow();

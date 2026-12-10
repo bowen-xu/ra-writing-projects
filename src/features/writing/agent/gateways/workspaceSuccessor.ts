@@ -35,7 +35,7 @@ export function createAgentWorkspaceSuccessorGateway(invoke: AgentMetadataInvoke
     return result;
   }
   return {
-    prepare: request => receive("agent_prepare_next_writing_workspace", request, request.buffers),
-    recover: request => receive("agent_recover_next_writing_workspace", request),
+    prepare: request => receive("agent_prepare_next_workspace", request, request.buffers),
+    recover: request => receive("agent_recover_next_workspace", request),
   };
 }

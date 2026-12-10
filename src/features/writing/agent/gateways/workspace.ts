@@ -17,15 +17,15 @@ export function createAgentWorkspaceGateway(invoke: AgentMetadataInvoke): AgentW
     return response;
   }
   return {
-    prepare: (request) => receive("agent_prepare_writing_workspace", request, request.scope),
-    restore: (request) => receive("agent_restore_writing_workspace", request, request),
+    prepare: (request) => receive("agent_prepare_workspace", request, request.scope),
+    restore: (request) => receive("agent_restore_workspace", request, request),
     async approve(request) {
-      const response = await receive("agent_approve_writing_workspace", request, request.scope);
+      const response = await receive("agent_approve_workspace", request, request.scope);
       if (!response.approved || response.turnId !== request.turnId.toLowerCase() || response.leaseId !== request.leaseId.toLowerCase() || response.manifestHash !== request.manifestHash) throw new AgentWorkspaceDecodeError();
       return response;
     },
     async revoke(request) {
-      if (await invoke("agent_revoke_writing_workspace", { request }) !== null) throw new AgentWorkspaceDecodeError();
+      if (await invoke("agent_revoke_workspace", { request }) !== null) throw new AgentWorkspaceDecodeError();
     },
   };
 }

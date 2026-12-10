@@ -26,22 +26,22 @@ export function createAgentWorkspaceReviewGateway(invoke: AgentMetadataInvoke): 
   return {
     async list(request) {
       request = { ...request };
-      return decodeAgentWorkspaceHistory(await invoke("agent_list_writing_workspace_reviews", { request }), request);
+      return decodeAgentWorkspaceHistory(await invoke("agent_list_workspace_reviews", { request }), request);
     },
     async review(request) {
       request = { ...request };
-      const response = decodeAgentWorkspaceReview(await invoke("agent_review_writing_workspace", { request }));
+      const response = decodeAgentWorkspaceReview(await invoke("agent_review_workspace", { request }));
       checkScope(response.binding.scope, request); return response;
     },
     async reviewBinding(request) {
       request = { ...request, scope: { ...request.scope } };
-      const response = decodeAgentWorkspaceReview(await invoke("agent_review_writing_workspace_binding", { request }));
+      const response = decodeAgentWorkspaceReview(await invoke("agent_review_workspace_binding", { request }));
       checkBinding(response.binding, request); return response;
     },
     async readFile(request) {
       request = { binding: { ...request.binding, scope: { ...request.binding.scope } }, path: request.path,
         before: request.before && { ...request.before }, after: request.after && { ...request.after } };
-      const response = decodeAgentWorkspaceFileReview(await invoke("agent_review_writing_workspace_file", { request }));
+      const response = decodeAgentWorkspaceFileReview(await invoke("agent_review_workspace_file", { request }));
       checkBinding(response.binding, request.binding);
       if (response.change.path !== request.path || !sameVersion(response.change.before, request.before)
         || !sameVersion(response.change.after, request.after)) throw new AgentWorkspaceDecodeError();

@@ -11,7 +11,7 @@ it("routes scoped recovery pagination and retains the original confirmation iden
   const invoke = vi.fn().mockResolvedValue(page); const gateway = createAgentQueueAdmissionsGateway(invoke);
   const request = { ...scope, after: null, limit: 1 };
   expect(await gateway.list(request)).toEqual(page);
-  expect(invoke).toHaveBeenCalledWith("agent_list_unstarted_writing_queue_admissions", { request });
+  expect(invoke).toHaveBeenCalledWith("agent_list_unstarted_workspace_queue_admissions", { request });
   invoke.mockResolvedValue({ ...page, items: [], nextCursor: null });
   expect((await gateway.list({ ...request, after: id })).items).toEqual([]);
   invoke.mockResolvedValue(page);

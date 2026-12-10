@@ -17,7 +17,7 @@ it.each([false,true])("uses only the readonly start RPC and freezes original com
   const pending=gateway.startStatus(intent as AgentWritingStartRequest & AgentCompactionStartRequest);
   (intent as {requestId:string}).requestId=id(9);(intent.model as {modelId:string}).modelId="changed";
   expect(await pending).toEqual(response);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith(compact?"agent_read_writing_compaction_start_status":"agent_read_writing_start_status",{request:response.intent});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(compact?"agent_read_workspace_compaction_start_status":"agent_read_workspace_start_status",{request:response.intent});
 });
 it.each([false,true])("rejects a foreign complete echoed intent even for internally valid NotFound, compact=%s",async compact=>{
   const intent=compact?manual():ordinary();

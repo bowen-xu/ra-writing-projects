@@ -19,7 +19,7 @@ it("reads a bounded manuscript page without starting or acknowledging any Undo",
   const invoke = vi.fn().mockResolvedValue(page());
   const gateway = createAgentPendingWritingUndoGateway(invoke);
   expect(await gateway.list(request)).toEqual(page());
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_list_pending_writing_undos", { request });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_list_pending_workspace_undos", { request });
   invoke.mockResolvedValue({ ...page(), items: [entry(4, "applying")], nextCursor: null });
   expect((await gateway.list({ ...request, after: 3 })).items[0]?.id).toBe(4);
   invoke.mockResolvedValue({ ...page(), items: [], nextCursor: null });

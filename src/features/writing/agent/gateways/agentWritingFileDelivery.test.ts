@@ -11,7 +11,7 @@ it("uses exact workspace discovery and acknowledgement commands without starting
   const request = { manuscriptId: scope.manuscriptId, after: 1, limit: 64 };
   expect(await gateway.list(request)).toEqual(page);
   await gateway.acknowledge(admission);
-  expect(invoke.mock.calls).toEqual([["agent_list_writing_file_deliveries", { request }], ["agent_acknowledge_writing_file_delivery", { request: admission }]]);
+  expect(invoke.mock.calls).toEqual([["agent_list_workspace_file_deliveries", { request }], ["agent_acknowledge_workspace_file_delivery", { request: admission }]]);
 });
 it("rejects cross-manuscript, repeated, malformed and non-progressing pagination", async () => {
   expect(() => decodeAgentWritingFileDeliveryPage({ ...page, items: [{ ...admission, id: 2, scope: { ...scope, manuscriptId: scope.conversationId } }] })).toThrow();

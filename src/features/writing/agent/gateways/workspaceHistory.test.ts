@@ -22,7 +22,7 @@ it("routes and freezes a scoped history query", async () => {
   input.conversationId=other; input.limit=20;
   finish(page);
   expect(await promise).toEqual(page);
-  expect(invoke).toHaveBeenCalledWith("agent_list_writing_workspace_reviews",{request});
+  expect(invoke).toHaveBeenCalledWith("agent_list_workspace_reviews",{request});
 });
 it("rejects cross-scope, malformed, duplicate, unordered and non-progressing pages", () => {
   for (const value of [ {...page,schemaVersion:2}, {...page,extra:true}, {...page,nextCursor:other},

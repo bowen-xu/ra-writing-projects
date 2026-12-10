@@ -9,7 +9,7 @@ export function createAgentUndoEditorRestorationGateway(invoke: AgentMetadataInv
   const originalScope = decodeAgentApplicationScope(value);
   return createAgentEditorRestorationGateway(async (_command, args) => {
     const request = decodeAgentUndoEditorRestorationRequest({originalScope, request: args.request});
-    const response = decodeAgentUndoEditorRestorationResponse(await invoke("agent_writing_undo_editor_restoration", {request}));
+    const response = decodeAgentUndoEditorRestorationResponse(await invoke("agent_workspace_undo_editor_restoration", {request}));
     for (const key of ["conversationId", "manuscriptId", "proposalId", "operationId"] as const) {
       if (response.originalScope[key] !== originalScope[key]) throw new AgentWorkspaceDecodeError();
     }

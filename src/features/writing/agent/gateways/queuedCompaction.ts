@@ -17,7 +17,7 @@ export function createAgentWritingQueuedCompactionGateway(invoke: AgentMetadataI
       const identity = decodeAgentWritingQueuedCompactionReadRequest({ inputId: request.inputId,
         conversationId: request.submission.conversationId, manuscriptId: request.submission.context.manuscriptId,
         requestId: request.submission.requestId });
-      const response = decodeAgentWritingQueuedCompactionPreview(await invoke("agent_prepare_writing_queued_compaction", { request }));
+      const response = decodeAgentWritingQueuedCompactionPreview(await invoke("agent_prepare_workspace_queued_compaction", { request }));
       if (response.retirement || response.inputId !== identity.inputId || response.requestId !== identity.requestId
         || response.preview.conversationId !== identity.conversationId || response.preview.manuscriptId !== identity.manuscriptId
         || response.claimRevision !== request.expectedQueueRevision || response.expectedRevision !== request.expectedRevision
@@ -29,7 +29,7 @@ export function createAgentWritingQueuedCompactionGateway(invoke: AgentMetadataI
     },
     async readWritingQueued(input) {
       const request = decodeAgentWritingQueuedCompactionReadRequest(input);
-      const response = decodeAgentWritingQueuedCompactionReadResponse(await invoke("agent_read_writing_queued_compaction", { request }));
+      const response = decodeAgentWritingQueuedCompactionReadResponse(await invoke("agent_read_workspace_queued_compaction", { request }));
       if (response === null) return null;
       const prepared = response.kind === "compact" ? response : response.preview;
       if (prepared.inputId !== request.inputId || prepared.preview.conversationId !== request.conversationId
@@ -39,7 +39,7 @@ export function createAgentWritingQueuedCompactionGateway(invoke: AgentMetadataI
     },
     async settleWritingQueued(input) {
       const request = decodeAgentWritingQueuedCompactionSettleRequest(input);
-      const response = decodeAgentWritingQueuedCompactionSettleResponse(await invoke("agent_settle_writing_queued_compaction", { request }));
+      const response = decodeAgentWritingQueuedCompactionSettleResponse(await invoke("agent_settle_workspace_queued_compaction", { request }));
       const retained = response.queue.inputs.some(item => item.inputId === request.inputId);
       if (response.inputId !== request.inputId || response.requestId !== request.requestId
         || response.queue.conversationId !== request.conversationId || response.queue.manuscriptId !== request.manuscriptId

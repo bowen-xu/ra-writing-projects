@@ -13,10 +13,10 @@ describe("execution workspace IPC", () => {
     const gateway = createAgentWorkspaceGateway(invoke);
     const request = { scope, buffers: [{ path: "main.tex", expectedDiskSha256: "b".repeat(64), sessionId: id, revision: id, text: "unsaved" }] };
     expect((await gateway.prepare(request)).approved).toBe(false);
-    expect(invoke).toHaveBeenNthCalledWith(1, "agent_prepare_writing_workspace", { request });
+    expect(invoke).toHaveBeenNthCalledWith(1, "agent_prepare_workspace", { request });
     expect((await gateway.approve(confirmation)).approved).toBe(true);
     await gateway.revoke(confirmation);
-    expect(invoke).toHaveBeenNthCalledWith(3, "agent_revoke_writing_workspace", { request: confirmation });
+    expect(invoke).toHaveBeenNthCalledWith(3, "agent_revoke_workspace", { request: confirmation });
   });
   it("rejects stale scope and substituted approval receipts", async () => {
     const invoke = vi.fn().mockResolvedValueOnce({ ...preview, contextSnapshotId: "22222222-2222-4222-8222-222222222222" })

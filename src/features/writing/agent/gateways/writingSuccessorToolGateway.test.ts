@@ -22,5 +22,5 @@ it("receives only a valid successor identity and reports the exact result", asyn
   deliver({ payload: request });
   expect(receive).toHaveBeenCalledWith(request);
   await writingSuccessorToolGateway.report({ request, confirmation: null });
-  expect(platform.invoke).toHaveBeenCalledWith("agent_report_writing_successor_workspace", { result: { request, confirmation: null } });
+  expect(platform.invoke).toHaveBeenCalledWith("agent_report_workspace_successor", { result: { request, confirmation: null } });
 });

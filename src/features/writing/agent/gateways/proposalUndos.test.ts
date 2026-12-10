@@ -26,7 +26,7 @@ describe("independent undo gateway", () => {
     const pending = createAgentUndoGateway(invoke).execute({ ...request, command });
     proof.revision = 99;
     resolve(state()); await pending;
-    expect(invoke.mock.calls[0]).toEqual(["agent_writing_proposal_undo", { request: { ...request, command: { ...command,
+    expect(invoke.mock.calls[0]).toEqual(["agent_workspace_proposal_undo", { request: { ...request, command: { ...command,
       checkpointVersions: [{ path: "main.tex", revision: 4, stateVersion: 9 }] } } }]);
   });
   it.each(["prepareRollback", "rollbackDisk"] as const)("validates %s checkpoint evidence without changing its action", action => {
@@ -42,7 +42,7 @@ describe("independent undo gateway", () => {
     const response = state();
     const invoke = vi.fn().mockResolvedValue(response);
     expect(await createAgentUndoGateway(invoke).execute(request)).toEqual(response);
-    expect(invoke).toHaveBeenCalledWith("agent_writing_proposal_undo", { request });
+    expect(invoke).toHaveBeenCalledWith("agent_workspace_proposal_undo", { request });
     expect(await createAgentUndoGateway(vi.fn().mockResolvedValue({ ...response, result: null })).execute(request)).toEqual({ ...response, result: null });
     for (const changed of [
       { ...response, undoId: uuid(8) },
@@ -95,7 +95,7 @@ describe("independent undo gateway", () => {
     value.scope.operationId = uuid(9); buffer.text = "later edit";
     resolve(state());
     await expect(pending).resolves.toEqual(state());
-    expect(invoke.mock.calls[0]).toEqual(["agent_writing_proposal_undo", { request: {
+    expect(invoke.mock.calls[0]).toEqual(["agent_workspace_proposal_undo", { request: {
       ...request, command: { action: "prepare", buffers: [{ ...observation, expectedDiskSha256: "a".repeat(64) }] },
     } }]);
   });
@@ -104,7 +104,7 @@ describe("independent undo gateway", () => {
 it("finds durable undo state and rejects a foreign origin or an executable response", async () => {
   const invoke = vi.fn().mockResolvedValue(state());
   expect(await createAgentUndoGateway(invoke).find(scope)).toEqual(state());
-  expect(invoke).toHaveBeenCalledWith("agent_find_writing_proposal_undo", { scope });
+  expect(invoke).toHaveBeenCalledWith("agent_find_workspace_proposal_undo", { scope });
   invoke.mockResolvedValue(null);
   expect(await createAgentUndoGateway(invoke).find(scope)).toBeNull();
   for (const response of [

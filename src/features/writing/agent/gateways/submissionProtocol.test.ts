@@ -9,7 +9,7 @@ it("admits an explicit start without mistaking its acknowledgement for completio
     model: { providerId: "deepseek", modelId: "deepseek-v4-pro", revision: null }, mode: "deepSeekNonThinking" as const };
   const invoke = vi.fn(async () => response);
   await expect(createAgentSubmissionGateway(invoke).startWriting(request)).resolves.toEqual(response);
-  expect(invoke).toHaveBeenCalledWith("agent_start_writing_submission", { request });
+  expect(invoke).toHaveBeenCalledWith("agent_start_workspace_submission", { request });
   expect(() => decodeAgentWritingStartResponse({ ...response, outcome: "completed" })).toThrow();
   expect(decodeAgentWritingStartResponse({ ...response, alreadyStarted: true, outcome: "completed" }).outcome).toBe("completed");
   await expect(createAgentSubmissionGateway(async () => ({ ...response, requestId: other })).startWriting(request)).rejects.toThrow();
@@ -48,10 +48,10 @@ it("prepares and restores without invoking model start, and rejects crossed rece
   const gateway = createAgentSubmissionGateway(invoke);
   const receipt = { conversationId: id, requestId: id, manuscriptId: id };
   await expect(gateway.restoreWriting(receipt)).resolves.toEqual(preview());
-  expect(invoke).toHaveBeenLastCalledWith("agent_restore_writing_submission", { request: receipt });
+  expect(invoke).toHaveBeenLastCalledWith("agent_restore_workspace_submission", { request: receipt });
   const request = { conversationId: id, requestId: id, text: "Explain", context: { manuscriptId: id, files: [{ relativePath: "main.tex", expectedDiskSha256: "hash" }] } };
   await expect(gateway.prepareWriting(request)).resolves.toEqual(preview());
-  expect(invoke).toHaveBeenLastCalledWith("agent_prepare_writing_submission", { request: decodeAgentWritingPrepareRequest(request) });
+  expect(invoke).toHaveBeenLastCalledWith("agent_prepare_workspace_submission", { request: decodeAgentWritingPrepareRequest(request) });
   expect(invoke).toHaveBeenCalledTimes(2);
   for (const key of ["conversationId", "requestId", "manuscriptId"]) {
     const wrong = createAgentSubmissionGateway(async () => ({ ...preview(), [key]: other }));

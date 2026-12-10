@@ -6,7 +6,7 @@ import type { AgentMetadataInvoke } from "@research-assistant/data/agent";
 export function createAgentEditorRestorationGateway(invoke: AgentMetadataInvoke) {
   return { async execute(value: AgentEditorRestorationRequest): Promise<AgentEditorRestorationResponse> {
     const request=decodeAgentEditorRestorationRequest(value);
-    const result=decodeAgentEditorRestorationResponse(await invoke("agent_writing_editor_restoration",{request}));
+    const result=decodeAgentEditorRestorationResponse(await invoke("agent_workspace_editor_restoration",{request}));
     const scope=result.kind==="edit"?result.scope:result.application.scope;
     for(const key of ["conversationId","manuscriptId","proposalId","operationId"] as const) {
       if(scope[key]!==request.scope[key]) throw new AgentWorkspaceDecodeError();

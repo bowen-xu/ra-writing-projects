@@ -76,12 +76,12 @@ async function runAgentToolFlow(owner: ElectronDevOwner, manuscriptId: string, e
       context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: expectedSha256, buffer: null, selection: null}]},
       resources: [], retrieval: null, model: {providerId: 'deepseek', modelId: 'deepseek-v4-pro', reasoningEffort: null, serviceTier: null}, sessionConfig: null, turnConfig: null,
     };
-    const preview = await invokeCoreCommand<{contextSnapshotId: string; input: {model: {providerId: string; modelId: string}}}>(owner, 'agent_prepare_writing_submission', {request}, errPrefix);
+    const preview = await invokeCoreCommand<{contextSnapshotId: string; input: {model: {providerId: string; modelId: string}}}>(owner, 'agent_prepare_workspace_submission', {request}, errPrefix);
     const model = preview.input.model;
     const scope = {conversationId, requestId, manuscriptId, contextSnapshotId: preview.contextSnapshotId};
-    const workspace = await invokeCoreCommand<{approved: boolean; turnId: string; leaseId: string; manifestHash: string}>(owner, 'agent_prepare_writing_workspace', {request: {scope, buffers: []}}, errPrefix);
+    const workspace = await invokeCoreCommand<{approved: boolean; turnId: string; leaseId: string; manifestHash: string}>(owner, 'agent_prepare_workspace', {request: {scope, buffers: []}}, errPrefix);
     if (workspace.approved !== true) throw new Error('DESKTOP_DEV_WRITING_TOOL_WORKSPACE_NOT_APPROVED');
-    const approval = await invokeCoreCommand<{approved: boolean}>(owner, 'agent_approve_writing_workspace', {request: {scope, turnId: workspace.turnId, leaseId: workspace.leaseId, manifestHash: workspace.manifestHash}}, errPrefix);
+    const approval = await invokeCoreCommand<{approved: boolean}>(owner, 'agent_approve_workspace', {request: {scope, turnId: workspace.turnId, leaseId: workspace.leaseId, manifestHash: workspace.manifestHash}}, errPrefix);
     if (approval.approved !== true) throw new Error('DESKTOP_DEV_WRITING_TOOL_WORKSPACE_APPROVAL_INVALID');
 
     let deliveryRequest: {scope: unknown; turnId: string; binding: unknown} | null = null;
@@ -102,17 +102,17 @@ async function runAgentToolFlow(owner: ElectronDevOwner, manuscriptId: string, e
           throw new Error('DESKTOP_DEV_WRITING_DELIVERY_IDENTITY_INVALID');
         }
         deliveryRequest = incoming as {scope: unknown; turnId: string; binding: unknown};
-        const review = await invokeCoreCommand<{changes: {path: string; before: unknown; after: unknown}[]}>(owner, 'agent_review_writing_workspace_binding', {request: incoming.binding}, errPrefix);
+        const review = await invokeCoreCommand<{changes: {path: string; before: unknown; after: unknown}[]}>(owner, 'agent_review_workspace_binding', {request: incoming.binding}, errPrefix);
         const changes = review.changes.map(change => ({path: change.path, before: change.before, after: change.after}));
         if (changes.length === 0) throw new Error('DESKTOP_DEV_WRITING_DELIVERY_EMPTY');
-        const proposal = await invokeCoreCommand<{proposalId: string}>(owner, 'agent_publish_writing_proposal', {request: {binding: incoming.binding, changes}}, errPrefix);
+        const proposal = await invokeCoreCommand<{proposalId: string}>(owner, 'agent_publish_workspace_proposal', {request: {binding: incoming.binding, changes}}, errPrefix);
         const application = {conversationId, manuscriptId, proposalId: proposal.proposalId, operationId: randomUUID()};
-        await invokeCoreCommand(owner, 'agent_writing_proposal_application', {request: {action: 'begin', scope: application, buffers: []}}, errPrefix);
+        await invokeCoreCommand(owner, 'agent_workspace_proposal_application', {request: {action: 'begin', scope: application, buffers: []}}, errPrefix);
         for (const change of changes) {
-          await invokeCoreCommand(owner, 'agent_writing_proposal_application', {request: {action: 'applyDisk', scope: application, path: change.path}}, errPrefix);
+          await invokeCoreCommand(owner, 'agent_workspace_proposal_application', {request: {action: 'applyDisk', scope: application, path: change.path}}, errPrefix);
         }
         deliveryReady.resolve({changes: changes.length, proposalId: proposal.proposalId, application});
-        await invokeCoreCommand(owner, 'agent_report_writing_file_delivery', {result: {request: incoming, complete: true, message: 'Synthetic Electron delivery applied.'}}, errPrefix);
+        await invokeCoreCommand(owner, 'agent_report_workspace_file_delivery', {result: {request: incoming, complete: true, message: 'Synthetic Electron delivery applied.'}}, errPrefix);
       } catch (error) {
         deliveryFailure = String(error);
         deliveryReady.reject(error);
@@ -120,7 +120,7 @@ async function runAgentToolFlow(owner: ElectronDevOwner, manuscriptId: string, e
     })();
     void deliveryTask;
 
-    const start = await invokeCoreCommand<{turnId: string}>(owner, 'agent_start_writing_submission', {
+    const start = await invokeCoreCommand<{turnId: string}>(owner, 'agent_start_workspace_submission', {
       request: {conversationId, requestId, manuscriptId, contextSnapshotId: preview.contextSnapshotId, model: {providerId: model.providerId, modelId: model.modelId, revision: null}, mode: 'deepSeekNonThinking'},
     }, errPrefix);
     const deadline = performance.now() + 60_000;
@@ -134,7 +134,7 @@ async function runAgentToolFlow(owner: ElectronDevOwner, manuscriptId: string, e
     const terminal = encoded.includes('"type":"turnFinished"') && encoded.includes('"outcome":"completed"');
     if (!terminal) throw new Error('DESKTOP_DEV_WRITING_TOOL_TERMINAL_MISSING');
     const deliveryReceipt = await deliveryReady.promise;
-    await invokeCoreCommand(owner, 'agent_acknowledge_writing_file_delivery', {request: {scope: deliveryRequest!.scope, turnId: deliveryRequest!.turnId}}, errPrefix);
+    await invokeCoreCommand(owner, 'agent_acknowledge_workspace_file_delivery', {request: {scope: deliveryRequest!.scope, turnId: deliveryRequest!.turnId}}, errPrefix);
     if (deliveryFailure !== null) throw new Error(deliveryFailure);
     const durable = await invokeCoreCommand(owner, 'agent_read_history', {request: {conversationId, afterSeq: 0, limit: 100, snapshotId: null}}, errPrefix);
     if (!JSON.stringify(durable).includes('research_apply_patch')) throw new Error('DESKTOP_DEV_WRITING_TOOL_DURABLE_HISTORY_MISSING');
@@ -148,7 +148,7 @@ async function runDeliveryReopenCheck(owner: ElectronDevOwner, conversationId: s
   const errPrefix = 'DESKTOP_DEV_WRITING_DELIVERY_REOPEN_COMMAND_FAILED';
   const history = await invokeCoreCommand(owner, 'agent_read_history', {request: {conversationId, afterSeq: 0, limit: 100, snapshotId: null}}, errPrefix);
   const encoded = JSON.stringify(history);
-  const deliveries = await invokeCoreCommand<{items: unknown[]}>(owner, 'agent_list_writing_file_deliveries', {request: {manuscriptId, after: null, limit: 64}}, errPrefix);
+  const deliveries = await invokeCoreCommand<{items: unknown[]}>(owner, 'agent_list_workspace_file_deliveries', {request: {manuscriptId, after: null, limit: 64}}, errPrefix);
   if (!encoded.includes('research_apply_patch') || !encoded.includes('research_deliver_files') || !encoded.includes('"outcome":"completed"')) {
     throw new Error('DESKTOP_DEV_WRITING_DELIVERY_REOPEN_HISTORY_INVALID');
   }
@@ -167,14 +167,14 @@ async function runCancelRecoveryFlow(owner: ElectronDevOwner, manuscriptId: stri
       context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: expectedSha256, buffer: null, selection: null}]},
       resources: [], retrieval: null, model: {providerId: 'deepseek', modelId: 'deepseek-v4-pro', reasoningEffort: null, serviceTier: null}, sessionConfig: null, turnConfig: null,
     };
-    const preview = await invokeCoreCommand<{contextSnapshotId: string; input: {model: {providerId: string; modelId: string}}}>(owner, 'agent_prepare_writing_submission', {request}, errPrefix);
+    const preview = await invokeCoreCommand<{contextSnapshotId: string; input: {model: {providerId: string; modelId: string}}}>(owner, 'agent_prepare_workspace_submission', {request}, errPrefix);
     const model = preview.input.model;
     const scope = {conversationId, requestId, manuscriptId, contextSnapshotId: preview.contextSnapshotId};
-    const workspace = await invokeCoreCommand<{approved: boolean; turnId: string; leaseId: string; manifestHash: string}>(owner, 'agent_prepare_writing_workspace', {request: {scope, buffers: []}}, errPrefix);
+    const workspace = await invokeCoreCommand<{approved: boolean; turnId: string; leaseId: string; manifestHash: string}>(owner, 'agent_prepare_workspace', {request: {scope, buffers: []}}, errPrefix);
     if (workspace.approved !== true) throw new Error('DESKTOP_DEV_WRITING_CANCEL_WORKSPACE_NOT_APPROVED');
-    const approval = await invokeCoreCommand<{approved: boolean}>(owner, 'agent_approve_writing_workspace', {request: {scope, turnId: workspace.turnId, leaseId: workspace.leaseId, manifestHash: workspace.manifestHash}}, errPrefix);
+    const approval = await invokeCoreCommand<{approved: boolean}>(owner, 'agent_approve_workspace', {request: {scope, turnId: workspace.turnId, leaseId: workspace.leaseId, manifestHash: workspace.manifestHash}}, errPrefix);
     if (approval.approved !== true) throw new Error('DESKTOP_DEV_WRITING_CANCEL_WORKSPACE_APPROVAL_INVALID');
-    const start = await invokeCoreCommand<{turnId: string; runId: string}>(owner, 'agent_start_writing_submission', {
+    const start = await invokeCoreCommand<{turnId: string; runId: string}>(owner, 'agent_start_workspace_submission', {
       request: {conversationId, requestId, manuscriptId, contextSnapshotId: preview.contextSnapshotId, model: {providerId: model.providerId, modelId: model.modelId, revision: null}, mode: 'deepSeekNonThinking'},
     }, errPrefix);
     if (typeof start.turnId !== 'string' || typeof start.runId !== 'string') throw new Error('DESKTOP_DEV_WRITING_CANCEL_START_INVALID');
@@ -198,7 +198,7 @@ async function runCancelRecoveryFlow(owner: ElectronDevOwner, manuscriptId: stri
     const cancelled = encoded.includes('"outcome":"canceled"'), interrupted = encoded.includes('"outcome":"interrupted"');
     const terminal = encoded.includes('"type":"turnFinished"') && (cancelled || interrupted);
     if (!modelStarted || toolResult || !terminal) throw new Error('DESKTOP_DEV_WRITING_CANCEL_TERMINAL_INVALID');
-    const restored = await invokeCoreCommand<{conversationId: string; requestId: string; manuscriptId: string; turnId: string}>(owner, 'agent_restore_writing_submission', {request: {conversationId, requestId, manuscriptId}}, errPrefix);
+    const restored = await invokeCoreCommand<{conversationId: string; requestId: string; manuscriptId: string; turnId: string}>(owner, 'agent_restore_workspace_submission', {request: {conversationId, requestId, manuscriptId}}, errPrefix);
     if (restored.conversationId !== conversationId || restored.requestId !== requestId || restored.manuscriptId !== manuscriptId || restored.turnId !== start.turnId) {
       throw new Error('DESKTOP_DEV_WRITING_CANCEL_RESTORE_INVALID');
     }

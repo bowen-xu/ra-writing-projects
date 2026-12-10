@@ -16,7 +16,7 @@ export function createAgentInputQueuePreviewGateway(invoke: AgentMetadataInvoke)
   return {
     async recover(input) {
       const request = decodeAgentWritingQueueScope(input);
-      const raw = await invoke("agent_read_pending_writing_queue_preview", { request });
+      const raw = await invoke("agent_read_pending_workspace_queue_preview", { request });
       if (raw === null) return null;
       const result = decodeAgentWritingQueuePreview(raw);
       if (result.preview.conversationId !== request.conversationId || result.preview.manuscriptId !== request.manuscriptId)
@@ -25,34 +25,34 @@ export function createAgentInputQueuePreviewGateway(invoke: AgentMetadataInvoke)
     },
     async start(input) {
       const request = decodeAgentWritingQueuedStartRequest(input);
-      const result = decodeAgentWritingStartResponse(await invoke("agent_start_writing_queued_submission", { request }));
+      const result = decodeAgentWritingStartResponse(await invoke("agent_start_workspace_queued_submission", { request }));
       if (result.conversationId !== request.start.conversationId.toLowerCase()
         || result.requestId !== request.start.requestId.toLowerCase()) throw new AgentSubmissionDecodeError();
       return result;
     },
     async startStatus(input) {
       const request = decodeAgentWritingQueuedStartRequest(input);
-      const response = decodeAgentWritingQueuedStartStatusResponse(await invoke("agent_read_writing_queued_start_status", {request}));
+      const response = decodeAgentWritingQueuedStartStatusResponse(await invoke("agent_read_workspace_queued_start_status", {request}));
       if (!sameAgentWritingQueuedStartRequest(request, response.intent)) throw new AgentSubmissionDecodeError();
       return response;
     },
     async prepare(input) {
       const request = decodeAgentWritingQueuePreviewRequest(input);
-      return decodeAgentWritingQueuePrepareResult(await invoke("agent_prepare_writing_queue_preview", { request }), request);
+      return decodeAgentWritingQueuePrepareResult(await invoke("agent_prepare_workspace_queue_preview", { request }), request);
     },
     async prepareStatus(input) {
       const request = decodeAgentWritingQueuePreviewRequest(input);
-      const result = decodeAgentWritingQueuePrepareStatusResponse(await invoke("agent_read_writing_queue_preview_prepare_status", { request }));
+      const result = decodeAgentWritingQueuePrepareStatusResponse(await invoke("agent_read_workspace_queue_preview_prepare_status", { request }));
       if (!sameAgentWritingQueuePreviewRequest(request, result.intent)) throw new AgentSubmissionDecodeError();
       return result;
     },
     async cancel(input) {
       const request = decodeAgentWritingQueueCancelRequest(input);
-      return decodeAgentWritingQueueCancelResult(await invoke("agent_cancel_writing_queue_preview", { request }), request);
+      return decodeAgentWritingQueueCancelResult(await invoke("agent_cancel_workspace_queue_preview", { request }), request);
     },
     async cancelStatus(input) {
       const request = decodeAgentWritingQueueCancelRequest(input);
-      const result = decodeAgentWritingQueueCancelStatusResponse(await invoke("agent_read_writing_queue_preview_cancel_status", { request }));
+      const result = decodeAgentWritingQueueCancelStatusResponse(await invoke("agent_read_workspace_queue_preview_cancel_status", { request }));
       if (Object.keys(request).some(field => request[field as keyof AgentWritingQueueCancelRequest]
         !== result.intent[field as keyof AgentWritingQueueCancelRequest])) throw new AgentSubmissionDecodeError();
       return result;

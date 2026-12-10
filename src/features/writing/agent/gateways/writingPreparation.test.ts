@@ -12,7 +12,7 @@ it("uses one read-only ordinary status RPC with the whole original request and r
   const invoke = vi.fn(async (_command: string, _args: Record<string, unknown>): Promise<unknown> => golden.ordinary);
   const value = await createAgentSubmissionGateway(invoke).prepareWritingStatus(request());
   expect(value.status).toMatchObject({type: "committed", proof: {sqlFence: "0", result: null}});
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_writing_submission_prepare_status", {request: request()});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_workspace_submission_prepare_status", {request: request()});
 });
 it("freezes the complete ordinary intent before transport, even when its caller changes buffers and text", async () => {
   let finish!: (value: unknown) => void;
@@ -21,12 +21,12 @@ it("freezes the complete ordinary intent before transport, even when its caller 
   const expected = decodeAgentWritingPrepareRequest(caller), work = createAgentSubmissionGateway(invoke).prepareWritingStatus(caller);
   caller.text = "later text"; caller.context.files[0]!.buffer.text = "later buffer"; caller.context.manuscriptId = other;
   finish({schemaVersion: 1, intent: expected, status: {type: "notFound"}}); expect((await work).intent).toEqual(expected);
-  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_writing_submission_prepare_status", {request: expected});
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_workspace_submission_prepare_status", {request: expected});
 });
 it("uses the exact manual request and original W as separate native arguments, with no implicit start or restore", async () => {
   const invoke = vi.fn(async (_command: string, _args: Record<string, unknown>): Promise<unknown> => golden.compact);
   expect((await createAgentCompactionGateway(invoke).prepareWritingStatus(compact())).status.type).toBe("committed");
-  const original = compact(); expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_writing_compaction_prepare_status", {request: original.request, expectedRevision: original.expectedRevision});
+  const original = compact(); expect(invoke).toHaveBeenCalledExactlyOnceWith("agent_read_workspace_compaction_prepare_status", {request: original.request, expectedRevision: original.expectedRevision});
 });
 it("does not accept a different complete ordinary echo even when its NotFound result is valid", async () => {
   const original = request();
@@ -55,8 +55,8 @@ it("passes real native Unconfirmed and structured storage diagnostics without ex
 it("ordinary and manual prepare writes each retain their original native shape and validated frozen scope", async () => {
   const ordinaryInvoke = vi.fn(async (_command: string, _args: Record<string, unknown>): Promise<unknown> => golden.ordinary.status.result);
   expect((await createAgentSubmissionGateway(ordinaryInvoke).prepareWriting(request())).input.text).toBe(request().text);
-  expect(ordinaryInvoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_writing_submission", {request: request()});
+  expect(ordinaryInvoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_workspace_submission", {request: request()});
   const manualInvoke = vi.fn(async (_command: string, _args: Record<string, unknown>): Promise<unknown> => golden.compact.status.result);
   expect((await createAgentCompactionGateway(manualInvoke).prepareWriting(compact())).expectedRevision).toBe(compact().expectedRevision);
-  expect(manualInvoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_writing_compaction", {request: compact().request, expectedRevision: compact().expectedRevision});
+  expect(manualInvoke).toHaveBeenCalledExactlyOnceWith("agent_prepare_workspace_compaction", {request: compact().request, expectedRevision: compact().expectedRevision});
 });

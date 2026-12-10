@@ -22,5 +22,5 @@ export const writingSuccessorToolGateway: WritingSuccessorToolGateway = {
       receive(structuredClone(request));
     } catch { /* Invalid events cannot authorize a workspace. */ }
   }),
-  report: result => invoke("agent_report_writing_successor_workspace", { result }),
+  report: result => invoke("agent_report_workspace_successor", { result }),
 };

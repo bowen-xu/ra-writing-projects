@@ -169,7 +169,7 @@ function preparation(payload: JsonValue): Preparation {
     expectedEpoch: stated.expectedEpoch == null ? null : string(stated, "expectedEpoch", "纪元标识无效。"),
     request: {
       text: string(request, "text", "提交文本无效。"),
-      manuscript: string(context, "manuscriptId", "稿件标识无效"),
+      manuscript: typeof context.resourceId === "string" ? context.resourceId : string(context, "manuscriptId", "稿件标识无效"),
       sessionConfig: request.sessionConfig === undefined || request.sessionConfig === null ? null : object(request.sessionConfig, "会话配置无效。") as JsonValue,
       turnConfig: request.turnConfig === undefined || request.turnConfig === null ? null : object(request.turnConfig, "回合配置无效。") as JsonValue,
       userInput: list(request, "userInput", "提交输入无效。"),

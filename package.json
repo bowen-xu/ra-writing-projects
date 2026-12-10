@@ -44,7 +44,6 @@
     "@research-assistant/core": "0.1.0",
     "@research-assistant/data": "0.1.0",
     "@research-assistant/workbench-sdk": "0.1.0",
-    "@research-assistant/writing": "0.1.0",
     "cborg": "7.0.0",
     "citeproc": "2.4.63",
     "data-uri-to-buffer": "4.0.1",

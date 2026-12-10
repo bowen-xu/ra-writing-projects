@@ -1,4 +1,4 @@
-import type {PublicationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {PublicationInput} from "./sdk-contracts/writing-bibliography.mts";
 
 export type RegenerationDecision = ReturnType<typeof bibliographyRegenerationDecision>;
 

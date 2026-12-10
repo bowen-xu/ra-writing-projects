@@ -3,7 +3,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {expect, it, vi} from "vitest";
 import type {PluginTransport, PluginTransportRequest} from "@research-assistant/workbench-sdk/transport";
-import fixture from "../../../../../../ra-workbench-sdk/packages/writing/fixtures/document-checkpoint-v1.json";
+import fixture from "./__fixtures__/document-checkpoint-v1.json";
 import {BACKEND_WRITE_OPERATIONS} from "./transportWritingGateway";
 import {createTransportWritingCheckpointGateway} from "./writingCheckpointGateway";
 import {createTransportWritingNoteAssetGateway} from "./writingNoteAssetGateway";
@@ -11,9 +11,25 @@ import {createTransportWritingNoteAssetGateway} from "./writingNoteAssetGateway"
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = (relative: string): string => readFileSync(path.resolve(here, relative), "utf8");
 /** The write operations served by their own gateways rather than the main one. */
-const GATEWAY_WRITES = {checkpoint: "save_runtime_writing_document_checkpoint", noteAsset: "import_runtime_writing_note_asset"} as const;
-const GATEWAYS = ["features/writing/gateway/transportWritingGateway.ts", "features/writing/gateway/writingCheckpointGateway.ts",
-  "features/writing/gateway/writingNoteAssetGateway.ts"];
+const GATEWAY_WRITES = {
+  checkpoint: "save_runtime_writing_document_checkpoint",
+  noteAsset: "import_runtime_writing_note_asset",
+  gitInit: "initialize_runtime_manuscript_git_repository",
+  gitCreateBranch: "create_runtime_manuscript_git_branch",
+  gitDeleteBranch: "delete_runtime_manuscript_git_branch",
+  gitCreateVersion: "create_runtime_manuscript_git_version",
+  gitRestoreVersion: "restore_runtime_manuscript_git_version",
+  worktreeList: "list_runtime_git_worktrees",
+  worktreeCreate: "create_runtime_git_worktree",
+  worktreeRemove: "remove_runtime_git_worktree",
+} as const;
+const GATEWAYS = [
+  "features/writing/gateway/agentCompileResultGateway.ts",
+  "features/writing/gateway/transportWritingGateway.ts",
+  "features/writing/gateway/writingCheckpointGateway.ts",
+  "features/writing/gateway/writingGitGateways.ts",
+  "features/writing/gateway/writingNoteAssetGateway.ts",
+];
 
 it("requests a request id for exactly the write operations the backend declares", () => {
   const spec = source("../../../../backend/src/operation-specs.ts");

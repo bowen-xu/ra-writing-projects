@@ -34,7 +34,7 @@ it("decodes frozen input and rejects unknown fields, invalid identities, kinds a
   for (const patch of [{ schemaVersion: 2 }, { requestId: "bad" }, { credentials: "secret" }, { input: { ...preview().input, images: [] } }]) {
     expect(() => decodeAgentSubmissionPreview({ ...preview(), ...patch })).toThrow();
   }
-  for (const context of [[{ ...preview().input.context[0], kind: "image" }], [preview().input.context[0], preview().input.context[0]]]) {
+  for (const context of [[{ ...preview().input.context[0], kind: "" }], [preview().input.context[0], preview().input.context[0]]]) {
     expect(() => decodeAgentSubmissionPreview({ ...preview(), input: { ...preview().input, context } })).toThrow();
   }
 });

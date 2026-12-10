@@ -12,7 +12,7 @@ const sdkLeaves = new Set([
 ]);
 const bareModules: Readonly<Record<string, string>> = {
   "@research-assistant/core/agent": "core-agent", "@research-assistant/core/citation": "core-citation",
-  "@research-assistant/core/document-review": "core-document-review", "@research-assistant/core/literature": "core-literature",
+  "@research-assistant/core/document-review": "core-document-review", "@research-assistant/core/source": "core-source",
   "@research-assistant/core/notes": "core-notes", "@research-assistant/core/hbs": "core-hbs", "@research-assistant/data/hbs": "data-hbs",
   "@codemirror/state": "codemirror-state", "@codemirror/view": "codemirror-view", "@codemirror/merge": "codemirror-merge",
   "@codemirror/commands": "codemirror-commands", "@codemirror/search": "codemirror-search", "@codemirror/language": "codemirror-language",

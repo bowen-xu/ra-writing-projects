@@ -31,7 +31,7 @@ try {
   profile = {root, packagesDir, packageKey: staged.package_.packageKey,
     installed: [{pluginId: 'writing_projects', packageKey: staged.package_.packageKey}]};
 } finally {await staged[Symbol.asyncDispose]();}
-const discovery = new RuntimePluginCatalog(packagesDir).withNativeWritingPreview(true);
+const discovery = new RuntimePluginCatalog(packagesDir);
 try {assert.equal((await discovery.discover()).packages[0]?.packageKey, profile.packageKey);}
 finally {await discovery[Symbol.asyncDispose]();}
 
@@ -111,7 +111,7 @@ try {
   const first = await create('Directory first'), second = await create('Directory second');
   for (const [id, title] of [[first, 'Directory first'], [second, 'Directory second']] as const) {
     const reply = await callOp(runtime.context, runtime.packageKey, 'list_context_manuscripts', {question: 'title', id});
-    assert.deepEqual(reply, {ok: true, value: {manuscripts: [{id, title}]}});
+    assert.deepEqual(reply, {ok: true, value: {directories: [{id, title}]}});
   }
   save('direct-payload-both-manuscripts');
   const guard = await runtime.store.connection();
@@ -149,7 +149,7 @@ try {
   sessions = await AgentSessionService.fromAppStore(runtime.store);
   catalog = SqliteConversationCatalog.fromAppStore(runtime.store);
   restoreSql = await observeSql(runtime); events.length = 0;
-  assert.equal((await readDirectory(runtime.store, conversation))?.manuscriptId, second);
+  assert.equal((await readDirectory(runtime.store, conversation))?.resourceId, second);
   assert.equal((await readDirectory(runtime.store, conversation))?.title, 'Directory second'); save('cold-reopen-saved-binding');
   assert.equal((await change(second, first))?.title, 'Directory first');
   doubleRead(); save('cold-reopen-change-both-questions');

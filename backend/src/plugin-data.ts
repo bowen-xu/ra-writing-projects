@@ -7,6 +7,7 @@ import {WRITING_STATEMENTS} from "./statement-specs.ts";
 import {WRITING_BACKEND_OPERATIONS} from "./operation-specs.ts";
 
 export const WRITING_ADOPTED_TABLES: readonly string[] = [
+  "agent_git_workspaces",
   "citation_bindings",
   "managed_bibliographies",
   "manuscript_bibliography_entries",

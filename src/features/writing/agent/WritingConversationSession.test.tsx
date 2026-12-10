@@ -13,7 +13,7 @@ const shared = {id: "conversation", title: "Title", archived: false, open: true,
 describe("writing session contribution", () => {
   it("assigns the package's declared kind to the same implementation as the legacy session", () => {
     const kind = WRITING_AGENT.submissionKinds[0].kind;
-    const old = WritingConversationSession({...shared, directory: {manuscriptId: "project-a", title: "Project", path: "/project"}});
+    const old = WritingConversationSession({...shared, directory: {resourceId: "project-a", title: "Project", path: "/project"}});
     const modern = WritingBoundConversationSession({...shared, binding: {kind, resourceId: "project-a"}});
     expect(modern.type).toBe(old.type);
     expect(modern.props).toEqual(old.props);

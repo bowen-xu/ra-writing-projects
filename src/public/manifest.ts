@@ -10,7 +10,7 @@ export const writingProjectsManifest = {
   dependencies: { required: [], optional: [{ id: "literature_library", apiVersion: 1 }] },
   provides: [{ id: "writing.projects", version: 1 }, { id: "writing.note-catalog", version: 1 }, { id: "project.sources", version: 1 }],
   consumes: {
-    required: ["core.workbench", "core.workbench.writing-frontend", "core.workbench.writing-runtime", "core.notes", "core.editor", "core.hbs", "core.agent", "core.agent.tools", "core.agent.writing-dispatch-admission", "core.agent.writing-compaction-retirement", "core.resources", "core.pdf", "core.models", "core.git", "core.platform"]
+    required: ["core.workbench", "core.workbench.workspace-frontend", "core.workbench.workspace-runtime", "core.notes", "core.editor", "core.hbs", "core.agent", "core.agent.tools", "core.agent.workspace-dispatch-admission", "core.agent.workspace-compaction-retirement", "core.resources", "core.pdf", "core.models", "core.git", "core.platform"]
       .map(id => ({ id, version: 1, provider: "core" })),
     optional: [{ id: "source.citations", version: 1 },
       ...["core.agent.skills", "core.agent.mcp"].map(id => ({id, version: 1, provider: "core"}))],

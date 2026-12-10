@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { WritingCheckpointRecord } from "../../../domain/writing/index";
-import fixture from "../../../../../../ra-workbench-sdk/packages/writing/fixtures/document-checkpoint-v1.json";
-import receiptFixture from "../../../../../../ra-workbench-sdk/packages/writing/fixtures/document-checkpoint-editor-receipt-v1.json";
+import fixture from "./__fixtures__/document-checkpoint-v1.json";
+import receiptFixture from "./__fixtures__/document-checkpoint-editor-receipt-v1.json";
 import { createMemoryWritingCheckpointGateway } from "./writingCheckpointGateway";
 
 it("restores the original receipt even when the current text and baseline have changed", async () => {

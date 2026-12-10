@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import type {PublicationDecision, PublicationProof, SourceStat} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {PublicationDecision, PublicationProof, SourceStat} from "./sdk-contracts/writing-bibliography.mts";
 
 // Keep this byte layout in lockstep with the original Rust proof producer.
 // The SQL strings are the four reviewed queries, without their source-file

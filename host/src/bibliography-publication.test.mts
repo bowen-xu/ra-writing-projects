@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {bibliographyRegenerationDecision} from "./bibliography-regeneration.mts";
-import type {BibliographyStatus} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
-import type {PublicationInput} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {BibliographyStatus} from "./sdk-contracts/writing-project.mts";
+import type {PublicationInput} from "./sdk-contracts/writing-bibliography.mts";
 
 const status = (contentHash: string | null): BibliographyStatus => ({relativePath: "references.bib", contentHash, generatedAt: null, status: "ready", warnings: []});
 const input = (overrides: Partial<Extract<PublicationInput, {readonly kind: "regeneration"}>> = {}): Extract<PublicationInput, {readonly kind: "regeneration"}> => ({

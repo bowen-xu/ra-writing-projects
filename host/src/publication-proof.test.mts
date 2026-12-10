@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {bibliographyProofDecision} from "./publication-proof.mts";
-import type {PublicationProof} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-bibliography.js";
+import type {PublicationProof} from "./sdk-contracts/writing-bibliography.mts";
 
 const base: PublicationProof = {
   root: "/tmp/proj",

@@ -22,9 +22,9 @@ import {JsonCredentialStore} from '../../../../ra-workbench/services/core/src/ai
 import {AgentModelResolver} from '../../../../ra-workbench/services/core/src/agent/model.mts';
 import {AgentSessionService} from '../../../../ra-workbench/services/core/src/agent/service.mts';
 import {PluginDataError} from '../../../../ra-workbench/services/core/src/plugin-data/errors.mts';
-import * as execution from '../../../../ra-workbench/services/core/src/agent/writing-submission/execution.mts';
-import * as submission from '../../../../ra-workbench/services/core/src/agent/writing-submission.mts';
-import * as writingQueue from '../../../../ra-workbench/services/core/src/agent/writing-queue.mts';
+import * as execution from '../../../../ra-workbench/services/core/src/agent/workspace-submission/execution.mts';
+import * as submission from '../../../../ra-workbench/services/core/src/agent/workspace-submission.mts';
+import * as writingQueue from '../../../../ra-workbench/services/core/src/agent/workspace-queue.mts';
 import {CommandError} from '../../../../ra-workbench/services/core/src/agent/queue-contract.mts';
 import {SqliteConversationStore} from '../../../../ra-workbench/services/core/src/agent/repository/index.mts';
 import {carried, digest, names, WaitingTransport} from '../../../../ra-workbench/services/core/tests/contracts/session-start-fixture.mts';
@@ -124,7 +124,7 @@ try {
   }
 
   // 3. A real preparation of a writing submission over the manuscript's file.
-  const preparedOnce = await submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), {
+  const preparedOnce = await submission.WorkspaceSubmissionService.fromAppStore(current().store).prepare(resolver(), {
     resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text: 'Explain', sessionConfig: null, turnConfig: null,
     model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
     context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null,
@@ -142,11 +142,11 @@ try {
   const prepareAgain = (text: string) => {
     const request = requestOf(text);
     lastRequestId = request.requestId;
-    return submission.WritingSubmissionService.fromAppStore(current().store).prepare(resolver(), request);
+    return submission.WorkspaceSubmissionService.fromAppStore(current().store).prepare(resolver(), request);
   };
   /** The preparation's own refusal, as Core gave the same refusal when it materialized the submission itself: a storage failure of the class and the cause named. */
   const refusedPreparation = (cause: unknown, kind: string, safeCause: string): boolean => {
-    assert.ok(cause instanceof submission.WritingSubmissionError && cause.kind === 'Storage', `the refusal is not the preparation's own: ${String(cause)}`);
+    assert.ok(cause instanceof submission.WorkspaceSubmissionError && cause.kind === 'Storage', `the refusal is not the preparation's own: ${String(cause)}`);
     const failure = (cause.original as {failure: {kind: string; reason: {safeCause?: string}}}).failure;
     assert.deepEqual([failure.kind, failure.reason.safeCause], [kind, safeCause]);
     return true;
@@ -194,7 +194,7 @@ try {
     } finally {await guard.close();}
   };
   const frozen = (state: Awaited<ReturnType<typeof stored>>) => JSON.stringify({submission: state.submission, workspaces: state.workspaces, binding: state.binding});
-  const restore = async () => submission.WritingSubmissionService.fromAppStore(current().store).restoreRecord(receipt);
+  const restore = async () => submission.WorkspaceSubmissionService.fromAppStore(current().store).restoreRecord(receipt);
 
   // 4. Prepared, not started.
   const prepared = await stored();
@@ -209,11 +209,11 @@ try {
   // scope is not confirmed and Core restores nothing; restored through the same package, it is again. A package that
   // cannot answer leaves the scope unconfirmed.
   ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-1'));
-  await assert.rejects(restore(), (cause: unknown) => cause instanceof submission.WritingSubmissionError && cause.kind === 'Unbound');
+  await assert.rejects(restore(), (cause: unknown) => cause instanceof submission.WorkspaceSubmissionError && cause.kind === 'Unbound');
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-1'));
   assert.deepEqual(await restore(), record, 'the submission is not restored once the package confirms the scope again');
   refusing = true;
-  await assert.rejects(restore(), (cause: unknown) => cause instanceof submission.WritingSubmissionError && cause.kind === 'Unavailable');
+  await assert.rejects(restore(), (cause: unknown) => cause instanceof submission.WorkspaceSubmissionError && cause.kind === 'Unavailable');
   assert.deepEqual(await restore(), record);
   assert.equal(frozen(await stored()), frozen(prepared), 'a refused restore changed the frozen parts');
   checks.length = 0;
@@ -224,7 +224,7 @@ try {
   const executionProfile = executionProfileForHost(record.input.model, MODE, 'Writing').withSubmissionCompaction(record.input);
   const waiting = new WaitingTransport(record.input.context[0]!.sourceId);
   transport = waiting;
-  const admitted = await execution.startTransport(submission.WritingSubmissionService.fromAppStore(store), sessions, record, executionProfile, waiting);
+  const admitted = await execution.startTransport(submission.WorkspaceSubmissionService.fromAppStore(store), sessions, record, executionProfile, waiting);
   assert.equal(admitted.kind, 'Started'); if (admitted.kind !== 'Started') assert.fail('the turn must start');
   // The turn that was waiting ends when its owner is asked to stop.
   cleanups.push(async () => {await sessions.shutdown().catch(() => undefined); await admitted.owned.task.wait().catch(() => 'settled');});
@@ -262,24 +262,24 @@ try {
   // 7. The queue is read and edited, steering admitted and the workspaces listed within a confirmed scope only. Archived
   //    through the package, the manuscript hosts no session: each entry refuses with its own refusal before Core takes
   //    its connection, having asked the package once; restored through the same package, everything is read again.
-  const service = submission.WritingSubmissionService.fromAppStore(current().store), queueRequest = {conversationId: conversation, manuscriptId: manuscriptId};
+  const service = submission.WorkspaceSubmissionService.fromAppStore(current().store), queueRequest = {conversationId: conversation, manuscriptId: manuscriptId};
   const closed = (cause: unknown) => cause instanceof CommandError && cause.kind === 'Closed', // Core's steering error is the package's class; the test reads the refusal by its code.
   steeringClosed = (cause: unknown) => cause instanceof Error && (cause as {code?: unknown}).code === 'Closed';
   // An edit states the revision it expects: the one its conversation's queue was last read with.
-  let revision = (await writingQueue.agentReadWritingInputQueue(service, queueRequest)).queue.revision;
-  assert.equal((await writingQueue.agentReadWritingInputQueue(service, queueRequest)).queue.inputs.length, 0);
+  let revision = (await writingQueue.agentReadWorkspaceInputQueue(service, queueRequest)).queue.revision;
+  assert.equal((await writingQueue.agentReadWorkspaceInputQueue(service, queueRequest)).queue.inputs.length, 0);
   const editRequest = () => new writingQueue.EditRequest(conversation, manuscriptId, randomUUID(), revision, null, {type: 'add', inputId: randomUUID(), text: 'Later', userInput: []});
   const edited = await writingQueue.edit(service, editRequest());
   assert.equal(edited.queue.inputs.length, 1); revision = edited.queue.revision;
   ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-2'));
   let asked = checks.length;
-  await assert.rejects(writingQueue.agentReadWritingInputQueue(service, queueRequest), closed);
+  await assert.rejects(writingQueue.agentReadWorkspaceInputQueue(service, queueRequest), closed);
   await assert.rejects(writingQueue.edit(service, editRequest()), closed);
   await assert.rejects(service.steer(manuscriptId, {scope: {conversation_id: conversation, turn_id: record.turn_id}, input_id: randomUUID(), text: 'Steer', user_input: [], skill_instructions: []}), steeringClosed);
   await assert.rejects(service.listWorkspaceReviews(conversation, manuscriptId, null, 10), (cause: unknown) => cause instanceof submission.workspace.Error && cause.kind === 'Submission');
   assert.equal(checks.length, asked + 4, 'an entry did not ask the package exactly once');
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-2'));
-  assert.equal((await writingQueue.agentReadWritingInputQueue(service, queueRequest)).queue.inputs.length, 1, 'the queue is not read again once the package confirms the scope');
+  assert.equal((await writingQueue.agentReadWorkspaceInputQueue(service, queueRequest)).queue.inputs.length, 1, 'the queue is not read again once the package confirms the scope');
 
   console.info(JSON.stringify({status: 'passed', writingSessionRestart: true, realPreparation: true, realStore: true, realPackage: true, unfinishedTurn: true, firstRequestRecorded: true, scopeConfirmedByPackage: true, archivedRefusedByPackage: true,
     preparationRefusals: ['unbound', 'changed', 'machinery'], participantsDeclared: WRITING_PARTICIPANTS.length,

@@ -125,7 +125,7 @@ try {
             await db.run("insert into agent_conversations(id,title) values (?1,'Context source')", [conversation]);
             record = await insertIn(db, conversation, randomUUID(), {remoteCompactionV2: null, text: 'Explain the sources', userInput: [], skillInstructions: [],
               model: {providerId: 'deepseek', modelId: 'deepseek-v4-pro', revision: null}, reasoningEffort: null, serviceTier: null,
-              context: await grants(db, [{kind: 'manuscriptFile', resourceId: manuscriptId, path: 'main.tex'}], store.writingResourceSource()),
+              context: await grants(db, [{kind: 'manuscriptFile', resourceId: manuscriptId, path: 'main.tex'}], store.workspaceResourceSource()),
               instructions: [], instructionConfigs: [], skills: []});
             await db.exec('commit');
           } catch (cause) {await db.exec('rollback'); throw cause;}
@@ -168,7 +168,7 @@ try {
         } finally {await groupGuard.close();}
         const groupRecord = {...record, input: {...record.input, context: groupContext}};
         const groupStore = store.withContextSourceProviders(providers);
-        groupStore.writingResourceSource = () => writingFixture();
+        groupStore.workspaceResourceSource = () => writingFixture();
         const groupTools = new ResourceTools(groupStore, groupRecord, null);
         const groupList = await groupTools.evaluate(call('research_list_sources', {})) as {sources: {sourceId: string; name: string}[]};
         const groupSource = groupList.sources.find(source => source.name === 'main.tex')?.sourceId;
@@ -196,7 +196,7 @@ try {
         }).providers;
         assert.ok(observedProviders);
         const observedStore = store.withContextSourceProviders(observedProviders);
-        observedStore.writingResourceSource = () => writingFixture();
+        observedStore.workspaceResourceSource = () => writingFixture();
         const observedTools = new ResourceTools(observedStore, groupRecord, null);
         const groupRead = await observedTools.runtimeSourceRead(call('research_read_source', {sourceId: groupSource}));
         assert.ok(groupRead);

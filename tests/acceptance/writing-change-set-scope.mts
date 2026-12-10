@@ -19,11 +19,11 @@ import {AgentModelResolver} from '../../../../ra-workbench/services/core/src/age
 import {AgentSessionService} from '../../../../ra-workbench/services/core/src/agent/service.mts';
 import {PluginDataError} from '../../../../ra-workbench/services/core/src/plugin-data/errors.mts';
 import {WorkspaceError as RepositoryError} from '../../../../ra-workbench/services/core/src/agent/repository/execution-workspaces.mts';
-import * as discovery from '../../../../ra-workbench/services/core/src/agent/writing-application-commands/discovery.mts';
-import * as delivery from '../../../../ra-workbench/services/core/src/agent/writing-delivery-commands.mts';
-import {Scope} from '../../../../ra-workbench/services/core/src/agent/writing-workspace-commands.mts';
-import {Error as CommandError} from '../../../../ra-workbench/services/core/src/agent/writing-workspace-commands.mts';
-import * as submission from '../../../../ra-workbench/services/core/src/agent/writing-submission.mts';
+import * as discovery from '../../../../ra-workbench/services/core/src/agent/workspace-application-commands/discovery.mts';
+import * as delivery from '../../../../ra-workbench/services/core/src/agent/workspace-delivery-commands.mts';
+import {Scope} from '../../../../ra-workbench/services/core/src/agent/workspace-commands.mts';
+import {Error as CommandError} from '../../../../ra-workbench/services/core/src/agent/workspace-commands.mts';
+import * as submission from '../../../../ra-workbench/services/core/src/agent/workspace-submission.mts';
 import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
 
 const ok = (reply: OpReply): unknown => {
@@ -57,7 +57,7 @@ const open = async (): Promise<void> => {runtime = await openProfile(profile, {c
 try {
   await open();
   const current = (): Runtime => {assert.ok(runtime !== undefined); return runtime;};
-  const store = () => current().store, service = () => submission.WritingSubmissionService.fromAppStore(store());
+  const store = () => current().store, service = () => submission.WorkspaceSubmissionService.fromAppStore(store());
   {
     const guard = await store().connection();
     try {

@@ -21,12 +21,12 @@ import {JsonCredentialStore} from '../../../../ra-workbench/services/core/src/ai
 import {AgentModelResolver} from '../../../../ra-workbench/services/core/src/agent/model.mts';
 import * as compact from '../../../../ra-workbench/services/core/src/agent/compaction-commands/preparation.mts';
 import * as trust from '../../../../ra-workbench/services/core/src/agent/instruction-trust-commands.mts';
-import * as preview from '../../../../ra-workbench/services/core/src/agent/writing-queue-preview.mts';
-import * as queued from '../../../../ra-workbench/services/core/src/agent/writing-queued-compaction.mts';
-import * as submission from '../../../../ra-workbench/services/core/src/agent/writing-submission.mts';
-import * as writingQueue from '../../../../ra-workbench/services/core/src/agent/writing-queue.mts';
-import {intoSubmissionRequest, type PrepareRequest} from '../../../../ra-workbench/services/core/src/agent/writing-commands.mts';
-import {wireRequest} from '../../../../ra-workbench/services/core/src/agent/writing-submission/prepare-owned.mts';
+import * as preview from '../../../../ra-workbench/services/core/src/agent/workspace-queue-preview.mts';
+import * as queued from '../../../../ra-workbench/services/core/src/agent/workspace-queued-compaction.mts';
+import * as submission from '../../../../ra-workbench/services/core/src/agent/workspace-submission.mts';
+import * as writingQueue from '../../../../ra-workbench/services/core/src/agent/workspace-queue.mts';
+import {intoSubmissionRequest, type PrepareRequest} from '../../../../ra-workbench/services/core/src/agent/workspace-submission-commands.mts';
+import {wireRequest} from '../../../../ra-workbench/services/core/src/agent/workspace-submission/prepare-owned.mts';
 import {LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION} from '../../backend/src/operation-specs.ts';
 import {callOp, createProfile, openProfile, type OpReply, type Runtime} from './writing-backend-harness.mts';
 
@@ -111,7 +111,7 @@ try {
   await credentials.set('deepseek', 'synthetic-writing-fixture');
   models = AgentModelResolver.fromAppStore(opened.store, credentials);
   const store = opened.store, context = opened.context, packageKey = opened.packageKey;
-  const service = (): submission.WritingSubmissionService => submission.WritingSubmissionService.fromAppStore(store);
+  const service = (): submission.WorkspaceSubmissionService => submission.WorkspaceSubmissionService.fromAppStore(store);
 
   /** Each purpose on its own: a failure is recorded and the next purpose still runs, so one run reports all of them. */
   const failures: Record<string, string> = {};
@@ -161,7 +161,7 @@ try {
   };
   /** A message queued behind a turn, as the application queues one. */
   const enqueue = async (conversation: string, text: string): Promise<{inputId: string; revision: bigint}> => {
-    const before = (await writingQueue.agentReadWritingInputQueue(service(), {conversationId: conversation, manuscriptId: manuscriptId})).queue;
+    const before = (await writingQueue.agentReadWorkspaceInputQueue(service(), {conversationId: conversation, manuscriptId: manuscriptId})).queue;
     const inputId = randomUUID();
     const edited = await writingQueue.edit(service(), new writingQueue.EditRequest(conversation, manuscriptId, randomUUID(), before.revision, null, {type: 'add', inputId, text, userInput: []}));
     return {inputId, revision: edited.queue.revision};

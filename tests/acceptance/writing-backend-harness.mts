@@ -12,7 +12,7 @@ import {RuntimeEvents} from '../../../../ra-workbench/services/core/src/runtime-
 import {AppStore} from '../../../../ra-workbench/services/core/src/storage/app-store.mts';
 import {AppStorePorts} from '../../../../ra-workbench/services/core/src/storage/ports.mts';
 import {sources} from '../../../../ra-workbench/services/core/src/app/core-sources.mts';
-import {attachPluginData, attachWritingContext, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatform} from '../../../../ra-workbench/services/core/src/app/runtime-plugins.mts';
+import {attachPluginData, configure, DIRECTORY_VARIABLE, type RuntimePluginPlatform} from '../../../../ra-workbench/services/core/src/app/runtime-plugins.mts';
 import {RuntimePluginCatalog} from '../../../../ra-workbench/services/core/src/runtime-plugins/index.mts';
 import type {PluginData} from '../../../../ra-workbench/services/core/src/plugin-data/declaration.mts';
 import {PluginDataService} from '../../../../ra-workbench/services/core/src/plugin-data/service.mts';
@@ -130,7 +130,7 @@ export async function createProfile(options: {readonly withLiterature?: boolean}
 /** A fresh catalog over the profile's packages. A closed runtime disposes
  * the catalog it was opened with, so every open discovers again. */
 async function discover(packagesDir: string): Promise<{readonly catalog: RuntimePluginCatalog; readonly listing: Awaited<ReturnType<RuntimePluginCatalog['discover']>>}> {
-  const catalog = new RuntimePluginCatalog(packagesDir).withNativeWritingPreview(true);
+  const catalog = new RuntimePluginCatalog(packagesDir);
   return {catalog, listing: await catalog.discover()};
 }
 
@@ -172,7 +172,7 @@ export async function openProfile(profile: Profile, options: {readonly compose?:
     let opened: AppStore | undefined;
     const release = async () => {
       await app.pluginData.shutdown().catch(() => undefined); await opened?.sharedAgentConnection().close().catch(() => undefined);
-      await app.literatureTrace.shutdown().catch(() => undefined); await app.nativePreview.shutdown().catch(() => undefined); projection.close();
+      projection.close();
       await app.catalog[Symbol.asyncDispose]().catch(() => undefined);
       if (prior === undefined) delete process.env[DIRECTORY_VARIABLE]; else process.env[DIRECTORY_VARIABLE] = prior;
     };
@@ -183,7 +183,7 @@ export async function openProfile(profile: Profile, options: {readonly compose?:
         AppStorePorts.withEvents(new RuntimeEvents(() => {}), attached),
       );
       app.pluginData.attach(opened);
-      const store = await attachWritingContext(app, opened), dataService = app.pluginData, catalog = app.catalog;
+      const store = opened, dataService = app.pluginData, catalog = app.catalog;
       for (const pkg of profile.installed) {
         const schema = store.pluginSchema(pkg.pluginId);
         assert.equal(schema?.kind, 'ready', schema?.kind === 'refused' ? `${schema.error.code}: ${JSON.stringify(schema.error.details)}` : 'ready');

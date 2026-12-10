@@ -1,4 +1,4 @@
-import type {WritingNoteCatalogGateway} from "@research-assistant/data/notes";
+import type { WritingNoteCatalogGateway } from "./writingCatalogCodecs";
 /** Record persistence belongs to the preview database owner, not an editor cache. */
 export const writingRecordStores = ["writingProjects", "writingFiles", "writingBodies", "writingSessions", "writingDrafts"] as const;
 /** Keep the v2 store definition unchanged; checkpoints were added in v4. */

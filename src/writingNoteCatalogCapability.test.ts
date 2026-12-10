@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import type {PluginActivationContext, PluginCapabilityContribution} from "@research-assistant/workbench-sdk/activation";
 import type {WritingGateway} from "./public/writingGateway";
-import type {WritingNoteCatalogGateway} from "@research-assistant/data/notes";
+import type { WritingNoteCatalogGateway } from "./features/writing/storage/writingCatalogCodecs";
 import {activate, configuration, writingProjectsManifest} from "./index";
 import {createWritingNoteCatalogCapability} from "./writingNoteCatalogCapability";
 

@@ -2,7 +2,7 @@ import {decodeWritingNoteCatalogPage, decodeWritingNoteCatalogPreparation} from 
 import {NOTE_CATALOG_COLLATION_VERSION, NOTE_CATALOG_UTF8_ORDER_VERSION, NOTE_SEARCH_GRAM_VERSION, NotesGatewayError,
   catalogRequest, catalogTransactionDone, queryBrowserNoteCatalogSnapshot, validateNoteCatalogQuery, loadBrowserNoteCatalogRuntime,
   type NoteCatalogRuntime} from "@research-assistant/workbench-sdk/note-catalog-storage";
-import type {WritingNoteCatalogGateway} from "@research-assistant/data/notes";
+import type { WritingNoteCatalogGateway } from "./writingCatalogCodecs";
 import type {WritingRecordChange} from "./browserWritingRecords";
 import {decodeWritingBody, decodeWritingFile} from "./writingRecordCodec";
 import {projectWritingCatalogContent, type WritingCatalogContent} from "./writingCatalogProjection";

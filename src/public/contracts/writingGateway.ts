@@ -3,7 +3,7 @@ import type { Manuscript, ManuscriptDraft, ManuscriptFile, ManuscriptFileContent
 
 export interface WritingGateway {
   /** Read-only source of the unified note catalog; absent capabilities fail explicitly. */
-  readonly noteCatalog?: import("@research-assistant/data/notes").WritingNoteCatalogGateway;
+  readonly noteCatalog?: import("../../features/writing/storage/writingCatalogCodecs").WritingNoteCatalogGateway;
   rekeyCitations(manuscriptId: string, assignments: readonly import("../../domain/writing/index").CitationKeyAssignment[]): Promise<import("./citationKeyMigration").CitationKeyMigration>;
   listBibliographyEntries(manuscriptId: string, includeUnusedAutomatic?: boolean): Promise<readonly import("../../domain/writing/index").ProjectBibliographyEntry[]>;
   removeUnusedImportedBibliographyEntries(manuscriptId: string): Promise<number>;

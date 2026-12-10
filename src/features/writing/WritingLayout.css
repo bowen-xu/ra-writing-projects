@@ -35,7 +35,9 @@
 .writing-pdf-host { min-height: 0; overflow: hidden; }
 .writing-pdf-host[hidden] { display: none; }
 .writing-pdf-host > .manuscript-pdf-preview { height: 100%; }
+.app-shell[data-editor-focused="true"],
 .app-shell[data-writing-focused="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.app-shell[data-editor-focused="true"] > .app-sidebar,
 .app-shell[data-writing-focused="true"] > .app-sidebar { display: none; }
 .writing-workbench[data-focused="true"] .writing-narrow-tabs button:first-child { display: none; }
 .writing-toolbar[data-focused="true"] .save-state { display: inline; }

@@ -1,5 +1,5 @@
 import { expect,it,vi } from "vitest";
-import type { LiteratureItem } from "@research-assistant/core/literature";
+import type { LiteratureItem } from "../../../domain/bibliography/literature";
 import type { ProjectBibliographyEntry } from "../../../domain/writing/index";
 import type {LiteratureInteroperability} from "../literatureCapability";
 import type { WritingGateway } from "../gateway";

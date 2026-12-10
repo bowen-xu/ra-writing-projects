@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {expect,it,vi} from "vitest";
-import type {LiteratureItem} from "@research-assistant/core/literature";
+import type {LiteratureItem} from "../../../../../src/domain/bibliography/literature";
 import {createRecordWritingGateway} from "@research-assistant/writing-projects-preview/record-writing-gateway";
 import type {WritingGateway} from "@research-assistant/writing-projects-preview/writing-gateway";
 import {writingFileKey} from "../../../../../src/public/writingStorage";

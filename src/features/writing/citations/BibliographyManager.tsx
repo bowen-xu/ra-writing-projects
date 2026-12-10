@@ -1,9 +1,9 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
-import { LITERATURE_TYPE_OPTIONS } from "@research-assistant/core/literature";
-import { applyLiteratureCreatorInput, createLiteratureCreatorInput } from "@research-assistant/core/literature";
+import { LITERATURE_TYPE_OPTIONS } from "../../../domain/bibliography/literature";
+import { applyLiteratureCreatorInput, createLiteratureCreatorInput } from "../../../domain/bibliography/literature";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
-import type { LiteratureDraft, LiteratureMetadataPatch } from "@research-assistant/core/literature";
+import type { LiteratureDraft, LiteratureMetadataPatch } from "../../../domain/bibliography/literature";
 import type { ProjectBibliographyEntry } from "../../../domain/writing/index";
 import type {LiteratureInteroperability} from "../literatureCapability";
 import { notify } from "@research-assistant/workbench-sdk/feedback";

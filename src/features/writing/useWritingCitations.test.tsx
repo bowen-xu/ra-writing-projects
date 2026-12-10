@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { parseBibtex } from "@research-assistant/core/citation";
-import type { LiteratureItem } from "@research-assistant/core/literature";
+import { parseBibtex } from "../../domain/bibliography/citation";
+import type { LiteratureItem } from "../../domain/bibliography/literature";
 import type { CitationCandidate } from "../../domain/writing/index";
 import type {LiteratureInteroperability} from "./literatureCapability";
 import type { WritingGateway } from "./gateway";

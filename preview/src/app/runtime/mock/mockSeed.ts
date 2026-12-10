@@ -1,4 +1,4 @@
-import type { LiteratureItem } from "@research-assistant/core/literature";
+import type { LiteratureItem } from "../../../../../src/domain/bibliography/literature";
 import { noteBlockId } from "@research-assistant/core/notes";
 import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";

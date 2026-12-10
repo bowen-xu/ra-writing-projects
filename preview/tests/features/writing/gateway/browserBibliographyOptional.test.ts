@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {expect, it, vi} from "vitest";
 import {parseManuscriptPath, type ManuscriptFileContent} from "../../../../../src/domain/writing/index";
-import type {LiteratureItem} from "@research-assistant/core/literature";
+import type {LiteratureItem} from "../../../../../src/domain/bibliography/literature";
 import {createBrowserBibliography} from "@research-assistant/writing-projects-preview/browser-bibliography";
 
 const availability = vi.hoisted(() => ({available: true, get: vi.fn(), list: vi.fn()}));

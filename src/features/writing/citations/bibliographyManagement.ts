@@ -1,4 +1,4 @@
-import type { LiteratureDraft, LiteratureItem } from "@research-assistant/core/literature";
+import type { LiteratureDraft, LiteratureItem } from "../../../domain/bibliography/literature";
 import type { ProjectBibliographyEntry } from "../../../domain/writing/index";
 import type {LiteratureInteroperability} from "../literatureCapability";
 import type { WritingGateway } from "../gateway";

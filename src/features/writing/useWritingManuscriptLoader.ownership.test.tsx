@@ -2,7 +2,7 @@
 import {act, useCallback, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {expect, it, vi} from "vitest";
-import {emptyLiteratureDraft} from "@research-assistant/core/literature";
+import {emptyLiteratureDraft} from "../../domain/bibliography/literature";
 import {parseManuscriptPath, type CitationBinding, type Manuscript, type ManuscriptFile} from "../../domain/writing/index";
 import {useWritingManuscriptLoader} from "./useWritingManuscriptLoader";
 import {useWritingSourceIndex} from "./useWritingSourceIndex";

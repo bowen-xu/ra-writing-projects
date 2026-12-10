@@ -1,4 +1,4 @@
-import { exportLiterature, parseBibtex } from "@research-assistant/core/citation";
+import { exportLiterature, parseBibtex } from "../../../domain/bibliography/citation";
 import { createStableCitationKey, isValidCitationKey, parseManuscriptPath, retainedBibliographyKeys, type BibliographyEntryInput, type CitationBinding, type ManuscriptFileContent, type ProjectBibliographyEntry } from "../../../domain/writing/index";
 import {getOptionalLiteratureGateway} from "../literatureCapability";
 const getLiteratureGateway = () => {const port = getOptionalLiteratureGateway(); if (!port) throw new Error("literature_citations_unavailable：文献插件未装配；原引用和稿内书目已保留。"); return port;};

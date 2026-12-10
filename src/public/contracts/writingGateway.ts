@@ -8,7 +8,7 @@ export interface WritingGateway {
   listBibliographyEntries(manuscriptId: string, includeUnusedAutomatic?: boolean): Promise<readonly import("../../domain/writing/index").ProjectBibliographyEntry[]>;
   removeUnusedImportedBibliographyEntries(manuscriptId: string): Promise<number>;
   linkBibliographyEntry(manuscriptId: string, entryId: string, literatureItemId: string): Promise<void>;
-  updateBibliographyEntry(manuscriptId: string, entryId: string, expectedBibtex: string, draft: import("@research-assistant/core/literature").LiteratureDraft): Promise<void>;
+  updateBibliographyEntry(manuscriptId: string, entryId: string, expectedBibtex: string, draft: import("../../domain/bibliography/literature").LiteratureDraft): Promise<void>;
   listManuscripts(): Promise<readonly Manuscript[]>;
   createManuscript(draft: ManuscriptDraft): Promise<Manuscript>;
   duplicateManuscript?(manuscriptId: string): Promise<Manuscript>;

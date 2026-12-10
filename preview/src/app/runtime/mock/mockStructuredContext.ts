@@ -1,6 +1,6 @@
 import type { AgentContextPart, AgentContextSelection, AgentContextState } from "@research-assistant/core/agent";
 import type { AiEvidenceItem } from "@research-assistant/core/ai";
-import type { LiteratureItem } from "@research-assistant/core/literature";
+import type { LiteratureItem } from "../../../../../src/domain/bibliography/literature";
 import { READING_TEMPLATE_CATALOG_ID, type StructuredResource } from "@research-assistant/core/structured-resources";
 
 /** Same scoped authority as native generation: frozen sources, writable target, pinned template. */

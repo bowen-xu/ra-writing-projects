@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import {emptyLiteratureDraft} from "@research-assistant/core/literature";
+import {emptyLiteratureDraft} from "../../../domain/bibliography/literature";
 import type {ProjectBibliographyEntry} from "../../../domain/writing/index";
 import type {WritingGateway} from "../gateway";
 import {BibliographyManager} from "./BibliographyManager";

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { planCitationKeys, rewriteCitationKeys, citationSuffix } from "./citationKeys";
 import type { ProjectBibliographyEntry } from "./citationBinding";
-import { emptyLiteratureDraft } from "@research-assistant/core/literature";
+import { emptyLiteratureDraft } from "../bibliography/literature";
 
 const entry = (id: string, key: string): ProjectBibliographyEntry => ({id,manuscriptId:"m",citationKey:key,baseKey:"xu2026vision",originalKey:key,originalBibtex:"",bibtexEntry:"",imported:emptyLiteratureDraft(),current:emptyLiteratureDraft(),libraryItem:null,paths:[]});
 it("suffixes every colliding live identity and restores the singleton name", () => {

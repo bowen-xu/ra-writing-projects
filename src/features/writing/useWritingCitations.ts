@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
-import { exportLiterature } from "@research-assistant/core/citation";
+import { exportLiterature } from "../../domain/bibliography/citation";
 import { isWritingNotePath, createStableCitationKey, type BibliographyStatus, type CitationBinding, type CitationCandidate, type CitationScope, type ManuscriptFile } from "../../domain/writing/index";
 import type {LiteratureInteroperability} from "./literatureCapability";
 import type { WritingGateway } from "./gateway";

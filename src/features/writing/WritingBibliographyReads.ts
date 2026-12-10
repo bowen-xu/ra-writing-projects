@@ -1,6 +1,6 @@
 import type {WritingGateway} from "./gateway";
 import type {LiteratureInteroperability} from "./literatureCapability";
-import {exportLiterature} from "@research-assistant/core/citation";
+import {exportLiterature} from "../../domain/bibliography/citation";
 import type {CitationBinding} from "../../domain/writing/index";
 
 interface BibliographyRead {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
-import { exportLiterature } from "@research-assistant/core/citation";
-import { emptyLiteratureDraft, type LiteratureItem } from "@research-assistant/core/literature";
+import { exportLiterature } from "../../../../../src/domain/bibliography/citation";
+import { emptyLiteratureDraft, type LiteratureItem } from "../../../../../src/domain/bibliography/literature";
 import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { createBrowserWritingGateway } from "@research-assistant/writing-projects-preview/browser-writing-gateway";
 import { createExclusiveWritingGateway } from "@research-assistant/writing-projects-preview/exclusive-writing-gateway";

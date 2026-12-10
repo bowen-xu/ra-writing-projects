@@ -1,5 +1,5 @@
 import type { ManuscriptPath } from "./manuscriptPath";
-import type { LiteratureDraft, LiteratureItem } from "@research-assistant/core/literature";
+import type { LiteratureDraft, LiteratureItem } from "../bibliography/literature";
 
 export interface ProjectBibliographyEntry {
   readonly id: string;

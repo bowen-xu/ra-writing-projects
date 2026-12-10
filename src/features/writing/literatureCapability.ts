@@ -1,4 +1,4 @@
-import type {LiteratureDraft, LiteratureItem, LiteratureMetadataPatch} from "@research-assistant/core/literature";
+import type {LiteratureDraft, LiteratureItem, LiteratureMetadataPatch} from "../../domain/bibliography/literature";
 import {getOptionalCapability} from "@research-assistant/workbench-sdk/domain-capabilities";
 
 /** The writing plugin consumes this versioned citation capability when a provider is available. */

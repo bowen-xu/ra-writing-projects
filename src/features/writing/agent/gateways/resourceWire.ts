@@ -17,7 +17,6 @@ const RESOURCE_OBJECT_KINDS = new Set([
 const PASSTHROUGH_REQUEST_COMMANDS = new Set([
   "agent_read_workspace_instruction_trust",
   "agent_update_workspace_instruction_trust",
-  "agent_read_pending_workspace_queue_preview",
 ]);
 
 const PASSTHROUGH_RESPONSE_COMMANDS = new Set([

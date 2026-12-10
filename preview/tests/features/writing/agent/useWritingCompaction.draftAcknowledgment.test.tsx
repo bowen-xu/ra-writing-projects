@@ -2,9 +2,9 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import {agentWritingCompactionStartRequest, decodeAgentEvent, type AgentSubmissionPreview, type AgentStartResponse, type AgentWritingCompactionPrepareRequest,
-  type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse} from "@research-assistant/core/agent";
-import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent";
+import { decodeAgentEvent, type AgentSubmissionPreview, type AgentStartResponse, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
+import { agentWritingCompactionStartRequest, type AgentWritingCompactionPrepareRequest } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentWritingCompactionGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import raw from "../../../fixtures/agent-compaction-completed-v1.json";
 import {ConversationDraftStore, conversationDraftKey} from "@research-assistant/workbench-preview/conversation-draft-store";
 import {localConversationDraftPersistence} from "@research-assistant/workbench-preview/conversation-draft-persistence";

@@ -1,5 +1,5 @@
 import {expect, it} from "vitest";
-import {decodeAgentWritingPrepareRequest} from "@research-assistant/core/agent";
+import { decodeAgentWritingPrepareRequest } from "../contracts/index";
 import {writingPreparationRejection} from "./writingPreparationRejection";
 const c = "11111111-1111-4111-8111-111111111111", m = "22222222-2222-4222-8222-222222222222", r = "33333333-3333-4333-8333-333333333333";
 const request = decodeAgentWritingPrepareRequest({conversationId: c, requestId: r, text: "original", context: {manuscriptId: m, files: []}});

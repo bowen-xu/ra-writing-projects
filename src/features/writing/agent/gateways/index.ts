@@ -46,3 +46,24 @@ export const agentEditorRestorationGateway = runtimeWritingAgentGateway("agentEd
 export function getAgentUndoEditorRestorationGateway(scope: AgentApplicationScope): ReturnType<typeof createAgentUndoEditorRestorationGateway> {
   return resolveWritingAgentGateway("getAgentUndoEditorRestorationGateway", (value: AgentApplicationScope) => createAgentUndoEditorRestorationGateway(invokeWritingAgentCommand, value))(scope);
 }
+
+import { createAgentWritingQueuedCompactionGateway } from "./queuedCompaction";
+import { createAgentQueueAdmissionsGateway } from "./queueAdmissions";
+import { createAgentInputQueuePreviewGateway } from "./inputQueuePreview";
+import { createAgentCompactionGateway } from "./compaction";
+import { createAgentSteeringRecoveryGateway } from "./steeringRecovery";
+import { createAgentSubmissionGateway } from "./writingSubmission";
+
+export * from "./queuedCompaction";
+export * from "./queueAdmissions";
+export * from "./inputQueuePreview";
+export * from "./compaction";
+export * from "./steeringRecovery";
+export * from "./writingSubmission";
+
+export const agentQueueAdmissionsGateway = runtimeWritingAgentGateway("agentQueueAdmissionsGateway", createAgentQueueAdmissionsGateway(invokeWritingAgentCommand));
+export const agentInputQueuePreviewGateway = runtimeWritingAgentGateway("agentInputQueuePreviewGateway", createAgentInputQueuePreviewGateway(invokeWritingAgentCommand));
+export const agentCompactionGateway = runtimeWritingAgentGateway("agentCompactionGateway", createAgentCompactionGateway(invokeWritingAgentCommand));
+export const agentSteeringRecoveryGateway = runtimeWritingAgentGateway("agentSteeringRecoveryGateway", createAgentSteeringRecoveryGateway(invokeWritingAgentCommand));
+export const agentSubmissionGateway = runtimeWritingAgentGateway("agentSubmissionGateway", createAgentSubmissionGateway(invokeWritingAgentCommand));
+export { createAgentWritingQueuedCompactionGateway };

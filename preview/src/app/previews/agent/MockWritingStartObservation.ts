@@ -1,5 +1,5 @@
-import {applyAgentEvents, createAgentConversationProjection, decodeAgentWritingStartResponse,
-  type AgentSubmissionPreview, type AgentWritingStartRequest, type AgentWritingStartResponse, type AgentWritingStartObservation} from "@research-assistant/core/agent";
+import { applyAgentEvents, createAgentConversationProjection, decodeAgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingStartRequest, type AgentWritingStartResponse } from "@research-assistant/core/agent";
+import { type AgentWritingStartObservation } from "../../../../../src/features/writing/agent/contracts/index";
 import type {AgentSessionGateway} from "@research-assistant/data/agent";
 
 export function mockWritingStartUnconfirmed(requestId: string, safeCause: string): AgentWritingStartObservation {

@@ -1,6 +1,7 @@
 import type { ReadMessageInspection } from "@research-assistant/workbench-sdk/agent-presentation";
 import type { AgentWritingQueueResponse, AgentWritingQueueScope, AgentWritingSteerRequest } from "@research-assistant/core/agent";
-import type { AgentCatalogGateway, AgentCreationGateway, AgentForkGateway, AgentForkOriginGateway, AgentInputQueueGateway, AgentInputQueuePreviewGateway, AgentInputQueueRegistry, AgentMetadataGateway, AgentSteeringGateway, AgentSteeringHandoffRegistry, AgentSteeringRegistry, AgentSubmissionGateway, AgentSubtaskGateway, AgentTurnGateway, AgentWritingCompactionGateway, AgentSessionGateway } from "@research-assistant/data/agent";
+import type { AgentCatalogGateway, AgentCreationGateway, AgentForkGateway, AgentForkOriginGateway, AgentInputQueueGateway, AgentInputQueueRegistry, AgentMetadataGateway, AgentSteeringGateway, AgentSteeringHandoffRegistry, AgentSteeringRegistry, AgentSubtaskGateway, AgentTurnGateway, AgentSessionGateway } from "@research-assistant/data/agent";
+import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentWritingCompactionGateway } from "./gateways/index";
 import type { AgentWorkspaceGateway } from "./gateways/index";
 import type { SourceRetrievalService } from "@research-assistant/core/ai";
 import type { AgentModelGateway } from "@research-assistant/workbench-sdk/agent-context-controls";

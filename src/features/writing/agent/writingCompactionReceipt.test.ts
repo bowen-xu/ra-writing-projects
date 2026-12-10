@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { createWritingCompactionReceiptStore } from "./writingCompactionReceipt";
-import {agentWritingCompactionStartRequest, type AgentWritingCompactionPreview} from "@research-assistant/core/agent";
+import { agentWritingCompactionStartRequest, type AgentWritingCompactionPreview } from "./contracts/index";
 
 function memory() {
   const data = new Map<string, string>();

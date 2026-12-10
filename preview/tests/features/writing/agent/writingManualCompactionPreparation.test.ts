@@ -1,6 +1,6 @@
 import {expect, it, vi} from "vitest";
-import {decodeAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview} from "@research-assistant/core/agent";
-import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent";
+import { decodeAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentWritingCompactionGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import {registerStoragePersistence} from "@research-assistant/workbench-preview/storage-persistence";
 import {WritingManualCompactionPreparation} from "@research-assistant/writing-projects-preview/writing-manual-compaction-preparation";
 import {createWritingCompactionReceiptStore} from "@research-assistant/writing-projects-preview/writing-compaction-receipt";

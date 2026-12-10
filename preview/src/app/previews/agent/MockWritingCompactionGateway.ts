@@ -1,16 +1,6 @@
-import {
-  agentWritingCompactionStartRequest, decodeAgentCompactionStartRequest, decodeAgentInterruptResponse, decodeAgentWritingPrepareRequest,
-  decodeAgentStartResponse, decodeAgentWritingQueuedCompactionPrepareRequest, decodeAgentWritingQueuedCompactionPreview,
-  decodeAgentWritingQueuedCompactionReadRequest, decodeAgentWritingQueuedCompactionSettleRequest,
-  decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingPrepareResult, decodeAgentWritingCompactionPrepareStatusResponse,
-  decodeAgentWritingCompactionStartStatusResponse,
-  type AgentCompactionStartRequest, type AgentQueuedCompactionOutcome, type AgentWritingCompactionPrepareRequest,
-  type AgentWritingCompactionPreview, type AgentWritingQueuedCompactionPrepareRequest,
-  type AgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionSettleResponse,
-  type AgentInterruptRequest, type AgentWritingReceipt,
-  type AgentWritingQueueResponse, type AgentWritingPrepareRequest, type AgentSubmissionPreview, type AgentWritingQueueCancelRequest,
-} from "@research-assistant/core/agent";
-import type { AgentWritingCompactionGateway } from "@research-assistant/data/agent";
+import { decodeAgentInterruptResponse, decodeAgentStartResponse, type AgentInterruptRequest, type AgentWritingReceipt, type AgentWritingQueueResponse, type AgentWritingPrepareRequest, type AgentSubmissionPreview, type AgentWritingQueueCancelRequest } from "@research-assistant/core/agent";
+import { agentWritingCompactionStartRequest, decodeAgentCompactionStartRequest, decodeAgentWritingPrepareRequest, decodeAgentWritingQueuedCompactionPrepareRequest, decodeAgentWritingQueuedCompactionPreview, decodeAgentWritingQueuedCompactionReadRequest, decodeAgentWritingQueuedCompactionSettleRequest, decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingPrepareResult, decodeAgentWritingCompactionPrepareStatusResponse, decodeAgentWritingCompactionStartStatusResponse, type AgentCompactionStartRequest, type AgentQueuedCompactionOutcome, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionSettleResponse } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentWritingCompactionGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import type { WritingDiffDemoHistory } from "./WritingDiffDemoHistory";
 import type { WritingDiffDemoQueue, WritingDemoQueueFailure } from "./WritingDiffDemoQueue";
 import type { MockAgentCommandGateway } from "@research-assistant/workbench-preview/mock-agent-command-gateway";

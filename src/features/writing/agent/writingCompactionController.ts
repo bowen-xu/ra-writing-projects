@@ -1,12 +1,7 @@
-import {
-  agentWritingCompactionStartRequest, type AgentConversationProjection, type AgentSubmissionPreview,
-  decodeAgentWritingQueuedCompactionReadRequest,
-  sameAgentWritingCompactionPrepareRequest,
-  type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingReceipt,
-  type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionPreview,
-  type AgentWritingQueuedCompactionSettleRequest, type AgentWritingQueuedCompactionSettleResponse,
-} from "@research-assistant/core/agent";
-import type { AgentSessionGateway, AgentTurnGateway, AgentWritingCompactionGateway } from "@research-assistant/data/agent";
+import { type AgentConversationProjection, type AgentSubmissionPreview, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { agentWritingCompactionStartRequest, decodeAgentWritingQueuedCompactionReadRequest, sameAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionSettleRequest, type AgentWritingQueuedCompactionSettleResponse } from "./contracts/index";
+import type { AgentSessionGateway, AgentTurnGateway } from "@research-assistant/data/agent";
+import type { AgentWritingCompactionGateway } from "./gateways/index";
 import { AgentConversationController } from "@research-assistant/workbench-sdk/agent-conversations";
 import {ReviewedSubmissionController, type ReviewedSubmissionSnapshot} from "@research-assistant/workbench-sdk/agent-submission";
 import {ReviewedSubmissionOwnerRegistry} from "@research-assistant/workbench-sdk/agent-submission";

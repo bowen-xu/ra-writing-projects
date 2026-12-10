@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { AgentWritingQueuedCompactionPrepareRequest } from "@research-assistant/core/agent";
+import type { AgentWritingQueuedCompactionPrepareRequest } from "../../../../../src/features/writing/agent/contracts/index";
 import { createWritingDiffDemoRuntime } from "@research-assistant/writing-projects-preview/writing-diff-demo-runtime";
 import { WritingDiffDemoStorage } from "@research-assistant/writing-projects-preview/writing-diff-demo-storage";
 import { WritingDiffDemoAgentStorage } from "@research-assistant/writing-projects-preview/writing-diff-demo-agent-storage";

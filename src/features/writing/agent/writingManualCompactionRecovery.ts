@@ -1,6 +1,5 @@
-import {decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionPreview, decodeAgentWritingPrepareResult,
-  agentWritingCompactionStartRequest, decodeAgentCompactionStartRequest, decodeAgentStartResponse,
-  type AgentCompactionStartRequest, type AgentStartResponse, type AgentWritingReceipt, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview} from "@research-assistant/core/agent";
+import { decodeAgentStartResponse, type AgentStartResponse, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionPreview, decodeAgentWritingPrepareResult, agentWritingCompactionStartRequest, decodeAgentCompactionStartRequest, type AgentCompactionStartRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview } from "./contracts/index";
 import {decodeWritingCompactionReceipt} from "./writingCompactionReceiptIdentity";
 import {writingPreparationRejection, type WritingPreparationRejection} from "./submission";
 import {decodeWritingDraftAcknowledgment} from "./submission";

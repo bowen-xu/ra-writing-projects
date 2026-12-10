@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { executionModeForModel, decodeAgentWritingQueuedCompactionPrepareRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingReceipt,
-  type AgentWritingQueuedCompactionPrepareRequest } from "@research-assistant/core/agent";
-import type { AgentInputQueueGateway, AgentInputQueuePreviewGateway, AgentSubmissionGateway } from "@research-assistant/data/agent";
-import { agentInputQueueGateway, agentInputQueuePreviewGateway, agentSubmissionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { executionModeForModel, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueuedCompactionPrepareRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingQueuedCompactionPrepareRequest } from "./contracts/index";
+import type { AgentInputQueueGateway } from "@research-assistant/data/agent";
+import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway } from "./gateways/index";
+import { agentInputQueueGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentInputQueuePreviewGateway, agentSubmissionGateway } from "./gateways/index";
 import { getAppStorage } from "@research-assistant/workbench-sdk/storage";
 import {
   acquireWritingCompactionOwner, waitForWritingCompaction, type WritingCompactionController,

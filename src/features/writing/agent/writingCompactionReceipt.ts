@@ -1,4 +1,5 @@
-import {sameAgentWritingCompactionPrepareRequest, type AgentWritingReceipt} from "@research-assistant/core/agent";
+import { type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { sameAgentWritingCompactionPrepareRequest } from "./contracts/index";
 import { flushStorage, storagePersistence } from "@research-assistant/workbench-sdk/storage";
 import { decodeWritingQueuedCompactionRecovery, isWritingQueuedCompactionRecovery, type WritingQueuedCompactionRecovery } from "./writingQueuedCompactionRecovery";
 import {decodeWritingManualCompactionRecovery, isWritingManualCompactionRecovery, type WritingManualCompactionRecovery} from "./writingManualCompactionRecovery";

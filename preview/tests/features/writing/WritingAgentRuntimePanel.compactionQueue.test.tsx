@@ -2,7 +2,8 @@
 import { act, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { AgentWritingQueueResponse, AgentWritingQueuedCompactionSettleRequest } from "@research-assistant/core/agent";
+import type { AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentWritingQueuedCompactionSettleRequest } from "../../../../src/features/writing/agent/contracts/index";
 import { WorkspaceTabsProvider } from "@research-assistant/workbench-preview/workbench-c5927e";
 import { selectAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { AgentDraftProvider } from "@research-assistant/workbench-preview/agent-draft-provider";

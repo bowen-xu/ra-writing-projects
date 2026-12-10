@@ -1,8 +1,6 @@
-import {decodeAgentWritingQueuedStartRequest, decodeAgentWritingQueuedStartStatusResponse, decodeAgentWritingStartResponse,
-  decodeAgentWritingQueueEditRequest, sameAgentWritingQueuedStartRequest, type AgentWritingQueuedStartRequest,
-  type AgentWritingQueuedStartStatusResponse, type AgentWritingStartResponse, type AgentSubmissionPreview,
-  type AgentWritingQueueEditRequest, type AgentWritingQueueScope} from "@research-assistant/core/agent";
-import type {AgentInputQueuePreviewGateway} from "@research-assistant/data/agent";
+import { decodeAgentWritingStartResponse, decodeAgentWritingQueueEditRequest, type AgentWritingQueuedStartRequest, type AgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingQueueEditRequest, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueuedStartRequest, decodeAgentWritingQueuedStartStatusResponse, sameAgentWritingQueuedStartRequest, type AgentWritingQueuedStartStatusResponse } from "../contracts/index";
+import type { AgentInputQueuePreviewGateway } from "../gateways/index";
 import {flushStorage, storagePersistence} from "@research-assistant/workbench-sdk/storage";
 import {isAgentStartRejection} from "./startRejection";
 import type {WritingQueuedStartQueuePort} from "./writingQueuedStartQueue";

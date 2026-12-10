@@ -2,10 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { decodeAgentEvent, type AgentCompactionStartRequest, type AgentHistoryResponse, type AgentHistoryWaitRequest,
-  type AgentHistoryWaitResponse, type AgentInterruptResponse, type AgentSessionResponse,
-  type AgentStartResponse, type AgentSubmissionPreview, type AgentWritingCompactionPrepareRequest,
-  type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse, type AgentInterruptResponse, type AgentSessionResponse, type AgentStartResponse, type AgentSubmissionPreview, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { type AgentCompactionStartRequest, type AgentWritingCompactionPrepareRequest } from "./contracts/index";
 import completed from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-completed-v1.json";
 import canceled from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-post-canceled-v1.json";
 import { useWritingCompaction } from "./useWritingCompaction";
@@ -13,7 +11,7 @@ import {WritingRuntimeAdmissionScope, type WritingRuntimeAdmission} from "../per
 import {WritingCompactionAdmissionClosed} from "./writingCompactionAdmission";
 import { createWritingCompactionReceiptStore } from "./writingCompactionReceipt";
 import { resetWritingCompactionOwnersForTests } from "./writingCompactionController";
-import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent";
+import type { AgentWritingCompactionGateway } from "./gateways/index";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanups: (() => Promise<void>)[] = [];

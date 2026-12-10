@@ -1,13 +1,9 @@
-import { decodeAgentWritingQueueEditRequest, decodeAgentWritingQueueResponse, decodeAgentWritingQueuePreview, executionModeForModel,
-  type AgentWritingQueueScope, type AgentWritingQueueResponse, type AgentWritingQueuePreviewResponse,
-  type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionSettleRequest,
-  type AgentQueuedCompactionOutcome } from "@research-assistant/core/agent";
-import {decodeAgentWritingQueueCancelRequest, decodeAgentWritingQueuePreviewRequest, sameAgentWritingQueuePreviewRequest,
-  decodeAgentWritingQueuedStartRequest, sameAgentWritingQueuedStartRequest, decodeAgentWritingQueuedStartStatusResponse,
-  type AgentWritingQueuedStartRequest, type AgentWritingStartRequest, type AgentWritingStartResponse, type AgentWritingQueuedStartStatusResponse,
-  type AgentWritingQueuePrepareStatusResponse, type AgentWritingQueuePreviewRequest, type AgentWritingPrepareRequest,
-  type AgentSubmissionPreview, type AgentWritingReceipt, type AgentWritingQueueCancelStatusResponse, type AgentWritingQueueCancelRequest} from "@research-assistant/core/agent";
-import type { AgentInputQueueGateway, AgentInputQueuePreviewGateway, AgentSubmissionGateway } from "@research-assistant/data/agent";
+import { decodeAgentWritingQueueEditRequest, decodeAgentWritingQueueResponse, decodeAgentWritingQueuePreview, executionModeForModel, type AgentWritingQueueScope, type AgentWritingQueueResponse, type AgentWritingQueuePreviewResponse } from "@research-assistant/core/agent";
+import { type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionSettleRequest, type AgentQueuedCompactionOutcome } from "../../../../../src/features/writing/agent/contracts/index";
+import { type AgentWritingQueuedStartRequest, type AgentWritingStartRequest, type AgentWritingStartResponse, type AgentWritingQueuePreviewRequest, type AgentWritingPrepareRequest, type AgentSubmissionPreview, type AgentWritingReceipt, type AgentWritingQueueCancelRequest } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueueCancelRequest, decodeAgentWritingQueuePreviewRequest, sameAgentWritingQueuePreviewRequest, decodeAgentWritingQueuedStartRequest, sameAgentWritingQueuedStartRequest, decodeAgentWritingQueuedStartStatusResponse, type AgentWritingQueuedStartStatusResponse, type AgentWritingQueuePrepareStatusResponse, type AgentWritingQueueCancelStatusResponse } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentInputQueueGateway } from "@research-assistant/data/agent";
+import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import {decodeAgentSteeringHandoffIntent, type AgentSteeringHandoffIntent} from "@research-assistant/core/agent";
 
 const key = (scope: AgentWritingQueueScope) => JSON.stringify([scope.manuscriptId, scope.conversationId]);

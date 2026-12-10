@@ -1,4 +1,5 @@
-import {sameAgentWritingQueuePreviewRequest, type AgentWritingQueuePreviewRequest, type AgentWritingQueueResponse, type AgentWritingQueueScope} from "@research-assistant/core/agent";
+import { type AgentWritingQueuePreviewRequest, type AgentWritingQueueResponse, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { sameAgentWritingQueuePreviewRequest } from "./contracts/index";
 import type {AgentInputQueueController} from "@research-assistant/data/agent";
 type QueueOwner = AgentInputQueueController<AgentWritingQueueScope, AgentWritingQueueResponse>;
 /** Use the existing durable queue owner so returning a manual failed attempt

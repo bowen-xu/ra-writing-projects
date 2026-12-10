@@ -1,8 +1,7 @@
-import {
-  decodeAgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionPreview,
-  type AgentWritingQueueCancelRequest,
-} from "@research-assistant/core/agent";
-import type {AgentInputQueueGateway, AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentTurnGateway, AgentWritingCompactionGateway} from "@research-assistant/data/agent";
+import { type AgentWritingQueueCancelRequest } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionPreview } from "./contracts/index";
+import type { AgentInputQueueGateway, AgentTurnGateway } from "@research-assistant/data/agent";
+import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentWritingCompactionGateway } from "./gateways/index";
 import {acquireWritingSubmissionController, releaseWritingSubmissionController, type WritingQueueCancellationRecovery, type WritingQueueCancellationSnapshot} from "./submission";
 import type {WritingQueuedCompactionRecovery} from "./writingQueuedCompactionRecovery";
 

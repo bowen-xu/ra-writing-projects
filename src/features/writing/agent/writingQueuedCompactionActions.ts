@@ -1,4 +1,4 @@
-import type { AgentWritingQueuedCompactionPrepareRequest, AgentWritingQueuedCompactionSettleRequest } from "@research-assistant/core/agent";
+import type { AgentWritingQueuedCompactionPrepareRequest, AgentWritingQueuedCompactionSettleRequest } from "./contracts/index";
 import type { AgentInputQueueGateway } from "@research-assistant/data/agent";
 import type { WritingCompactionController, WritingCompactionRequest, WritingCompactionScope } from "./writingCompactionController";
 import type { WritingCompactionReceiptStore } from "./writingCompactionReceipt";

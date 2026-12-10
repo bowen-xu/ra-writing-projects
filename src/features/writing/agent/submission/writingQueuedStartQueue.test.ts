@@ -4,7 +4,7 @@ import type {AgentWritingQueuedStartRequest, AgentWritingQueueEditRequest, Agent
 import {writingQueuedStartQueue} from "./writingQueuedStartQueue";
 import {WritingQueuedStart} from "./writingQueuedStart";
 import {registerStoragePersistence} from "./testStorageSupport";
-import type {AgentInputQueuePreviewGateway} from "@research-assistant/data/agent";
+import type { AgentInputQueuePreviewGateway } from "../gateways/index";
 vi.mock("@research-assistant/workbench-sdk/storage", async () => {
   const actual = await vi.importActual<typeof import("@research-assistant/workbench-sdk/storage")>("@research-assistant/workbench-sdk/storage");
   const support = await import("./testStorageSupport");

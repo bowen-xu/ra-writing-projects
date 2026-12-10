@@ -1,9 +1,6 @@
-import {decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionPreview, decodeAgentWritingPrepareResult,
-  decodeAgentWritingCompactionPrepareStatusResponse, sameAgentWritingCompactionPrepareRequest,
-  decodeAgentWritingCompactionStartStatusResponse, sameAgentCompactionStartRequest, decodeAgentCompactionStartRequest, decodeAgentStartResponse, agentWritingCompactionStartRequest,
-  type AgentCompactionStartRequest, type AgentStartResponse, type AgentWritingCompactionStartStatusResponse,
-  type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingCompactionPrepareStatusResponse, type AgentWritingReceipt} from "@research-assistant/core/agent";
-import type {AgentWritingCompactionGateway} from "@research-assistant/data/agent";
+import { decodeAgentStartResponse, type AgentStartResponse, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionPreview, decodeAgentWritingPrepareResult, decodeAgentWritingCompactionPrepareStatusResponse, sameAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionStartStatusResponse, sameAgentCompactionStartRequest, decodeAgentCompactionStartRequest, agentWritingCompactionStartRequest, type AgentCompactionStartRequest, type AgentWritingCompactionStartStatusResponse, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingCompactionPrepareStatusResponse } from "./contracts/index";
+import type { AgentWritingCompactionGateway } from "./gateways/index";
 import type {WritingCompactionReceiptStore} from "./writingCompactionReceipt";
 import {decodeWritingManualCompactionRecovery, isWritingManualCompactionRecovery, writingManualPreparationRejection, type WritingManualCompactionRecovery} from "./writingManualCompactionRecovery";
 import {decodeWritingDraftAcknowledgment, type WritingDraftAcknowledgmentPort} from "./submission";

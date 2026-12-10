@@ -1,4 +1,4 @@
-import type { AgentWritingCompactionPrepareRequest } from "@research-assistant/core/agent";
+import type { AgentWritingCompactionPrepareRequest } from "./contracts/index";
 import { captureWritingSubmissionSources } from "./writingSubmissionSources";
 import type { AgentSubmitOptions } from "@research-assistant/workbench-sdk/agent-presentation";
 import type { WritingAgentRuntimeProps } from "./writingRuntimeProps";

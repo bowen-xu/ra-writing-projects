@@ -1,6 +1,4 @@
-import { decodeAgentWritingQueuedCompactionPrepareRequest, decodeAgentWritingQueuedCompactionSettleRequest,
-  decodeAgentWritingQueuedCompactionReadRequest, type AgentWritingQueuedCompactionPrepareRequest,
-  type AgentWritingQueuedCompactionSettleRequest } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueuedCompactionPrepareRequest, decodeAgentWritingQueuedCompactionSettleRequest, decodeAgentWritingQueuedCompactionReadRequest, type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionSettleRequest } from "./contracts/index";
 import type { WritingCompactionReceipt } from "./writingCompactionController";
 
 export interface WritingQueuedCompactionRecovery extends WritingCompactionReceipt {

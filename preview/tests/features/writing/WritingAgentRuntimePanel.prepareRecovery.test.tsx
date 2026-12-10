@@ -2,7 +2,7 @@
 import {act, useMemo} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import { decodeAgentWritingPrepareRequest } from "@research-assistant/core/agent";
+import { decodeAgentWritingPrepareRequest } from "../../../../src/features/writing/agent/contracts/index";
 import { type AgentWorkspaceBuffer } from "../../../../src/features/writing/agent/contracts/index";
 import {WorkspaceTabsProvider} from "@research-assistant/workbench-preview/workbench-c5927e";
 import {selectAppStorage} from "@research-assistant/workbench-preview/app-storage";

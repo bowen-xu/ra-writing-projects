@@ -42,7 +42,8 @@ import { agentConversationRequiresToolRecovery, agentDraftInput, executionModeFo
 import { type AgentWorkspaceBuffer, type AgentWorkspaceScope } from "./agent/contracts/index";
 import { WritingWorkspaceChangeSummary } from "./agent/WritingWorkspaceReview";
 import { useWritingTurnChangeScopes } from "./agent/useWritingTurnChangeScopes";
-import { agentSubmissionGateway, agentInputQueueGateway, agentInputQueuePreviewGateway, agentSubtaskGateway, agentMetadataGateway, agentCatalogGateway, agentCompactionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentInputQueueGateway, agentSubtaskGateway, agentMetadataGateway, agentCatalogGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentSubmissionGateway, agentInputQueuePreviewGateway, agentCompactionGateway } from "./agent/gateways/index";
 import { agentWorkspaceGateway, agentWorkspaceReviewGateway } from "./agent/gateways/index";
 import { agentTurnGateway, agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import type { SourceRetrievalService } from "@research-assistant/core/ai";

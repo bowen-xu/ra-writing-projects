@@ -1,4 +1,5 @@
-import type {AgentSubmissionGateway, AgentTurnGateway, AgentInputQueuePreviewGateway} from "@research-assistant/data/agent";
+import type { AgentTurnGateway } from "@research-assistant/data/agent";
+import type { AgentSubmissionGateway, AgentInputQueuePreviewGateway } from "../gateways/index";
 import type {WritingQueueCancellationRecovery} from "./writingQueueCancellation";
 import {WritingSubmissionController} from "./writingSubmissionCoordinator";
 

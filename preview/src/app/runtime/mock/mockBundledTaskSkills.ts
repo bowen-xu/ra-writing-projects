@@ -1,5 +1,5 @@
-import {previewSkillSources} from "@research-assistant/workbench-preview/preview-assets";
-const {portrait, editing} = previewSkillSources;
+import portrait from "./skills/generate-paper-portrait/SKILL.md?raw";
+import editing from "./skills/edit-structured-resources/SKILL.md?raw";
 import {readMockSystemDocument} from "./mockSystemDocuments";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";
 import type { AgentSkillIdentity } from "@research-assistant/core/agent";

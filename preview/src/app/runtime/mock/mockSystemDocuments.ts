@@ -1,5 +1,8 @@
-import {previewSkillSources} from "@research-assistant/workbench-preview/preview-assets";
-const {portrait, editing, portraitReference, readingReference, templatesReference} = previewSkillSources;
+import portrait from "./skills/generate-paper-portrait/SKILL.md?raw";
+import editing from "./skills/edit-structured-resources/SKILL.md?raw";
+import portraitReference from "./skills/edit-structured-resources/references/portrait.md?raw";
+import readingReference from "./skills/edit-structured-resources/references/reading.md?raw";
+import templatesReference from "./skills/edit-structured-resources/references/templates.md?raw";
 import {systemDocumentPath} from "@research-assistant/core/agent";
 import task from "@research-assistant/core/prompts/structured-task.md?raw";
 import contract from "@research-assistant/core/prompts/structured-reading-contract.md?raw";

@@ -7,7 +7,7 @@ import {
   type JsonValue,
   type OperationContext,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import {
   decodeManuscript,
   integerParam,

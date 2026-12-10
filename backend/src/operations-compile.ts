@@ -6,7 +6,7 @@ import {
   type OperationContext,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath, writingNoteAssetPath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath, writingNoteAssetPath} from "./sdk-contracts/resource-path";
 import {parseInverseCandidates} from "../../host/src/compile-synctex.mts";
 import {
   decodeCompileRun,

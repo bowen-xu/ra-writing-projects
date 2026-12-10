@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {BackendFailure, type JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import type {Manuscript, ManuscriptFile} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {Manuscript, ManuscriptFile} from "./sdk-contracts/writing-project";
 import {
   canonicalEntryDecision,
   parseDecision,

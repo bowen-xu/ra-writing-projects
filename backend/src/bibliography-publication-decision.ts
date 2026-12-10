@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
-import type {BibliographyStatus, ManuscriptFile} from "@research-assistant/workbench-backend-sdk/writing-project";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import type {BibliographyStatus, ManuscriptFile} from "./sdk-contracts/writing-project";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import type {JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {isRecord} from "./rows.ts";
 import {bibliographyError} from "./writing-error.ts";

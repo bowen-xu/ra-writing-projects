@@ -1,5 +1,5 @@
 import {BackendFailure} from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import {citesAnyKey, parseImportedFiles, rewriteCitationKeys} from "./bibliography-bibtex.ts";
 import {bibliographyError} from "./writing-error.ts";
 

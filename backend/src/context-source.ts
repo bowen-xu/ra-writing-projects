@@ -12,7 +12,7 @@ import {
   type JsonValue,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import {readContextSource, rowsFiles, type ContextRejection} from "../../host/src/context-source.mts";
 import {CHECK_CONTEXT_MEMBER_OWNER, INVENTORY_CONTEXT_GROUP, LABEL_CONTEXT_RESOURCE, READ_CONTEXT_SOURCE, SEARCH_CONTEXT_FILES} from "./operation-specs.ts";
 import {requireObject, requireString, rowText, textParam} from "./rows.ts";

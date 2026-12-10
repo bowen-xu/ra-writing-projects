@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from "node:util";
-import type {BibliographyStatus} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {BibliographyStatus} from "./sdk-contracts/writing-project";
 import {adopt} from "./bibliography-adoption.ts";
 import {publicationChoiceDecision} from "./bibliography-decisions.ts";
 import {entries} from "./bibliography-entries.ts";

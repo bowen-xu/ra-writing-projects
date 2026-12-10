@@ -17,7 +17,7 @@ import {
   type OperationContext,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import {adopt, adoptWithOriginals} from "./bibliography-adoption.ts";
 import {reported, writeOperation} from "./bibliography-operation.ts";
 import {publish} from "./bibliography-publication.ts";

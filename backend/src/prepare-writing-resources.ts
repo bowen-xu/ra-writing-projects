@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 import {BackendFailure, type DataValue, type JsonValue, type OperationContext} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {decodeJsonValue, encodeJsonValue, type JsonValue as WireJsonValue} from "@research-assistant/workbench-backend-sdk/json-wire";
 import type {ContextText} from "@research-assistant/workbench-backend-sdk/agent-shapes";
-import type {WritingContextFile} from "@research-assistant/workbench-backend-sdk/writing-context";
+import type {WritingContextFile} from "./sdk-contracts/writing-context";
 import {contextDecision, filesDecision, readContextSource, type ContextRejection} from "../../host/src/context-source.mts";
 import {rowText, textParam} from "./rows.ts";
 import {MANUSCRIPT_ROOT, isObject, sourcePath} from "./workspace-files.ts";

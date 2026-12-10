@@ -4,7 +4,7 @@ import {
   type JsonValue,
   type OperationContext,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import type {BibliographyStatus, CitationBinding, Manuscript, ManuscriptFile} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {BibliographyStatus, CitationBinding, Manuscript, ManuscriptFile} from "./sdk-contracts/writing-project";
 import {type CitationSearchHit, type LibraryOption} from "./bibliography-types.ts";
 import {matchLibraryDecision} from "./bibliography-decisions.ts";
 import {decodeBibliographyStatus, decodeCitationBinding, decodeManuscript, isRecord, optionalTextParam, rowText, textParam} from "./rows.ts";

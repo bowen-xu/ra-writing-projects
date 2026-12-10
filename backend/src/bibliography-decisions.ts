@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {parseBibtex} from "@research-assistant/core";
 import type {JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import type {CitationBinding, ManuscriptFile} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {CitationBinding, ManuscriptFile} from "./sdk-contracts/writing-project";
 import {
   type ImportedEntry,
   type ImportedFile,

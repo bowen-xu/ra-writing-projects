@@ -4,7 +4,7 @@ import {
   type OperationContext,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {validateRelativePath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {validateRelativePath} from "./sdk-contracts/resource-path";
 import {createWritingBibliographyHandlers} from "./operations-bibliography.ts";
 import {createWritingCatalogAndExportHandlers} from "./operations-catalog-export.ts";
 import {createWritingCompileHandlers} from "./operations-compile.ts";

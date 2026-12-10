@@ -1,4 +1,4 @@
-import type {BibliographyStatus, CitationBinding} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {BibliographyStatus, CitationBinding} from "./sdk-contracts/writing-project";
 import type {JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {adopt} from "./bibliography-adoption.ts";
 import {

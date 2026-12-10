@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import type {BibliographyStatus} from "@research-assistant/workbench-backend-sdk/writing-project";
+import type {BibliographyStatus} from "./sdk-contracts/writing-project";
 import {adopt} from "./bibliography-adoption.ts";
 import {fromLibraryDecision} from "./bibliography-decisions.ts";
 import {entries, linkImported, libraryItemId} from "./bibliography-entries.ts";

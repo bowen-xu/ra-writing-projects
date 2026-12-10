@@ -32,7 +32,7 @@ import {createHash} from "node:crypto";
 import {BackendFailure, type JsonValue, type OperationContext, type OperationHandler} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {decodeJsonValue, encodeJsonValue, isJsonObject, type JsonValue as WireJsonValue} from "@research-assistant/workbench-backend-sdk/json-wire";
 import type {ContextText} from "@research-assistant/workbench-backend-sdk/agent-shapes";
-import type {WritingContextFile} from "@research-assistant/workbench-backend-sdk/writing-context";
+import type {WritingContextFile} from "./sdk-contracts/writing-context";
 import {PREPARE_WRITING_SUBMISSION, LOOKUP_WRITING_PREPARATION} from "./operation-specs.ts";
 import {decodeManuscript, textParam} from "./rows.ts";
 import {workspaceFs, materializeWorkspaceInstructions, layerOf, wireSnapshots, LayerError, type Layer, type TrustState} from "./preparation-instructions.ts";

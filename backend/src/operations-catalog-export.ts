@@ -5,7 +5,7 @@ import {
   type OperationContext,
   type OperationHandler,
 } from "@research-assistant/workbench-backend-sdk/plugin-backend";
-import {writingNoteAssetPath} from "@research-assistant/workbench-backend-sdk/resource-path";
+import {writingNoteAssetPath} from "./sdk-contracts/resource-path";
 import {
   compileRunNotFound,
   invalidPath,

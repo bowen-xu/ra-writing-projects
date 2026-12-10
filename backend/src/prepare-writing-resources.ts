@@ -54,10 +54,10 @@ export function canonicalJson(value: unknown): string {
 }
 
 function rejectionFailure(rejection: ContextRejection, phase: string, fence: Fence | null, fail: FailFn): BackendFailure {
-  return rejection === "conflict" ? fail("conflict", phase, "writing_context_changed", fence)
-    : rejection === "budget" ? fail("invalid", phase, "writing_context_budget_exceeded", fence)
-    : rejection === "invalidInput" ? fail("invalid", phase, "writing_context_invalid", fence)
-    : fail("unavailable", phase, "writing_context_source_unavailable", fence);
+  return rejection === "conflict" ? fail("conflict", phase, "workspace_context_changed", fence)
+    : rejection === "budget" ? fail("invalid", phase, "workspace_context_budget_exceeded", fence)
+    : rejection === "invalidInput" ? fail("invalid", phase, "workspace_context_invalid", fence)
+    : fail("unavailable", phase, "workspace_context_source_unavailable", fence);
 }
 
 /** Materializes the request's editor files with full buffer, selection, and disk hash checks. */
@@ -74,13 +74,13 @@ export async function materializeRequestedFiles(
   try {
     projectRows = await context.read("project-get", [textParam(manuscriptId)]);
     fileRows = await context.read("project-files", [textParam(manuscriptId)]);
-  } catch {throw fail("unavailable", phase, "writing_context_source_unavailable", fence);}
+  } catch {throw fail("unavailable", phase, "workspace_context_source_unavailable", fence);}
   const project = contextDecision({phase: "project", manuscriptId, rows: {rows: projectRows}});
   if (project.kind !== "context" || project.decision.phase !== "projectAccepted") {
     throw rejectionFailure(project.kind === "context" && project.decision.phase === "rejected" ? project.decision.reason : "unavailable", phase, fence, fail);
   }
   const listed = filesDecision(manuscriptId, {rows: projectRows}, {rows: fileRows});
-  if (listed.kind !== "files") throw fail("unavailable", phase, "writing_context_source_unavailable", fence);
+  if (listed.kind !== "files") throw fail("unavailable", phase, "workspace_context_source_unavailable", fence);
   const sources: ContextText[] = [];
   let usedBytes = 0n;
   for (const file of files) {
@@ -95,7 +95,7 @@ export async function materializeRequestedFiles(
       });
       if (!isObject(read) || typeof read.content !== "string" || typeof read.sha256 !== "string") throw new Error("invalid");
       disk = {content: read.content, sha256: read.sha256};
-    } catch {throw fail("unavailable", phase, "writing_context_source_unavailable", fence);}
+    } catch {throw fail("unavailable", phase, "workspace_context_source_unavailable", fence);}
     const materialized = contextDecision({phase: "materialize", manuscriptId, file, disk: disk.content, diskHash: disk.sha256, usedBytes});
     if (materialized.kind !== "context" || materialized.decision.phase !== "materialized") {
       throw rejectionFailure(materialized.kind === "context" && materialized.decision.phase === "rejected" ? materialized.decision.reason : "unavailable", phase, fence, fail);
@@ -114,19 +114,19 @@ export async function expandManuscriptGroup(
     || !(raw.groupAccess === undefined || raw.groupAccess === null || isAccess(raw.groupAccess))
     || !(raw.newMemberAccess === undefined || raw.newMemberAccess === null || isAccess(raw.newMemberAccess))
     || !Array.isArray(raw.parts)) {
-    throw fail("invalid", phase, "writing_input_invalid", fence);
+    throw fail("invalid", phase, "workspace_input_invalid", fence);
   }
   const id = raw.resourceId;
   const newMemberAccess: Access | null = raw.newMemberAccess === undefined ? null : raw.newMemberAccess;
   const groupAccess: Access = raw.groupAccess === undefined || raw.groupAccess === null ? "readWrite" : raw.groupAccess;
   if ((raw.parts.length === 0 && newMemberAccess === null) || raw.parts.length > 256) {
-    throw fail("invalid", phase, "writing_input_invalid", fence);
+    throw fail("invalid", phase, "workspace_input_invalid", fence);
   }
   let textPaths: string[];
   try {
     const rows = await context.read("project-context-text-paths", [textParam(id)]);
     textPaths = rows.map(row => rowText(row, 0, "manuscript text paths"));
-  } catch {throw fail("unavailable", phase, "writing_context_source_unavailable", fence);}
+  } catch {throw fail("unavailable", phase, "workspace_context_source_unavailable", fence);}
   const allowed = new Set(textPaths);
   const seen = new Set<string>();
   const saved: ManuscriptPart[] = [];
@@ -136,7 +136,7 @@ export async function expandManuscriptGroup(
       || !isRecord(entry.resource) || entry.resource.kind !== "manuscriptFile"
       || entry.resource.resourceId !== id || typeof entry.resource.path !== "string"
       || !validPath(entry.resource.path) || !allowed.has(entry.resource.path) || seen.has(entry.resource.path)) {
-      throw fail("invalid", phase, "writing_input_invalid", fence);
+      throw fail("invalid", phase, "workspace_input_invalid", fence);
     }
     seen.add(entry.resource.path);
     saved.push({
@@ -227,9 +227,9 @@ export async function materializeCurrentOwnFile(
 export async function grantOtherManuscriptResource(
   context: OperationContext, raw: JsonValue, phase: string, fence: Fence | null, fail: FailFn,
 ): Promise<ContextText[]> {
-  if (!isRecord(raw) || typeof raw.resourceId !== "string") throw fail("invalid", phase, "writing_input_invalid", fence);
+  if (!isRecord(raw) || typeof raw.resourceId !== "string") throw fail("invalid", phase, "workspace_input_invalid", fence);
   if (raw.kind === "manuscriptFile") {
-    if (typeof raw.path !== "string" || !validPath(raw.path)) throw fail("invalid", phase, "writing_input_invalid", fence);
+    if (typeof raw.path !== "string" || !validPath(raw.path)) throw fail("invalid", phase, "workspace_input_invalid", fence);
     const rows = await context.read("project-context-file-label", [textParam(raw.resourceId), textParam(raw.path)]);
     if (rows.length === 0) return [];
     const label = rowText(rows[0]!, 0, "manuscript file label");

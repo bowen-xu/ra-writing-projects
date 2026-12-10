@@ -8,9 +8,9 @@ export type WritingPreparationRejection = string | {readonly code: "storage"; re
 const units = ["invalidInput", "unbound", "contextUnavailable", "contextBudget", "modelUnavailable", "unsupportedModel", "confirmationMismatch", "conflict"];
 const compactUnits = [...units, "hostUnavailable", "historyChanged", "busy"];
 const materialization = {
-  DATA_SQL_OPERATION_CONFLICT: ["writing_context_changed", "writing_input_changed", "writing_instructions_unauthorized"],
-  DATA_SQL_INVALID: ["writing_binding_unavailable", "writing_context_invalid", "writing_context_budget_exceeded", "writing_input_invalid", "writing_instructions_scope_invalid",
-    "writing_instructions_budget_exceeded", "writing_instructions_encoding_invalid"],
+  DATA_SQL_OPERATION_CONFLICT: ["workspace_context_changed", "workspace_input_changed", "workspace_instructions_unauthorized"],
+  DATA_SQL_INVALID: ["workspace_binding_unavailable", "workspace_context_invalid", "workspace_context_budget_exceeded", "workspace_input_invalid", "workspace_instructions_scope_invalid",
+    "workspace_instructions_budget_exceeded", "workspace_instructions_encoding_invalid"],
 };
 function object(value: unknown): Record<string, unknown> | null {return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;}
 /** Only the exact fresh invocation's documented rolled-back failures are
@@ -23,8 +23,8 @@ export function writingPreparationRejection(cause: unknown, intent: AgentWriting
     || outer.manuscriptId !== intent.context.manuscriptId || outer.requestId !== intent.requestId || outer.operationId !== intent.requestId
     || detail.operationId !== intent.requestId || !detail.safeCause
     || ["operationId", "epoch", "sqlFence", "phase", "sqliteCode", "sqliteExtendedCode", "safeCause"].some(field => !Object.hasOwn(detail, field))) return null;
-  const allowed = detail.phase === "writing-prepare-scope" && sql.code === "DATA_SQL_INVALID" && detail.safeCause === "writing_context_scope_invalid"
-    || detail.phase === "writing-prepare-materialize" && (sql.code === "DATA_SQL_OPERATION_CONFLICT" || sql.code === "DATA_SQL_INVALID")
+  const allowed = detail.phase === "workspace-prepare-scope" && sql.code === "DATA_SQL_INVALID" && detail.safeCause === "workspace_context_scope_invalid"
+    || detail.phase === "workspace-prepare-materialize" && (sql.code === "DATA_SQL_OPERATION_CONFLICT" || sql.code === "DATA_SQL_INVALID")
       && materialization[sql.code].includes(detail.safeCause);
   if (!allowed) return null;
   return {code: "storage", reason: {conversationId: intent.conversationId, manuscriptId: intent.context.manuscriptId,

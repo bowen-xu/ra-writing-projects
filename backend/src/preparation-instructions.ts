@@ -45,10 +45,10 @@ export type LayerClass = "conflict" | "invalid" | "unavailable";
 export class LayerError extends Error {
   constructor(readonly kind: LayerClass, readonly cause_: string) {super("the workspace instructions could not be materialized");}
 }
-const unauthorized = (): LayerError => new LayerError("conflict", "writing_instructions_unauthorized");
-const scopeInvalid = (): LayerError => new LayerError("invalid", "writing_instructions_scope_invalid");
-const budget = (): LayerError => new LayerError("invalid", "writing_instructions_budget_exceeded");
-const unavailable = (): LayerError => new LayerError("unavailable", "writing_instructions_unavailable");
+const unauthorized = (): LayerError => new LayerError("conflict", "workspace_instructions_unauthorized");
+const scopeInvalid = (): LayerError => new LayerError("invalid", "workspace_instructions_scope_invalid");
+const budget = (): LayerError => new LayerError("invalid", "workspace_instructions_budget_exceeded");
+const unavailable = (): LayerError => new LayerError("unavailable", "workspace_instructions_unavailable");
 
 /** The workspace file primitives, bound to the manuscript's adopted root. */
 export interface WorkspaceFs {
@@ -206,7 +206,7 @@ function applyPolicy(parsed: {descriptor: agentSkills.SkillDescriptor; body: str
 async function readSkillDocument(fs: WorkspaceFs, source: string, environment: string): Promise<{descriptor: agentSkills.SkillDescriptor; body: string} | null> {
   const folder = parentOf(source);
   const skill = await fs.readText(source);
-  if (skill === null) throw new LayerError("invalid", "writing_instructions_scope_invalid");
+  if (skill === null) throw new LayerError("invalid", "workspace_instructions_scope_invalid");
   if (BigInt(skill.byteSize) > MAX_SKILL_BYTES) throw budget();
   const defaultName = folder.split("/").filter(part => part !== "").at(-1) ?? "";
   const parsed = parseSkillDocument(environment, source, defaultName, skill.content, skill.sha256);
@@ -241,7 +241,7 @@ export async function discoverSkills(fs: WorkspaceFs, environment: string): Prom
       let parsed: {descriptor: agentSkills.SkillDescriptor; body: string} | null = null;
       try {parsed = await readSkillDocument(fs, source, environment);}
       catch (cause) {
-        if (cause instanceof LayerError && cause.cause_ === "writing_instructions_scope_invalid" && (await fs.readText(source)) === null) continue;
+        if (cause instanceof LayerError && cause.cause_ === "workspace_instructions_scope_invalid" && (await fs.readText(source)) === null) continue;
         if (cause instanceof LayerError && cause.kind !== "unavailable") continue;
         throw cause;
       }

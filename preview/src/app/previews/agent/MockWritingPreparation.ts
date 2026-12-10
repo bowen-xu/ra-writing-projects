@@ -35,7 +35,7 @@ export function mockWritingPreparationReceipt(request: AgentWritingPrepareReques
 }
 export function mockWritingPreparationUnconfirmed(request: AgentWritingPrepareRequest, safeCause: string): AgentWritingPrepareStatusResponse["status"] {
   return {type: "unconfirmed", detail: {operationId: request.requestId, epoch: null, sqlFence: null,
-    phase: "writing-prepare-status", sqliteCode: null, sqliteExtendedCode: null, safeCause}};
+    phase: "workspace-prepare-status", sqliteCode: null, sqliteExtendedCode: null, safeCause}};
 }
 export function mockWritingPreparationStatus(request: AgentWritingPrepareRequest, record: FrozenRecord | undefined,
   purpose: "regular" | "manualCompact", expectedRevision: number | null): AgentWritingPrepareStatusResponse["status"] {

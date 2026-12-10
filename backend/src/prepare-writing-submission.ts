@@ -76,12 +76,12 @@ const failed = (kind: Class, phase: string, cause: string, fence: Fence | null):
  * that left nothing behind — only by the materialization's phase with a class and a cause it
  * documents for it, or by the scope's; by any other name it is an outcome the application
  * cannot confirm. */
-const RECORD = "writing-prepare", MATERIALIZATION = "writing-prepare-materialize";
+const RECORD = "workspace-prepare", MATERIALIZATION = "workspace-prepare-materialize";
 /** The names this preparation gives a refusal of its record's content where Core's participant
  * reports names of its own. The class stays. */
 const RECORD_REFUSALS: ReadonlyMap<string, string> = new Map([
-  ["submission_input_invalid", "writing_input_invalid"], ["submission_context_invalid", "writing_input_invalid"], ["submission_mentions_invalid", "writing_input_invalid"],
-  ["submission_empty", "writing_context_invalid"], ["submission_mentions_conflict", "writing_input_changed"], ["submission_conflict", "writing_input_changed"],
+  ["submission_input_invalid", "workspace_input_invalid"], ["submission_context_invalid", "workspace_input_invalid"], ["submission_mentions_invalid", "workspace_input_invalid"],
+  ["submission_empty", "workspace_context_invalid"], ["submission_mentions_conflict", "workspace_input_changed"], ["submission_conflict", "workspace_input_changed"],
 ]);
 /** A failure Core reported about the record, as this preparation's own failure. Its class
  * stays. One Core placed at a step of its own — the record's SQL (`RECORD-record`), the
@@ -200,7 +200,7 @@ async function ask<T>(context: OperationContext, action: string, payload: JsonVa
       if (isClass(cause.code) || cause.code === "invalid_input") throw cause;
       if (cause.code === "not_found" || cause.code === "plugin_participant_scope_denied") throw unbound("会话未绑定这篇稿件。");
     }
-    throw failed("unavailable", phase, "writing_preparation_unavailable", fence);
+    throw failed("unavailable", phase, "workspace_preparation_unavailable", fence);
   }
 }
 /** The scope of the session's resource: the manuscript exists and, for a session or for work
@@ -213,7 +213,7 @@ async function scope(context: OperationContext, p: Preparation, phase: string, f
     const manuscript = decodeManuscript(rows[0]!, p.request.manuscript);
     if (admitted && manuscript.status !== "active") throw unbound("稿件已归档。");
   } catch (cause) {
-    throw cause instanceof BackendFailure && (cause.code === "unbound" || isClass(cause.code)) ? cause : failed("unavailable", phase, "writing_preparation_unavailable", fence);
+    throw cause instanceof BackendFailure && (cause.code === "unbound" || isClass(cause.code)) ? cause : failed("unavailable", phase, "workspace_preparation_unavailable", fence);
   }
 }
 /** Core's own answer about the request, in the phase of the step that asks. */
@@ -249,8 +249,8 @@ function sourcesInScope(saved: Saved, manuscript: string): boolean {
 async function verifySettled(context: OperationContext, p: Preparation, settled: Settled, phase: string): Promise<void> {
   const corrupt = (cause: string) => failed("corrupt", phase, cause, settled);
   const saved = await ask<Saved | null>(context, "readSubmission", {conversationId: p.conversationId, requestId: p.requestId}, phase, settled);
-  if (saved === null || typeof saved.turnId !== "string" || !Array.isArray(saved.sources) || !Array.isArray(saved.images)) throw corrupt("writing_prepare_record_missing");
-  if (!sourcesInScope(saved, p.request.manuscript)) throw corrupt("writing_prepare_result_invalid");
+  if (saved === null || typeof saved.turnId !== "string" || !Array.isArray(saved.sources) || !Array.isArray(saved.images)) throw corrupt("workspace_prepare_record_missing");
+  if (!sourcesInScope(saved, p.request.manuscript)) throw corrupt("workspace_prepare_result_invalid");
 }
 
 /** The selections of the request outside this package's own kind, materialized by the
@@ -259,7 +259,7 @@ async function materializeOtherBatch(context: OperationContext, p: Preparation, 
   if (batch.length === 0) return [];
   try {return (await ask<{sources: ContextText[]}>(context, "materializeContext", {resourceId: p.request.manuscript, resources: [...batch], phase}, phase, fence)).sources;}
   catch (cause) {
-    if (cause instanceof BackendFailure && cause.code === "invalid") throw failed("invalid", phase, "writing_context_invalid", fence);
+    if (cause instanceof BackendFailure && cause.code === "invalid") throw failed("invalid", phase, "workspace_context_invalid", fence);
     throw cause;
   }
 }
@@ -272,11 +272,11 @@ async function workspaceParts(context: OperationContext, p: Preparation, workspa
   const overrides: [{max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null, {max_bytes: bigint | null; fallback_filenames: readonly string[] | null} | null] = [
     configPatchOf(p.request.sessionConfig), configPatchOf(p.request.turnConfig)];
   if (answer.trust === null || answer.trust.granted !== true) {
-    if (overrides.some(patch => patch !== null)) throw failed("conflict", phase, "writing_instructions_unauthorized", fence);
+    if (overrides.some(patch => patch !== null)) throw failed("conflict", phase, "workspace_instructions_unauthorized", fence);
     return {instructions: [], instructionConfigs: [], skills: [], skillInstructions: []};
   }
   const fs = workspaceFs(context, p.request.manuscript);
-  const rootIdentity = await fs.identity("source").catch(() => {throw failed("unavailable", phase, "writing_instructions_unavailable", fence);});
+  const rootIdentity = await fs.identity("source").catch(() => {throw failed("unavailable", phase, "workspace_instructions_unavailable", fence);});
   try {
     return await materializeWorkspaceInstructions(fs, rootIdentity, answer.trust,
       {userLayer: p.userLayer},
@@ -335,7 +335,7 @@ const contextIdentity = (sources: readonly ContextText[]): string =>
  * receipt of the request. */
 async function materialize(context: OperationContext, p: Preparation, host: JsonValue, fence: Fence): Promise<{readonly epoch: string; readonly sqlFence: string}> {
   const phase = RECORD;
-  if (p.request.resources.length > 32) throw failed("invalid", MATERIALIZATION, "writing_input_invalid", fence);
+  if (p.request.resources.length > 32) throw failed("invalid", MATERIALIZATION, "workspace_input_invalid", fence);
   const selectedRaw = p.request.resources.find(resource => isRecord(resource) && resource.kind === "manuscript" && resource.resourceId === p.request.manuscript);
   const selectedProject = selectedRaw === undefined ? null : await expandManuscriptGroup(context, selectedRaw, MATERIALIZATION, fence, failed);
   const files = selectedProject === null
@@ -372,7 +372,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
       }
     } else if (resource.kind === "manuscriptFile" && resource.resourceId === p.request.manuscript) {
       await flushExternal();
-      if (typeof resource.path !== "string") throw failed("invalid", MATERIALIZATION, "writing_input_invalid", fence);
+      if (typeof resource.path !== "string") throw failed("invalid", MATERIALIZATION, "workspace_input_invalid", fence);
       const pieces = await materializeCurrentOwnFile(context, p.request.manuscript, resource.path);
       if (pieces !== null) extra.push(...pieces);
     } else if (resource.kind === "manuscript" || resource.kind === "manuscriptFile") {
@@ -413,7 +413,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
       sources.push(consumed.source);
     } catch (cause) {
       if (cause instanceof BackendFailure) {
-        const mapped = cause.code === "conflict" ? "writing_input_changed" : cause.code === "invalid" ? "writing_input_invalid" : undefined;
+        const mapped = cause.code === "conflict" ? "workspace_input_changed" : cause.code === "invalid" ? "workspace_input_invalid" : undefined;
         if (mapped !== undefined && isRecord(cause.details)) {
           throw new BackendFailure(cause.code, cause.message, {...cause.details, phase: MATERIALIZATION, safeCause: mapped});
         }
@@ -421,7 +421,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
       throw cause;
     }
   }
-  if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "writing_context_invalid", fence);
+  if (sources.length === 0) throw failed("invalid", MATERIALIZATION, "workspace_context_invalid", fence);
   const record = {
     conversationId: p.conversationId, requestId: p.requestId, host, ...(resolvedUserInput === undefined ? {} : {userInput: resolvedUserInput}),
     context: sources, images: [],
@@ -436,7 +436,7 @@ async function materialize(context: OperationContext, p: Preparation, host: Json
   let saved: {readonly turnId?: JsonValue} | null;
   try {saved = await ask<{readonly turnId?: JsonValue} | null>(context, "insertSubmission", record, phase, fence);}
   catch (cause) {throw cause instanceof BackendFailure ? recordFailure(cause, p.queue !== undefined) : cause;}
-  if (saved === null || typeof saved.turnId !== "string") throw failed("unavailable", phase, "writing_preparation_unavailable", fence);
+  if (saved === null || typeof saved.turnId !== "string") throw failed("unavailable", phase, "workspace_preparation_unavailable", fence);
   const receipt = await ask<Fence>(context, "recordReceipt", {operationId: p.requestId, family: p.receipt.kind, version: p.receipt.version, fingerprint: p.receipt.fingerprint, phase}, phase, fence);
   return {epoch: receipt.epoch, sqlFence: receipt.sqlFence};
 }
@@ -448,9 +448,9 @@ export function createWritingSubmissionPreparationHandlers(): Readonly<Record<st
      * verified as a replay verified it. The operation only reads. */
     async [LOOKUP_WRITING_PREPARATION](context) {
       const p = preparation(context.payload);
-      const settled = await lookup(context, p, "writing-prepare-status", false);
+      const settled = await lookup(context, p, "workspace-prepare-status", false);
       if (settled.receipt !== true) return {epoch: settled.epoch, sqlFence: settled.sqlFence, receipt: false};
-      await verifySettled(context, p, settled, "writing-prepare");
+      await verifySettled(context, p, settled, "workspace-prepare");
       return {epoch: settled.epoch, sqlFence: settled.sqlFence, receipt: true};
     },
     /** Prepares the submission of a request in this transaction, or finds it prepared, and
@@ -465,14 +465,14 @@ export function createWritingSubmissionPreparationHandlers(): Readonly<Record<st
       if (host === undefined) throw invalid("提交的宿主部分无效。");
       // The conversation is bound to the manuscript and the manuscript is usable, as the scope check judged.
       await scope(context, p, phase, null, true);
-      const settled = await lookup(context, p, "writing-prepare-replay", true);
+      const settled = await lookup(context, p, "workspace-prepare-replay", true);
       if (settled.receipt === true) {
         await verifySettled(context, p, settled, phase);
         return {epoch: settled.epoch, sqlFence: settled.sqlFence, receipt: true, ...REPLAYED};
       }
       // Core's records may hold a submission without its receipt, or images without a
       // submission: none is a prepared request, and none may be built over.
-      if (settled.record === true || settled.orphaned === true) throw failed("corrupt", phase, "writing_prepare_orphaned_data", settled);
+      if (settled.record === true || settled.orphaned === true) throw failed("corrupt", phase, "workspace_prepare_orphaned_data", settled);
       return {...await materialize(context, p, host, settled), receipt: true, ...PREPARED};
     },
   };

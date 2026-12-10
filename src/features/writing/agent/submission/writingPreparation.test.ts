@@ -20,8 +20,8 @@ const request: AgentWritingPrepareRequest = decodeAgentWritingPrepareRequest({co
   retrieval: {traceId: "55555555-5555-4555-8555-555555555555", query: "original query"}, context: {manuscriptId: m, files: [{relativePath: "main.tex", expectedDiskSha256: "a".repeat(64), buffer: {revision, text: "original unsaved"}}]}});
 const buffers = [{path: "main.tex", sessionId: revision, revision, expectedDiskSha256: "a".repeat(64), text: "original unsaved"}];
 const rollback = {code: "storage", reason: {conversationId: c, manuscriptId: m, requestId: r, operationId: r, code: "DATA_SQL_OPERATION_CONFLICT",
-  reason: {operationId: r, epoch: null, sqlFence: null, phase: "writing-prepare-materialize", sqliteCode: null, sqliteExtendedCode: null, safeCause: "writing_context_changed"}}};
-const unavailableBinding = {...rollback, reason: {...rollback.reason, code: "DATA_SQL_INVALID", reason: {...rollback.reason.reason, safeCause: "writing_binding_unavailable"}}};
+  reason: {operationId: r, epoch: null, sqlFence: null, phase: "workspace-prepare-materialize", sqliteCode: null, sqliteExtendedCode: null, safeCause: "workspace_context_changed"}}};
+const unavailableBinding = {...rollback, reason: {...rollback.reason, code: "DATA_SQL_INVALID", reason: {...rollback.reason.reason, safeCause: "workspace_binding_unavailable"}}};
 const preview: AgentSubmissionPreview = {schemaVersion: 1, ...scope, requestId: r, turnId: revision, contextSnapshotId: revision,
   input: {text: request.text, model: {providerId: "fixture", modelId: "original", revision: null}, reasoningEffort: null,
     context: [{sourceId: "file", kind: "manuscript", resourceId: "main.tex", revision: "disk", anchor: JSON.stringify({manuscriptId: m}), text: "original unsaved"}]}};
@@ -98,7 +98,7 @@ it.each(["modelUnavailable", rollback, unavailableBinding])("a first known rejec
 });
 it("keeps a deleted historical preparation Unconfirmed and never treats its missing result as permission to retire", async () => {
   const f = fixture(), owner = f.open(); await owner.begin(request, buffers); owner.dispose(); const restored = f.open();
-  const detail = {...rollback.reason.reason, phase: "prepare-status", safeCause: "writing_prepare_result_deleted"};
+  const detail = {...rollback.reason.reason, phase: "prepare-status", safeCause: "workspace_prepare_result_deleted"};
   f.status.mockImplementation(async intent => ({schemaVersion: 1, intent, status: {type: "unconfirmed", detail}}));
   await restored.check(); await restored.retire();
   expect(restored.getSnapshot()).toMatchObject({phase: "unconfirmed", priorUnknown: true, knownRejected: false, status: {type: "unconfirmed", detail}});
@@ -205,5 +205,5 @@ it("shows finite Native source identities through the production preparation fee
   const owner = f.open();
   await owner.begin(request, buffers);
   const message = writingPreparationMessage(owner.getSnapshot());
-  for (const token of ["writing_context_changed", `packageKey=${"a".repeat(64)}`, `nativeRequestId=${revision}`]) expect(message).toContain(token);
+  for (const token of ["workspace_context_changed", `packageKey=${"a".repeat(64)}`, `nativeRequestId=${revision}`]) expect(message).toContain(token);
 });

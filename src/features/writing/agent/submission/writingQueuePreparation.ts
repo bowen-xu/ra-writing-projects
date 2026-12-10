@@ -34,15 +34,15 @@ function rejectionEvidence(cause: unknown, intent: AgentWritingQueuePreviewReque
   const model = detail?.phase === "queue-prepare-model-selection" && ["model_settings_unavailable", "model_provider_disabled", "model_credentials_unavailable",
     "chatgpt_transport_unavailable", "model_protocol_unsupported", "model_preparation_worker_unavailable", "model_transport_unavailable"].includes(detail.safeCause ?? "");
   const materialization = [
-    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-context", "writing_context_changed"],
-    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-input", "writing_input_changed"],
-    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-instructions", "writing_instructions_unauthorized"],
-    ["DATA_SQL_INVALID", "queue-prepare-context", "writing_context_invalid"],
-    ["DATA_SQL_INVALID", "queue-prepare-context", "writing_context_budget_exceeded"],
-    ["DATA_SQL_INVALID", "queue-prepare-instructions", "writing_instructions_scope_invalid"],
-    ["DATA_SQL_INVALID", "queue-prepare-instructions", "writing_instructions_budget_exceeded"],
-    ["DATA_SQL_INVALID", "queue-prepare-instructions", "writing_instructions_encoding_invalid"],
-    ["DATA_SQL_INVALID", "queue-prepare-input", "writing_input_invalid"],
+    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-context", "workspace_context_changed"],
+    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-input", "workspace_input_changed"],
+    ["DATA_SQL_OPERATION_CONFLICT", "queue-prepare-instructions", "workspace_instructions_unauthorized"],
+    ["DATA_SQL_INVALID", "queue-prepare-context", "workspace_context_invalid"],
+    ["DATA_SQL_INVALID", "queue-prepare-context", "workspace_context_budget_exceeded"],
+    ["DATA_SQL_INVALID", "queue-prepare-instructions", "workspace_instructions_scope_invalid"],
+    ["DATA_SQL_INVALID", "queue-prepare-instructions", "workspace_instructions_budget_exceeded"],
+    ["DATA_SQL_INVALID", "queue-prepare-instructions", "workspace_instructions_encoding_invalid"],
+    ["DATA_SQL_INVALID", "queue-prepare-input", "workspace_input_invalid"],
   ].some(([code, phase, safeCause]) => !!detail && failure?.code === code && detail.phase === phase && detail.safeCause === safeCause);
   if (!domain && !(detail?.operationId === intent.submission.requestId && (materialization || (failure?.code === "DATA_SQL_UNAVAILABLE" && model)))) return null;
   return {code: "storage", reason: {conversationId: intent.submission.conversationId, manuscriptId: intent.submission.context.manuscriptId,

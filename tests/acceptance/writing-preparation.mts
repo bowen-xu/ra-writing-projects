@@ -355,7 +355,7 @@ try {
       // The ordinary family's statement of a refused preparation, as the seventh slice settled it: a storage failure whose diagnostic is the
       // conflict of the compaction check, at the materialization's step with the cause of a changed input.
       const failure = carried(cause);
-      assert.deepEqual([failure.kind, at(failure.detail)], ['Conflict', {phase: 'writing-prepare-materialize', sqliteCode: null, sqliteExtendedCode: null, safeCause: 'writing_input_changed'}],
+      assert.deepEqual([failure.kind, at(failure.detail)], ['Conflict', {phase: 'workspace-prepare-materialize', sqliteCode: null, sqliteExtendedCode: null, safeCause: 'workspace_input_changed'}],
         `a compaction was prepared against a revision the conversation does not have: ${describe(cause)}`);
       return true;
     });

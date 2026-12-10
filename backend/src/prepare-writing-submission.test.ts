@@ -171,7 +171,7 @@ describe("the writing submission preparation", () => {
       await run().then(() => undefined, (error: unknown) => {cause = error;});
       expect(cause).toBeInstanceOf(BackendFailure);
       expect((cause as BackendFailure).code).toBe("corrupt");
-      expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_prepare_result_invalid"});
+      expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "workspace_prepare_result_invalid"});
     }
   });
 
@@ -189,25 +189,25 @@ describe("the writing submission preparation", () => {
     await granted.run().then(() => undefined, (error: unknown) => {cause = error;});
     expect(cause).toBeInstanceOf(BackendFailure);
     expect((cause as BackendFailure).code).toBe("conflict");
-    expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "writing_instructions_unauthorized"});
+    expect((cause as BackendFailure).details as {safeCause?: string}).toMatchObject({safeCause: "workspace_instructions_unauthorized"});
     // The application reads it as a rejected preparation by this phase with that class and cause.
-    expect((cause as BackendFailure).details as {phase?: string}).toMatchObject({phase: "writing-prepare-materialize"});
+    expect((cause as BackendFailure).details as {phase?: string}).toMatchObject({phase: "workspace-prepare-materialize"});
   });
 
   // The application reads a failed preparation as rejected only by the materialization's phase with a class and a cause it
   // documents for it — the ones the host's own preparation gave the same refusals (`apps/web/src/core/features/agent/writingPreparationRejection.ts`).
   it("refuses a file the request froze at another digest as changed, at the materialization's phase and with the host's cause", async () => {
     const {run} = preparing("0".repeat(64), async action => {throw new Error(`the record must not be asked for: ${action}`);});
-    expect(await refusal(run())).toEqual({code: "conflict", phase: "writing-prepare-materialize", safeCause: "writing_context_changed", epoch: "epoch-1", sqlFence: "7"});
+    expect(await refusal(run())).toEqual({code: "conflict", phase: "workspace-prepare-materialize", safeCause: "workspace_context_changed", epoch: "epoch-1", sqlFence: "7"});
   });
 
   it("declares a refusal of the record's content Core reported under its own name with this preparation's name, at the materialization's phase", async () => {
-    const cases = [["invalid", "submission_context_invalid", "writing_input_invalid", "writing-prepare-materialize"],
-      ["conflict", "submission_conflict", "writing_input_changed", "writing-prepare-materialize"],
-      ["unavailable", "submission_grants_unavailable", "submission_grants_unavailable", "writing-prepare-grants"]] as const;
+    const cases = [["invalid", "submission_context_invalid", "workspace_input_invalid", "workspace-prepare-materialize"],
+      ["conflict", "submission_conflict", "workspace_input_changed", "workspace-prepare-materialize"],
+      ["unavailable", "submission_grants_unavailable", "submission_grants_unavailable", "workspace-prepare-grants"]] as const;
     for (const [code, reported, named, phase] of cases) {
       const {run} = preparing(DRAFT_DIGEST, async action => {
-        if (action === "insertSubmission") throw new BackendFailure(code, "Core refused the record.", {phase: "writing-prepare", safeCause: reported});
+        if (action === "insertSubmission") throw new BackendFailure(code, "Core refused the record.", {phase: "workspace-prepare", safeCause: reported});
         throw new Error(`unexpected participant call ${action}`);
       });
       expect(await refusal(run())).toEqual({code, phase, safeCause: named, epoch: undefined, sqlFence: undefined, sqliteCode: undefined, sqliteExtendedCode: undefined});
@@ -216,19 +216,19 @@ describe("the writing submission preparation", () => {
 
   it("declares a refusal Core reported about the record of one of the queue's families as Core stated it: Core states that refusal for the family itself", async () => {
     const {run} = preparing(DRAFT_DIGEST, async action => {
-      if (action === "insertSubmission") throw new BackendFailure("invalid", "Core refused the record.", {phase: "writing-prepare", safeCause: "submission_empty"});
+      if (action === "insertSubmission") throw new BackendFailure("invalid", "Core refused the record.", {phase: "workspace-prepare", safeCause: "submission_empty"});
       throw new Error(`unexpected participant call ${action}`);
     }, {receipt: COMPACTION_RECEIPT, compactRevision: null, inputId: INPUT, expectedQueueRevision: "3", queueCommand: COMMAND, expectedRevision: "7", previousRequestId: null});
-    expect(await refusal(run())).toEqual({code: "invalid", phase: "writing-prepare", safeCause: "submission_empty", epoch: undefined, sqlFence: undefined, sqliteCode: undefined, sqliteExtendedCode: undefined});
+    expect(await refusal(run())).toEqual({code: "invalid", phase: "workspace-prepare", safeCause: "submission_empty", epoch: undefined, sqlFence: undefined, sqliteCode: undefined, sqliteExtendedCode: undefined});
   });
 
   it("keeps a failure of the record's SQL as Core reported it: the record's step, the cause and SQLite's codes", async () => {
     const {run} = preparing(DRAFT_DIGEST, async action => {
       if (action === "insertSubmission") throw new BackendFailure("unavailable", "The record was not written.",
-        {phase: "writing-prepare-record", safeCause: "sql_registration_failed", sqliteCode: "ConstraintViolation", sqliteExtendedCode: 1811});
+        {phase: "workspace-prepare-record", safeCause: "sql_registration_failed", sqliteCode: "ConstraintViolation", sqliteExtendedCode: 1811});
       throw new Error(`unexpected participant call ${action}`);
     });
-    expect(await refusal(run())).toEqual({code: "unavailable", phase: "writing-prepare-record", safeCause: "sql_registration_failed", epoch: undefined, sqlFence: undefined,
+    expect(await refusal(run())).toEqual({code: "unavailable", phase: "workspace-prepare-record", safeCause: "sql_registration_failed", epoch: undefined, sqlFence: undefined,
       sqliteCode: "ConstraintViolation", sqliteExtendedCode: 1811});
   });
 

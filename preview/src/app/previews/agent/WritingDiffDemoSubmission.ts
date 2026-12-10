@@ -457,18 +457,18 @@ export class WritingDiffDemoSubmission {
         if (this.startReaderUnavailable) throw new Error("mock_writing_start_reader_unavailable");
         if (intent.manuscriptId !== this.manuscriptId || value && (value.purpose && value.purpose !== "regular"
           || value.preview.manuscriptId !== intent.manuscriptId || value.preview.conversationId !== intent.conversationId || value.preview.requestId !== intent.requestId))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_purpose_mismatch");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_purpose_mismatch");
         else if (value && (value.preview.contextSnapshotId !== intent.contextSnapshotId || JSON.stringify(value.preview.input.model) !== JSON.stringify(intent.model)))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_intent_mismatch");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_intent_mismatch");
         else if (value && !mockWritingStartHasHistoricalManuscript(value.preview, intent.manuscriptId))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_scope_unconfirmed");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_scope_unconfirmed");
         else {
           const result = await observeMockWritingStart(this.agent.history.gateway, intent, value?.preview ?? null, "regular");
           status = result ? {type: "started" as const, result} : value ? {type: "prepared" as const, preview: value.preview} : {type: "notFound" as const};
         }
         return decodeAgentWritingStartStatusResponse({schemaVersion: 1, intent, status});
       } catch {return decodeAgentWritingStartStatusResponse({schemaVersion: 1, intent,
-        status: mockWritingStartUnconfirmed(intent.requestId, "writing_start_history_unavailable")});}
+        status: mockWritingStartUnconfirmed(intent.requestId, "workspace_start_history_unavailable")});}
     },
     startWriting: async request => {
       const value = this.record(request), { preview } = value;

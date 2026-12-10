@@ -4,14 +4,14 @@ import {writingPreparationRejection} from "./writingPreparationRejection";
 const c = "11111111-1111-4111-8111-111111111111", m = "22222222-2222-4222-8222-222222222222", r = "33333333-3333-4333-8333-333333333333";
 const request = decodeAgentWritingPrepareRequest({conversationId: c, requestId: r, text: "original", context: {manuscriptId: m, files: []}});
 const allowed = [
-  ["DATA_SQL_OPERATION_CONFLICT", "writing-prepare-materialize", "writing_context_changed"],
-  ["DATA_SQL_OPERATION_CONFLICT", "writing-prepare-materialize", "writing_input_changed"],
-  ["DATA_SQL_OPERATION_CONFLICT", "writing-prepare-materialize", "writing_instructions_unauthorized"],
-  ...["writing_binding_unavailable", "writing_context_invalid", "writing_context_budget_exceeded", "writing_input_invalid", "writing_instructions_scope_invalid", "writing_instructions_budget_exceeded", "writing_instructions_encoding_invalid"]
-    .map(cause => ["DATA_SQL_INVALID", "writing-prepare-materialize", cause]),
-  ["DATA_SQL_INVALID", "writing-prepare-scope", "writing_context_scope_invalid"],
+  ["DATA_SQL_OPERATION_CONFLICT", "workspace-prepare-materialize", "workspace_context_changed"],
+  ["DATA_SQL_OPERATION_CONFLICT", "workspace-prepare-materialize", "workspace_input_changed"],
+  ["DATA_SQL_OPERATION_CONFLICT", "workspace-prepare-materialize", "workspace_instructions_unauthorized"],
+  ...["workspace_binding_unavailable", "workspace_context_invalid", "workspace_context_budget_exceeded", "workspace_input_invalid", "workspace_instructions_scope_invalid", "workspace_instructions_budget_exceeded", "workspace_instructions_encoding_invalid"]
+    .map(cause => ["DATA_SQL_INVALID", "workspace-prepare-materialize", cause]),
+  ["DATA_SQL_INVALID", "workspace-prepare-scope", "workspace_context_scope_invalid"],
 ];
-function failure(code = "DATA_SQL_OPERATION_CONFLICT", phase = "writing-prepare-materialize", safeCause = "writing_context_changed") {
+function failure(code = "DATA_SQL_OPERATION_CONFLICT", phase = "workspace-prepare-materialize", safeCause = "workspace_context_changed") {
   return {code: "storage", reason: {conversationId: c, manuscriptId: m, requestId: r, operationId: r, code,
     reason: {operationId: r, epoch: null, sqlFence: null, phase, sqliteCode: null, sqliteExtendedCode: null, safeCause}}};
 }

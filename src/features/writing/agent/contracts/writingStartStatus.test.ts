@@ -12,7 +12,7 @@ const preview=(compact=false)=>({schemaVersion:1,conversationId:id(1),manuscript
   input:{text:compact?"/compact":"Original",model:ordinary().model,reasoningEffort:null,context:[{kind:"manuscript",sourceId:"writing:source",resourceId:"main.tex",revision:"frozen",
     anchor:JSON.stringify({manuscriptId:id(2),path:"main.tex"}),text:"Frozen source"}]}});
 const result=()=>({schemaVersion:1,conversationId:id(1),requestId:id(3),turnId:id(5),alreadyStarted:true,outcome:null});
-const detail=()=>({operationId:id(3),epoch:null,sqlFence:null,phase:"writing-start-status",sqliteCode:null,sqliteExtendedCode:null,safeCause:"writing_start_reader_unavailable"});
+const detail=()=>({operationId:id(3),epoch:null,sqlFence:null,phase:"writing-start-status",sqliteCode:null,sqliteExtendedCode:null,safeCause:"workspace_start_reader_unavailable"});
 it("canonicalizes the complete ordinary identity while retaining Native ModelIdentity extension compatibility",()=>{
   expect(decodeAgentWritingStartRequest({...ordinary(),conversationId:`urn:uuid:${id(1).toUpperCase()}`,manuscriptId:`{${id(2).toUpperCase()}}`,
     requestId:id(3).replaceAll("-","").toUpperCase(),model:{providerId:"retired-provider",modelId:"retired-model",future:true}})).toEqual(ordinary());

@@ -61,7 +61,7 @@ describe("the workspace instruction layering", () => {
 
   it("a workspace layer may not carry profiles, and the document files filter to the sources", async () => {
     const {handle} = workspace({"chapter/.research-assistant/agent.toml": "schema_version = 1\n[profiles.paper]\nmodel = \"x\"\n"});
-    await expect(run(handle, [source("chapter/main.tex")])).rejects.toMatchObject({cause_: "writing_instructions_scope_invalid"});
+    await expect(run(handle, [source("chapter/main.tex")])).rejects.toMatchObject({cause_: "workspace_instructions_scope_invalid"});
     const parts = await run(workspace({"AGENTS.md": "Root instructions."}).handle, [source("main.tex")], HOST);
     expect(parts.instructions.map(fragment => fragment.text)).toEqual(["Root instructions."]);
   });
@@ -70,7 +70,7 @@ describe("the workspace instruction layering", () => {
     const {handle} = workspace({"AGENTS.md": "Root instructions."});
     const override = {origin: {tier: "session", source_id: "submission:session", revision: "r"}, instructions: {max_bytes: 512n, fallback_filenames: null as readonly string[] | null}};
     await expect(materializeWorkspaceInstructions(handle, ROOT, {granted: false, canonicalPath: ROOT.canonicalPath, device: ROOT.device, inode: ROOT.inode}, HOST as never, [source("main.tex")], "Review the draft", [override as never, null], MANUSCRIPT))
-      .rejects.toMatchObject({cause_: "writing_instructions_unauthorized"});
+      .rejects.toMatchObject({cause_: "workspace_instructions_unauthorized"});
     await expect(materializeWorkspaceInstructions(workspaceFs({async callParticipant() {return null as never;}}, MANUSCRIPT), ROOT, TRUST, HOST, [], "Review the draft", [null, null], MANUSCRIPT))
       .rejects.toBeInstanceOf(LayerError);
   });

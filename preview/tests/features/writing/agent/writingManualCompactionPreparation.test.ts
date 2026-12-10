@@ -70,7 +70,7 @@ it("later prewrite rejection cannot erase prior Unknown or change its full inten
 });
 it("reopens a first proven materialization rejection with its diagnostic and only clears after readonly NotFound", async () => {
   const f = fixture(), owner = f.open(), cause = {code: "storage", reason: {conversationId: c, manuscriptId: m, requestId: r, operationId: r, code: "DATA_SQL_INVALID",
-    reason: {operationId: r, epoch: null, sqlFence: null, phase: "writing-prepare-materialize", sqliteCode: null, sqliteExtendedCode: null, safeCause: "writing_context_budget_exceeded"}}};
+    reason: {operationId: r, epoch: null, sqlFence: null, phase: "workspace-prepare-materialize", sqliteCode: null, sqliteExtendedCode: null, safeCause: "workspace_context_budget_exceeded"}}};
   f.prepare.mockRejectedValue(cause); await expect(owner.prepare(request)).rejects.toEqual(cause); owner.dispose();
   const reopened = f.open(); reopened.restoreLocal(scope);
   expect(reopened.getSnapshot()).toMatchObject({priorUnknown: false, cause, recovery: {manual: {knownRejected: true, rejection: cause}}});

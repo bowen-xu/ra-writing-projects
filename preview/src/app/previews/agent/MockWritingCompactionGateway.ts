@@ -252,15 +252,15 @@ export class MockWritingCompactionGateway {
         if (record?.queued || record && (record.prepared.preview.manuscriptId !== intent.host.manuscriptId
           || record.prepared.preview.conversationId !== intent.conversationId || record.prepared.preview.requestId !== intent.requestId
           || record.prepared.expectedRevision !== intent.expectedRevision || original?.expectedRevision !== intent.expectedRevision))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_purpose_mismatch");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_purpose_mismatch");
         else if (record && (record.prepared.preview.contextSnapshotId !== intent.contextSnapshotId || JSON.stringify(record.prepared.preview.input.model) !== JSON.stringify(intent.model)))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_intent_mismatch");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_intent_mismatch");
         else if (record && !mockWritingStartHasHistoricalManuscript(record.prepared.preview, intent.host.manuscriptId))
-          status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_scope_unconfirmed");
+          status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_scope_unconfirmed");
         else {
           const scope = {...intent, manuscriptId: intent.host.manuscriptId};
           const other = !record && this.preparation.inspect?.(scope);
-          if (other) status = mockWritingStartUnconfirmed(intent.requestId, "writing_start_purpose_mismatch");
+          if (other) status = mockWritingStartUnconfirmed(intent.requestId, "workspace_start_purpose_mismatch");
           else {
             const result = await observeMockWritingStart(this.history.gateway, intent, record?.prepared.preview ?? null, "compact");
             status = result ? {type: "started" as const, result} : record ? {type: "prepared" as const, preview: record.prepared.preview} : {type: "notFound" as const};
@@ -268,7 +268,7 @@ export class MockWritingCompactionGateway {
         }
         return decodeAgentWritingCompactionStartStatusResponse({schemaVersion: 1, intent, status});
       } catch {return decodeAgentWritingCompactionStartStatusResponse({schemaVersion: 1, intent,
-        status: mockWritingStartUnconfirmed(intent.requestId, "writing_start_history_unavailable")});}
+        status: mockWritingStartUnconfirmed(intent.requestId, "workspace_start_history_unavailable")});}
     },
     prepareWriting: async input => {
       const request = decodeAgentWritingCompactionPrepareRequest(input), fault = this.fault("prepare"), value = await this.prepare(request, null);

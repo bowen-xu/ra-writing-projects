@@ -155,13 +155,13 @@ try {
   // refusal: the materialization's phase, a class and a cause it documents for that class, the request's own identity and
   // every field of the diagnostic (`apps/web/src/core/features/agent/writingPreparationRejection.ts`). By any other name it is an
   // outcome the application cannot confirm. The names are the host's own: the package kept them when the preparation moved into it.
-  const DOCUMENTED: Readonly<Record<string, readonly string[]>> = {Conflict: ['writing_context_changed', 'writing_input_changed', 'writing_instructions_unauthorized'],
-    Invalid: ['writing_binding_unavailable', 'writing_context_invalid', 'writing_context_budget_exceeded', 'writing_input_invalid', 'writing_instructions_scope_invalid',
-      'writing_instructions_budget_exceeded', 'writing_instructions_encoding_invalid']};
+  const DOCUMENTED: Readonly<Record<string, readonly string[]>> = {Conflict: ['workspace_context_changed', 'workspace_input_changed', 'workspace_instructions_unauthorized'],
+    Invalid: ['workspace_binding_unavailable', 'workspace_context_invalid', 'workspace_context_budget_exceeded', 'workspace_input_invalid', 'workspace_instructions_scope_invalid',
+      'workspace_instructions_budget_exceeded', 'workspace_instructions_encoding_invalid']};
   const rejectedPreparation = (cause: unknown, kind: string, safeCause: string): boolean => {
     assert.ok(refusedPreparation(cause, kind, safeCause));
     const detail = (cause as {original: {failure: {reason: object}}}).original.failure.reason;
-    assert.equal((detail as {phase?: string}).phase, 'writing-prepare-materialize');
+    assert.equal((detail as {phase?: string}).phase, 'workspace-prepare-materialize');
     assert.ok((DOCUMENTED[kind] ?? []).includes(safeCause), `${kind}: ${safeCause}`);
     assert.equal((detail as {operationId?: string}).operationId, lastRequestId);
     assert.deepEqual(Object.keys(detail).sort(), ['epoch', 'operationId', 'phase', 'safeCause', 'sqlFence', 'sqliteCode', 'sqliteExtendedCode']);
@@ -169,12 +169,12 @@ try {
   };
   // Archived through its own operation, the manuscript hosts no preparation; the refusal is the preparation's own, of the class and the cause Core gave when it materialized the submission itself.
   ok(await callOp(current().context, current().packageKey, 'archive_runtime_manuscript', {manuscriptId}, 'req-archive-0'));
-  await assert.rejects(prepareAgain('Archived'), (cause: unknown) => rejectedPreparation(cause, 'Invalid', 'writing_binding_unavailable'), 'a preparation was admitted for an archived manuscript');
+  await assert.rejects(prepareAgain('Archived'), (cause: unknown) => rejectedPreparation(cause, 'Invalid', 'workspace_binding_unavailable'), 'a preparation was admitted for an archived manuscript');
   ok(await callOp(current().context, current().packageKey, 'restore_runtime_manuscript', {manuscriptId}, 'req-restore-0'));
   // A file that changed since the request stated its digest refuses the preparation as a conflict, with the phase and the cause the host's own preparation gave it.
   const CHANGED = '\\documentclass{article}\nZephyr falls into the sea.\n';
   ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: CHANGED}}, 'req-save-0'));
-  await assert.rejects(prepareAgain('Changed'), (cause: unknown) => rejectedPreparation(cause, 'Conflict', 'writing_context_changed'), 'a preparation was admitted over a file that changed');
+  await assert.rejects(prepareAgain('Changed'), (cause: unknown) => rejectedPreparation(cause, 'Conflict', 'workspace_context_changed'), 'a preparation was admitted over a file that changed');
   ok(await callOp(current().context, current().packageKey, 'save_runtime_manuscript_file', {request: {manuscriptId, relativePath: 'main.tex', content: BODY}}, 'req-save-0b'));
   // A backend that fails before the preparation starts leaves it unavailable; the cause names the plugin machinery, not the package.
   failing = {operation: PREPARE_WRITING_SUBMISSION, error: new PluginDataError('plugin_backend_exited', 'the backend is gone', 'notStarted')};

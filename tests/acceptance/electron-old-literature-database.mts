@@ -7,6 +7,7 @@ import {startElectronDevelopment, type DevelopmentEvent} from '../../../../ra-wo
 import {migrateThrough} from '../../../../ra-workbench/tests/integration/data-migration-original-fixture.mts';
 import {backfillMigrationChecksums} from '../../../../ra-workbench/services/core/src/storage/integrity.mts';
 import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
+import {verifyLiteratureCatalogCheck, verifyLiteratureCatalogRead} from './electron-verification-helpers.mts';
 
 const root = path.resolve(import.meta.dirname, '../../../..');
 const workbench = path.join(root, 'ra-workbench');
@@ -62,16 +63,16 @@ try {
   const firstEvents: DevelopmentEvent[] = [];
   active = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => firstEvents.push(event)});
   await waitReady(firstEvents);
-  const catalog = await active.verify('literature-catalog') as {packageKey: string};
+  const catalog = await verifyLiteratureCatalogCheck(active);
   assert.match(catalog.packageKey, /^[a-f0-9]{64}$/u);
-  const first = await active.verify('literature-read', undefined, {packageKey: catalog.packageKey, itemId}) as {itemId: string; title: string};
+  const first = await verifyLiteratureCatalogRead(active, {packageKey: catalog.packageKey, itemId, expectedTitle: itemTitle});
   assert.deepEqual(first, {packageKey: catalog.packageKey, itemId, title: itemTitle});
   await active.close(); active = undefined;
 
   const secondEvents: DevelopmentEvent[] = [];
   active = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => secondEvents.push(event)});
   await waitReady(secondEvents);
-  const second = await active.verify('literature-read', undefined, {packageKey: catalog.packageKey, itemId}) as {itemId: string; title: string};
+  const second = await verifyLiteratureCatalogRead(active, {packageKey: catalog.packageKey, itemId, expectedTitle: itemTitle});
   assert.deepEqual(second, first);
   await active.close(); active = undefined;
   await new Promise(resolve => setTimeout(resolve, 500));

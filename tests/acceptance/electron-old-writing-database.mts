@@ -8,6 +8,7 @@ import {startElectronDevelopment, type DevelopmentEvent} from '../../../../ra-wo
 import {migrateThrough} from '../../../../ra-workbench/tests/integration/data-migration-original-fixture.mts';
 import {backfillMigrationChecksums} from '../../../../ra-workbench/services/core/src/storage/integrity.mts';
 import {openNoteProjectionRuntime} from '../../../../ra-workbench/services/core/src/notes/catalog/node-runtime.mts';
+import {verifyWritingRecordsRead} from './electron-verification-helpers.mts';
 
 const root = path.resolve(import.meta.dirname, '../../../..');
 const workbench = path.join(root, 'ra-workbench');
@@ -77,7 +78,7 @@ try {
   const firstEvents: DevelopmentEvent[] = [];
   active = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => firstEvents.push(event)});
   await waitReady(firstEvents);
-  const first = await active.verify('writing-legacy-records-read', undefined, {packageKey, manuscriptId, assetId}) as Record<string, unknown>;
+  const first = await verifyWritingRecordsRead(active, {packageKey, manuscriptId, assetId, deleteAfter: false});
   assert.equal(first.manuscriptId, manuscriptId); assert.equal(first.requestedPackageKey, packageKey);
   assert.equal(first.sessionRestored, true); assert.equal(first.assetRestored, true); assert.equal(first.recoveryRestored, true); assert.equal(first.assetBytes, 4);
   await active.close(); active = undefined;
@@ -85,7 +86,7 @@ try {
   const secondEvents: DevelopmentEvent[] = [];
   active = await startElectronDevelopment({root: workbench, profile, port: await freePort(), verify: true, onEvent: event => secondEvents.push(event)});
   await waitReady(secondEvents);
-  const second = await active.verify('writing-legacy-records-read', undefined, {packageKey, manuscriptId, assetId}) as Record<string, unknown>;
+  const second = await verifyWritingRecordsRead(active, {packageKey, manuscriptId, assetId, deleteAfter: false});
   assert.deepEqual(second, first);
   await active.close(); active = undefined;
   await new Promise(resolve => setTimeout(resolve, 500));

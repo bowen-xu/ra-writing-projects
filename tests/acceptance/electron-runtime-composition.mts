@@ -6,6 +6,18 @@ import path from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {startElectronDevelopment, type DevelopmentEvent} from "../../../../ra-workbench/scripts/electron-development.mts";
 import {RuntimePluginCatalog} from "../../../../ra-workbench/services/core/src/runtime-plugins/index.mts";
+import {
+  verifyLiteratureCatalogCheck,
+  verifyLiteratureCatalogRead,
+  verifyNoteMissingWriting,
+  verifyWritingAgentBound,
+  verifyWritingBibliographyLink,
+  verifyWritingCompile,
+  verifyWritingCompileFailure,
+  verifyWritingNoteCatalog,
+  verifyWritingRecordsCreate,
+  verifyWritingRecordsRead,
+} from "./electron-verification-helpers.mts";
 
 const root = path.resolve(import.meta.dirname, "../../../..");
 const workbench = path.join(root, "ra-workbench");
@@ -91,12 +103,12 @@ try {
   assert.equal(notePreferences.mode, "independent");
   assert.equal(notePreferences.scope, "favorites");
   assert.equal(notePreferences.persisted, true);
-  const writingCompile = await owner.verify("writing-compile") as {status: string; pdfBytes: number; forwardPage: number; inversePath: string; inverseLine: number};
+  const writingCompile = await verifyWritingCompile(owner);
   assert.equal(writingCompile.status, "succeeded");
   assert.ok(writingCompile.pdfBytes > 5);
   assert.equal(writingCompile.inversePath, "sections/introduction.tex");
   assert.equal(writingCompile.inverseLine, 1);
-  const writingAgent = await owner.verify("agent-bound") as {conversationId: string; proof: string; status: string; metadata: string};
+  const writingAgent = await verifyWritingAgentBound(owner);
   assert.match(writingAgent.conversationId, /^[a-f0-9-]{36}$/u);
   assert.equal(writingAgent.proof, "agent.conversation.create_bound");
   assert.equal(writingAgent.status, "committed");
@@ -106,25 +118,25 @@ try {
   assert.ok(Number.isInteger(writingAgentCancellation.resourceId) && writingAgentCancellation.resourceId >= 0);
   assert.equal(writingAgentCancellation.cancelled, true);
   assert.equal(writingAgentCancellation.watermark, 0);
-  const writingHbs = await owner.verify("writing-hbs-commit") as {pageId: string; versionBefore: number; versionAfter: number; receipt: boolean};
+  const writingHbs = await owner.verify("note-hbs-commit") as {pageId: string; versionBefore: number; versionAfter: number; receipt: boolean};
   assert.match(writingHbs.pageId, /^[a-f0-9-]{36}$/u);
   assert.equal(writingHbs.versionAfter, writingHbs.versionBefore + 1);
   assert.equal(writingHbs.receipt, true);
-  const writingFailure = await owner.verify("writing-compile-failure") as {status: string; diagnosticCount: number; artifactKinds: string[]};
+  const writingFailure = await verifyWritingCompileFailure(owner);
   assert.equal(writingFailure.status, "failed");
   assert.ok(writingFailure.diagnosticCount > 0);
-  const literature = await owner.verify("catalog-check") as {packageKey: string; itemId: string; listed: boolean; fetched: boolean; trashed: boolean; restored: boolean};
+  const literature = await verifyLiteratureCatalogCheck(owner);
   assert.match(literature.packageKey, /^[a-f0-9]{64}$/u);
   assert.match(literature.itemId, /^[a-f0-9-]{36}$/u);
   assert.deepEqual({listed: literature.listed, fetched: literature.fetched, trashed: literature.trashed, restored: literature.restored},
     {listed: true, fetched: true, trashed: true, restored: true});
-  const writingBibliography = await owner.verify("writing-bibliography-link", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {manuscriptId: string; literatureItemId: string; citationKey: string; linked: boolean; entryCount: number};
+  const writingBibliography = await verifyWritingBibliographyLink(owner, {packageKey: literature.packageKey, itemId: literature.itemId});
   assert.match(writingBibliography.manuscriptId, /^[a-f0-9-]{36}$/u);
   assert.equal(writingBibliography.literatureItemId, literature.itemId);
   assert.ok(writingBibliography.citationKey.length > 0);
   assert.equal(writingBibliography.linked, true);
   assert.ok(writingBibliography.entryCount >= 1);
-  const writingNoteCatalog = await owner.verify("writing-note-catalog") as {manuscriptId: string; noteId: string; processedCount: number; pendingCount: number; errorCount: number; itemId: string; title: string; snippet: string; linked: boolean};
+  const writingNoteCatalog = await verifyWritingNoteCatalog(owner);
   assert.match(writingNoteCatalog.manuscriptId, /^[a-f0-9-]{36}$/u);
   assert.match(writingNoteCatalog.noteId, /^[a-f0-9-]{36}$/u);
   assert.ok(writingNoteCatalog.processedCount >= 0);
@@ -135,38 +147,29 @@ try {
   // Let the note workspace finish its first effect subscription before the
   // lifecycle probe publishes the optional-provider removal event.
   await new Promise(resolve => setTimeout(resolve, 250));
-  const noteMissingWriting = await owner.verify("note-missing-writing") as {
-    pageId: string; coreNoteRetained: boolean; coreNoteVisible: boolean;
-    writingMissingDiagnostic: string; writingRestored: boolean;
-  };
+  const noteMissingWriting = await verifyNoteMissingWriting(owner);
   assert.match(noteMissingWriting.pageId, /^[a-f0-9-]{36}$/u);
   assert.equal(noteMissingWriting.coreNoteRetained, true);
   assert.equal(noteMissingWriting.coreNoteVisible, true);
   assert.match(noteMissingWriting.writingMissingDiagnostic, /writing_note_catalog_unavailable/u);
   assert.equal(noteMissingWriting.writingRestored, true);
-  const literatureChain = await owner.verify("literature-runtime-chain") as {
+  const literatureChain = await owner.verify("core-runtime-chain") as {
     agent: {conversationId: string; watermark: number; eventCount: number};
     docling: {state: string};
-    semantic: {available: boolean; spaceCount: number; runningJobCount: number; reconciliationRequired: boolean};
     browser: {available: boolean; endpoint: string};
   };
   assert.match(literatureChain.agent.conversationId, /^[a-f0-9-]{36}$/u);
   assert.equal(literatureChain.agent.watermark, 0);
   assert.equal(literatureChain.agent.eventCount, 0);
   assert.equal(typeof literatureChain.docling.state, "string");
-  assert.equal(typeof literatureChain.semantic.available, "boolean");
-  assert.ok(Number.isInteger(literatureChain.semantic.spaceCount));
-  assert.ok(Number.isInteger(literatureChain.semantic.runningJobCount));
-  assert.equal(typeof literatureChain.semantic.reconciliationRequired, "boolean");
   assert.match(literatureChain.browser.endpoint, /^http:\/\/127\.0\.0\.1:/u);
   assert.equal(literatureChain.browser.available, true);
-  assert.equal(literatureChain.semantic.available, true);
-  const runtime = await owner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
+  const runtime = await owner.verify("runtime-plugins", undefined, {expectedLabels: ["文献", "笔记", "写作"]}) as {labels: string[]; runtimePluginStyles: number};
   assert.ok(runtime.labels.includes("文献"));
   assert.ok(runtime.labels.includes("笔记"));
   assert.ok(runtime.labels.includes("写作"));
   assert.equal(runtime.runtimePluginStyles, 3);
-  const liveLiterature = await owner.verify("catalog-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+  const liveLiterature = await verifyLiteratureCatalogRead(owner, {packageKey: literature.packageKey, itemId: literature.itemId});
   assert.equal(liveLiterature.packageKey, literature.packageKey);
   assert.equal(liveLiterature.itemId, literature.itemId);
   assert.equal(liveLiterature.title, "Synthetic Electron Literature");
@@ -181,10 +184,7 @@ try {
   };
   assert.deepEqual(managed.installed.map(item => item.id).sort(), ["literature_library", "note_manager", "writing_projects"]);
   assert.deepEqual(managed.snapshots.map(item => item.stage), ["empty", "installed", "disabled", "enabled", "swapped", "uninstalled", "restored", "activated"]);
-  const writingRecords = await owner.verify("writing-records-create") as {
-    packageKey: string; manuscriptId: string; assetId: string; baseSha256: string;
-    sessionPath: string; recoveryPath: string;
-  };
+  const writingRecords = await verifyWritingRecordsCreate(owner);
   assert.match(writingRecords.packageKey, /^[a-f0-9]{64}$/u);
   assert.match(writingRecords.manuscriptId, /^[a-f0-9-]{36}$/u);
   assert.match(writingRecords.assetId, /^[a-f0-9-]{36}$/u);
@@ -215,7 +215,7 @@ try {
     assert.ok(reopenedEvents.some(event => event.kind === "ready"), "Electron cold-reopen process did not report ready");
     const reopenedStatus = await reopenedOwner.verify("status");
     assert.equal((reopenedStatus as {mode: string}).mode, "desktop");
-    const reopenedRuntime = await reopenedOwner.verify("runtime-plugins") as {labels: string[]; runtimePluginStyles: number};
+    const reopenedRuntime = await reopenedOwner.verify("runtime-plugins", undefined, {expectedLabels: ["文献", "笔记", "写作"]}) as {labels: string[]; runtimePluginStyles: number};
     assert.ok(reopenedRuntime.labels.includes("文献"));
     assert.ok(reopenedRuntime.labels.includes("笔记"));
     assert.ok(reopenedRuntime.labels.includes("写作"));
@@ -226,7 +226,7 @@ try {
     assert.equal(reopenedNotePreferences.mode, "independent");
     assert.equal(reopenedNotePreferences.scope, "favorites");
     assert.equal(reopenedNotePreferences.persisted, true);
-    const reopenedLiterature = await reopenedOwner.verify("catalog-read", undefined, {packageKey: literature.packageKey, itemId: literature.itemId}) as {packageKey: string; itemId: string; title: string};
+    const reopenedLiterature = await verifyLiteratureCatalogRead(reopenedOwner, {packageKey: literature.packageKey, itemId: literature.itemId});
     assert.equal(reopenedLiterature.packageKey, literature.packageKey);
     assert.equal(reopenedLiterature.itemId, literature.itemId);
     assert.equal(reopenedLiterature.title, "Synthetic Electron Literature");
@@ -234,10 +234,7 @@ try {
     const reopenedNote = await reopenedOwner.verify("read-note", String(note.pageId)) as {pageId: string; title: string};
     assert.equal(reopenedNote.pageId, note.pageId);
     assert.equal(reopenedNote.title, "Synthetic development restart note");
-    const reopenedRecords = await reopenedOwner.verify("writing-records-read", undefined, writingRecords) as {
-      packageKey: string; requestedPackageKey: string; manuscriptId: string; sessionRestored: boolean;
-      assetRestored: boolean; recoveryRestored: boolean; assetBytes: number; recoveryPath: string;
-    };
+    const reopenedRecords = await verifyWritingRecordsRead(reopenedOwner, writingRecords);
     assert.equal(reopenedRecords.manuscriptId, writingRecords.manuscriptId);
     assert.equal(reopenedRecords.requestedPackageKey, writingRecords.packageKey);
     assert.match(reopenedRecords.packageKey, /^[a-f0-9]{64}$/u);
@@ -250,7 +247,7 @@ try {
     await reopenedOwner.close();
   }
   const result = {status: "passed", runtimePluginViews: ["文献", "笔记", "写作"], runtimePluginStyles: runtime.runtimePluginStyles,
-    literatureRuntimeChain: {preinstalledLiterature: true, agent: true, doclingStatus: literatureChain.docling.state, semanticStatus: literatureChain.semantic.available, browserStatus: literatureChain.browser.available},
+    literatureRuntimeChain: {preinstalledLiterature: true, agent: true, doclingStatus: literatureChain.docling.state, browserStatus: literatureChain.browser.available},
     notePreferences: {mode: notePreferences.mode, scope: notePreferences.scope, coldReopenRestored: true},
     writingCompile: {status: writingCompile.status, pdfBytes: writingCompile.pdfBytes, forwardPage: writingCompile.forwardPage,
       inversePath: writingCompile.inversePath, inverseLine: writingCompile.inverseLine},

@@ -1,6 +1,6 @@
 import { expect, it, vi, type Mock } from "vitest";
-import type { AgentApplicationState, AgentUndoRequest, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
-import { createAgentUndoGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationState, AgentUndoRequest, AgentUndoCheckpointVersion } from "./contracts/index";
+import { createAgentUndoGateway } from "./gateways/index";
 import { createWritingProposalUndo } from "./writingProposalUndo";
 function fixture() {
   const scope = { conversationId: crypto.randomUUID(), manuscriptId: crypto.randomUUID(), proposalId: crypto.randomUUID(), operationId: crypto.randomUUID() }, undoId = crypto.randomUUID();

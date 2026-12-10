@@ -1,6 +1,7 @@
 import {useCallback, useRef, type RefObject} from "react";
-import type {AgentInputDraft, AgentSubmissionPreview, AgentWorkspaceBuffer} from "@research-assistant/core/agent";
-import type {AgentWorkspaceGateway} from "@research-assistant/data/agent";
+import type { AgentInputDraft, AgentSubmissionPreview } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "./contracts/index";
+import type { AgentWorkspaceGateway } from "./gateways/index";
 import { useAgentMountedGuard } from "@research-assistant/workbench-sdk/agent-presentation";
 import type {WritingSubmissionController} from "./submission";
 

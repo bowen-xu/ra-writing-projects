@@ -12,7 +12,8 @@ import { AgentSteeringProvider } from "@research-assistant/workbench-preview/age
 import { notify } from "@research-assistant/workbench-preview/feedback";
 import { getAppStorage } from "@research-assistant/workbench-preview/app-storage";
 import { registerStoragePersistence } from "@research-assistant/workbench-preview/storage-persistence";
-import type { AgentConversationProjection, AgentWorkspaceBuffer, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentConversationProjection, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "../../../../src/features/writing/agent/contracts/index";
 import type { AgentMessage } from "@research-assistant/workbench-preview/writing-agent-panel";
 
 it("does not expose terminal-turn steer recovery", async () => {

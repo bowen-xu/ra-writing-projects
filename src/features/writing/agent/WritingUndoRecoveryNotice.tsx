@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AgentApplicationScope, AgentApplicationState } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState } from "./contracts/index";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import type { WritingProposalApplicationGateways, useWritingProposalApplication } from "./useWritingProposalApplication";
 import { canRollbackUndo } from "./writingUndoRollback";

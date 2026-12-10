@@ -1,6 +1,6 @@
 import { createElement, Fragment, useMemo } from "react";
-import type { AgentPendingWritingApplicationGateway, AgentPendingWritingUndoGateway, AgentProposalGateway } from "@research-assistant/data/agent";
-import { agentApplicationGateway, agentPendingWritingApplicationGateway, agentPendingWritingUndoGateway, agentProposalGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import type { AgentPendingWritingApplicationGateway, AgentPendingWritingUndoGateway, AgentProposalGateway } from "./gateways/index";
+import { agentApplicationGateway, agentPendingWritingApplicationGateway, agentPendingWritingUndoGateway, agentProposalGateway } from "./gateways/index";
 import { createWritingEditorApplication } from "../editor/editorApplication";
 import { createWritingEditorDelivery, createWritingFileOperationDelivery } from "../editor/writingEditorDelivery";
 import type { WritingFileSessions } from "../editor/writingFileSessions";

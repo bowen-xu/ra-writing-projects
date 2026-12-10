@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { AgentApplicationScope, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "./contracts/index";
 import type { AgentEditorSessionPort } from "../editor/editorSessionTypes";
 import type { BibliographyStatus, CitationBinding, Manuscript, ManuscriptDirectory, ManuscriptFile } from "../../../domain/writing/index";
-import { agentApplicationGateway, agentEditorRestorationGateway, agentUndoGateway, getAgentUndoEditorRestorationGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentApplicationGateway, agentEditorRestorationGateway, agentUndoGateway, getAgentUndoEditorRestorationGateway } from "./gateways/index";
 import { createWritingEditorUndo } from "../editor/editorUndo";
 import { createWritingProposalUndo } from "./writingProposalUndo";
 import { recoverWritingUndo } from "./writingUndoRecovery";

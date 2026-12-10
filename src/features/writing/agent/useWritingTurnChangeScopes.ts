@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { AgentConversationProjection, AgentWorkspaceScope } from "@research-assistant/core/agent";
-import type { AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
+import type { AgentConversationProjection } from "@research-assistant/core/agent";
+import type { AgentWorkspaceScope } from "./contracts/index";
+import type { AgentWorkspaceReviewGateway } from "./gateways/index";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import { diagnosticError } from "@research-assistant/workbench-sdk/agent-diagnostics";
 

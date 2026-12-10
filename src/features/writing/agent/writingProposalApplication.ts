@@ -1,6 +1,6 @@
 import { samePlan, covered } from "./writingApplicationPlan";
-import type { AgentApplicationScope, AgentApplicationState, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
-import type { createAgentApplicationGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "./contracts/index";
+import type { createAgentApplicationGateway } from "./gateways/index";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 
 /** Acquired after pending saves settle. The host excludes saves, navigation and

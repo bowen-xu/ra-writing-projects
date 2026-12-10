@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { undo, redo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
-import type { AgentApplicationRequest, AgentApplicationState } from "@research-assistant/core/agent";
+import type { AgentApplicationRequest, AgentApplicationState } from "../agent/contracts/index";
 import { createWritingEditorApplication } from "./editorApplication";
 import { WritingFileSessions } from "./writingFileSessions";
 

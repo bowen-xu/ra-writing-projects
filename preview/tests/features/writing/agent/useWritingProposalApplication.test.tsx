@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestorationRequest, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestorationRequest, AgentWorkspaceBuffer } from "../../../../../src/features/writing/agent/contracts/index";
 import type { AgentEditorSessionPort } from "../../../../../src/features/writing/editor/editorSessionTypes";
 import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import { EditorState } from "@codemirror/state";

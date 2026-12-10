@@ -1,10 +1,6 @@
-import {
-  decodeAgentProposalReview, decodeAgentWorkspaceReview, decodeAgentWorkspaceHistory, decodeAgentWorkspaceFileReview,
-  type AgentApplicationRequest, type AgentApplicationScope, type AgentApplicationState, type AgentApplicationFile,
-  type AgentPendingWritingApplicationRequest, type AgentWorkspaceScope, type AgentWorkspaceReview, type AgentWorkspaceFileReview, type AgentWorkspaceBuffer,
-} from "@research-assistant/core/agent";
-import type { AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
-import { createAgentApplicationGateway, createAgentPendingWritingApplicationGateway } from "@research-assistant/data/agent";
+import { decodeAgentProposalReview, decodeAgentWorkspaceReview, decodeAgentWorkspaceHistory, decodeAgentWorkspaceFileReview, type AgentApplicationRequest, type AgentApplicationScope, type AgentApplicationState, type AgentApplicationFile, type AgentPendingWritingApplicationRequest, type AgentWorkspaceScope, type AgentWorkspaceReview, type AgentWorkspaceFileReview, type AgentWorkspaceBuffer } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentWorkspaceReviewGateway } from "../../../../../src/features/writing/agent/gateways/index";
+import { createAgentApplicationGateway, createAgentPendingWritingApplicationGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import type { WritingFileApplicationGateways } from "../../../../../src/features/writing/agent/useWritingFileApplications";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
-import type { AgentApplicationState, AgentPendingWritingApplicationRequest } from "@research-assistant/core/agent";
-import type { AgentPendingWritingApplicationGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationState, AgentPendingWritingApplicationRequest } from "./contracts/index";
+import type { AgentPendingWritingApplicationGateway } from "./gateways/index";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import { matchesWritingApplication, WritingFileDeliveryRecovery, type WritingFileDeliveryRecoveryCommands } from "./WritingFileDeliveryRecovery";
 import { useWritingOperationDiscovery } from "./useWritingOperationDiscovery";

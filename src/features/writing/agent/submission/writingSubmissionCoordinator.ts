@@ -1,4 +1,5 @@
-import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingQueuePreviewRequest, AgentWritingStartRequest, AgentWritingQueuedStartRequest, AgentWritingStartResponse, AgentTurnOutcome, AgentQueueAdmission, AgentWritingQueueScope, AgentWritingQueueCancelRequest, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingQueuePreviewRequest, AgentWritingStartRequest, AgentWritingQueuedStartRequest, AgentWritingStartResponse, AgentTurnOutcome, AgentQueueAdmission, AgentWritingQueueScope, AgentWritingQueueCancelRequest } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "../contracts/index";
 import type { AgentSubmissionGateway, AgentTurnGateway, AgentInputQueuePreviewGateway } from "@research-assistant/data/agent";
 import {decodeAgentWritingQueueCancelRequest} from "@research-assistant/core/agent";
 import { isAgentStartRejection } from "./startRejection";

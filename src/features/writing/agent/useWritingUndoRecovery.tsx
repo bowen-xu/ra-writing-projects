@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { AgentPendingWritingUndoGateway } from "@research-assistant/data/agent";
+import type { AgentPendingWritingUndoGateway } from "./gateways/index";
 import type { WritingCardUndoResult } from "./writingCardUndo";
 import { matchesWritingUndo, WritingUndoRecoveryNotice, type WritingUndoRecoveryEntry } from "./WritingUndoRecoveryNotice";
 import type { WritingProposalApplicationGateways, useWritingProposalApplication } from "./useWritingProposalApplication";

@@ -1,8 +1,8 @@
-import type { AgentWorkspaceSuccessorGateway } from "@research-assistant/data/agent";
+import type { AgentWorkspaceSuccessorGateway } from "./gateways/index";
 import type { WritingGateway } from "../gateway";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import { readWritingSubmissionBuffers } from "./writingSubmissionSources";
-import type { WritingSuccessorToolGateway, WritingSuccessorToolRequest } from "@research-assistant/workbench-sdk/agent-delivery";
+import type { WritingSuccessorToolGateway, WritingSuccessorToolRequest } from "./gateways/index";
 
 /** Prepare exactly the requested successor, failing closed if its editor owner changes. */
 export async function prepareWritingSuccessor(request: WritingSuccessorToolRequest, options: {

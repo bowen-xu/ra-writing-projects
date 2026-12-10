@@ -2,8 +2,8 @@
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { AgentApplicationState, AgentPendingWritingApplicationPage } from "@research-assistant/core/agent";
-import type { AgentPendingWritingApplicationGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationState, AgentPendingWritingApplicationPage } from "./contracts/index";
+import type { AgentPendingWritingApplicationGateway } from "./gateways/index";
 import { useWritingApplicationRecovery } from "./useWritingApplicationRecovery";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { AgentConversationProjection, AgentConversationSummary, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentConversationProjection, AgentConversationSummary } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "./contracts/index";
 import type { ManuscriptFile } from "../../../domain/writing/index";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
 import type { ReadWritingEditorSnapshot } from "../editor/editorSession";

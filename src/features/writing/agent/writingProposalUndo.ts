@@ -1,5 +1,5 @@
-import { decodeAgentUndoRequest, type AgentApplicationScope, type AgentApplicationState } from "@research-assistant/core/agent";
-import type { createAgentUndoGateway } from "@research-assistant/data/agent";
+import { decodeAgentUndoRequest, type AgentApplicationScope, type AgentApplicationState } from "./contracts/index";
+import type { createAgentUndoGateway } from "./gateways/index";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import type { WritingApplicationLease } from "./writingProposalApplication";
 import { covered, coveredPending, coveredUndoResume, samePendingPlan, samePlan, sameUndoResumePlan } from "./writingApplicationPlan";

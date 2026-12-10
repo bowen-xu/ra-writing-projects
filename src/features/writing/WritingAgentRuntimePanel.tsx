@@ -38,10 +38,12 @@ import { nameInitialConversation } from "@research-assistant/workbench-sdk/agent
 import type { ConversationDraftStore } from "@research-assistant/workbench-sdk/agent-drafts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {captureWritingDraftReceipt, unownedWritingDraftReceipt, writingDraftAcknowledgments, type WritingDraftReceipt} from "./agent/submission";
-import { agentConversationRequiresToolRecovery, agentDraftInput, executionModeForModel, type AgentInputDraft, type AgentWorkspaceBuffer, type AgentWorkspaceScope, type AgentUserInput } from "@research-assistant/core/agent";
+import { agentConversationRequiresToolRecovery, agentDraftInput, executionModeForModel, type AgentInputDraft, type AgentUserInput } from "@research-assistant/core/agent";
+import { type AgentWorkspaceBuffer, type AgentWorkspaceScope } from "./agent/contracts/index";
 import { WritingWorkspaceChangeSummary } from "./agent/WritingWorkspaceReview";
 import { useWritingTurnChangeScopes } from "./agent/useWritingTurnChangeScopes";
-import { agentSubmissionGateway, agentInputQueueGateway, agentInputQueuePreviewGateway, agentSubtaskGateway, agentMetadataGateway, agentCatalogGateway, agentWorkspaceGateway, agentWorkspaceReviewGateway, agentCompactionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentSubmissionGateway, agentInputQueueGateway, agentInputQueuePreviewGateway, agentSubtaskGateway, agentMetadataGateway, agentCatalogGateway, agentCompactionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentWorkspaceGateway, agentWorkspaceReviewGateway } from "./agent/gateways/index";
 import { agentTurnGateway, agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import type { SourceRetrievalService } from "@research-assistant/core/ai";
 import { aiAssistanceErrorMessage } from "@research-assistant/workbench-sdk/ai-assistance";

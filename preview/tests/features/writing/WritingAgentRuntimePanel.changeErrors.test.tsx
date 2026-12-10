@@ -4,7 +4,7 @@ import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {expect, it, vi} from "vitest";
 import type {AgentConversationProjection, AgentTurnProjection} from "@research-assistant/core/agent";
-import type {AgentWorkspaceReviewGateway} from "@research-assistant/data/agent";
+import type { AgentWorkspaceReviewGateway } from "../../../../src/features/writing/agent/gateways/index";
 import {notify} from "@research-assistant/workbench-preview/feedback";
 
 it("shows one local retriable failure for a history lookup, not one per completed turn", async () => {

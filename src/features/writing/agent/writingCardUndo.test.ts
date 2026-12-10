@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { AgentApplicationState, AgentApplicationScope } from "@research-assistant/core/agent";
+import type { AgentApplicationState, AgentApplicationScope } from "./contracts/index";
 import { createWritingCardUndo } from "./writingCardUndo";
 import type { WritingProposalApplicationGateways } from "./useWritingProposalApplication";
 

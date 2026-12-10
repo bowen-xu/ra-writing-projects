@@ -1,4 +1,4 @@
-import type { AgentApplicationState, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
+import type { AgentApplicationState, AgentWorkspaceBuffer, AgentUndoCheckpointVersion } from "./contracts/index";
 
 export function samePlan(before: AgentApplicationState, after: AgentApplicationState): boolean {
   if ((["conversationId", "manuscriptId", "proposalId", "operationId"] as const)

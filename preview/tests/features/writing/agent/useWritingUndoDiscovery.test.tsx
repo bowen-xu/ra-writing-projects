@@ -3,8 +3,8 @@ import { notify } from "@research-assistant/workbench-preview/feedback";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { AgentApplicationState, AgentPendingWritingUndoPage, AgentPendingWritingUndoEntry } from "@research-assistant/core/agent";
-import type { AgentPendingWritingUndoGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationState, AgentPendingWritingUndoPage, AgentPendingWritingUndoEntry } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentPendingWritingUndoGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import { useWritingUndoRecovery } from "@research-assistant/writing-projects-preview/use-writing-undo-recovery";
 import type { useWritingProposalApplication } from "@research-assistant/writing-projects-preview/use-writing-proposal-application";
 

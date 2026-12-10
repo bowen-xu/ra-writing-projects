@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { decodeAgentEvent, type AgentApplicationScope, type AgentHistoryResponse, type AgentProposalReview, type AgentWorkspaceReview, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
+import { decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
+import { type AgentApplicationScope, type AgentProposalReview, type AgentWorkspaceReview } from "../../../../../src/features/writing/agent/contracts/index";
 import type { WritingSubmissionAdmission } from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import { WritingAgentFileDelivery } from "@research-assistant/writing-projects-preview/writing-agent-file-delivery";
 import { WritingDeliveryConflict } from "@research-assistant/writing-projects-preview/writing-delivery-conflict";
-import { createAgentApplicationGateway } from "@research-assistant/data/agent";
+import { createAgentApplicationGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import { createWritingProposalApplication } from "@research-assistant/writing-projects-preview/writing-proposal-application";
 import type { EditorApplicationResult } from "@research-assistant/writing-projects-preview/editor-application";
 import raw from "../../../fixtures/agent-events-v1.json";

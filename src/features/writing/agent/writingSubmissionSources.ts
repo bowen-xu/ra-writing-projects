@@ -1,4 +1,5 @@
-import type { AgentWorkspaceBuffer, AgentWritingContextFile } from "@research-assistant/core/agent";
+import type { AgentWritingContextFile } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "./contracts/index";
 import type { AgentEditorSnapshot } from "../editor/editorSessionTypes";
 import { isWritingSourcePath, type ManuscriptFile } from "../../../domain/writing/index";
 import type { WritingFileSessions } from "../editor/writingFileSessions";

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { countTextChangedLines, type TextChangeStats } from "@research-assistant/workbench-sdk/text-diff-stats";
 export type WritingWorkspaceChangeStats = TextChangeStats;
-import type { AgentWorkspaceScope, AgentWorkspaceReview, AgentWorkspaceChange, AgentWorkspaceFileReview } from "@research-assistant/core/agent";
-import { agentWorkspaceReviewGateway, agentProposalGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import type { AgentWorkspaceScope, AgentWorkspaceReview, AgentWorkspaceChange, AgentWorkspaceFileReview } from "./contracts/index";
+import { agentWorkspaceReviewGateway, agentProposalGateway } from "./gateways/index";
 import { openSourceLink } from "@research-assistant/workbench-sdk/source-navigation";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { diagnosticError } from "@research-assistant/workbench-sdk/agent-diagnostics";
@@ -11,8 +11,8 @@ import "./WritingWorkspaceReview.css";
 
 import { AgentChangeContribution } from "@research-assistant/workbench-sdk/agent-presentation";
 import { WritingWorkspaceDiscard } from "./WritingWorkspaceDiscard";
-import type { AgentProposalGateway, AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
-import type { AgentWorkspaceDiscardGateway } from "@research-assistant/data/agent";
+import type { AgentProposalGateway, AgentWorkspaceReviewGateway } from "./gateways/index";
+import type { AgentWorkspaceDiscardGateway } from "./gateways/index";
 import type { UndoWritingProposal } from "./writingCardUndo";
 import type { WritingAgentDeliverySnapshot } from "./WritingAgentFileDelivery";
 

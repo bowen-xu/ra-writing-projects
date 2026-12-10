@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isWritingSourcePath } from "../../../domain/writing/index";
-import type { AgentApplicationState, AgentProposalReview } from "@research-assistant/core/agent";
-import type { AgentSessionGateway, AgentProposalGateway, AgentWorkspaceReviewGateway, AgentWritingFileDeliveryGateway, AgentWorkspaceSuccessorGateway } from "@research-assistant/data/agent";
-import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentWorkspaceSuccessorGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import type { AgentApplicationState, AgentProposalReview } from "./contracts/index";
+import type { AgentSessionGateway } from "@research-assistant/data/agent";
+import type { AgentProposalGateway, AgentWorkspaceReviewGateway, AgentWritingFileDeliveryGateway, AgentWorkspaceSuccessorGateway } from "./gateways/index";
+import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentWorkspaceSuccessorGateway } from "./gateways/index";
 import { agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import type { WritingGateway } from "../gateway";
 import type { WritingFileSessions } from "../editor/writingFileSessions";
@@ -14,8 +15,8 @@ import { WritingDeliveryConflict } from "./WritingDeliveryConflict";
 import { openAgentConversation } from "@research-assistant/workbench-sdk/agent-ui";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
-import { writingDeliveryToolGateway, type WritingDeliveryToolGateway } from "@research-assistant/workbench-sdk/agent-delivery";
-import { writingSuccessorToolGateway, type WritingSuccessorToolGateway } from "@research-assistant/workbench-sdk/agent-delivery";
+import { writingDeliveryToolGateway, type WritingDeliveryToolGateway } from "./gateways/index";
+import { writingSuccessorToolGateway, type WritingSuccessorToolGateway } from "./gateways/index";
 import { prepareWritingSuccessor } from "./prepareWritingSuccessor";
 import {diagnosticError} from "@research-assistant/workbench-sdk/agent-diagnostics";
 

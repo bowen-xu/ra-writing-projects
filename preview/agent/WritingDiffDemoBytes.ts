@@ -1,4 +1,4 @@
-import type { AgentReviewContent } from "@research-assistant/core/agent";
+import type { AgentReviewContent } from "../../src/features/writing/agent/contracts/index";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 
 /** The native review gateway limits text rendering, never stored file bytes. */

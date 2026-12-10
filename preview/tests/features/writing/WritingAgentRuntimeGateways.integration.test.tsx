@@ -6,7 +6,8 @@ import { createMockContextConfigurationAuthority } from "@research-assistant/wri
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AgentInputQueueRegistry, AgentSteeringRegistry, AgentSteeringHandoffRegistry, type AgentSteeringHandoffGateway, type AgentInputQueueGateway, type AgentSteeringGateway, type AgentSubmissionGateway, type AgentTurnGateway, type AgentWorkspaceGateway, type AgentForkOriginGateway, type AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
+import { AgentInputQueueRegistry, AgentSteeringRegistry, AgentSteeringHandoffRegistry, type AgentSteeringHandoffGateway, type AgentInputQueueGateway, type AgentSteeringGateway, type AgentSubmissionGateway, type AgentTurnGateway, type AgentForkOriginGateway } from "@research-assistant/data/agent";
+import { type AgentWorkspaceGateway, type AgentWorkspaceReviewGateway } from "../../../../src/features/writing/agent/gateways/index";
 import { EMPTY_AGENT_CONTEXT, createAgentConversationProjection, insertAgentReference, serializeAgentSourceReferences, type AgentWritingQueueResponse, type AgentWritingStartResponse, type AgentReferenceInput } from "@research-assistant/core/agent";
 import type { LlmConfiguration } from "@research-assistant/core/ai";
 import { parseManuscriptPath } from "../../../../src/domain/writing/index";

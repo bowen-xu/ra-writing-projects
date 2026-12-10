@@ -1,6 +1,6 @@
-import { AgentWorkspaceDecodeError, decodeAgentUndoRequest, type AgentApplicationScope, type AgentUndoCommand } from "@research-assistant/core/agent";
+import { AgentWorkspaceDecodeError, decodeAgentUndoRequest, type AgentApplicationScope, type AgentUndoCommand } from "../agent/contracts/index";
 import type { AgentEditorSessionPort } from "./editorSessionTypes";
-import type { createAgentUndoGateway } from "@research-assistant/data/agent";
+import type { createAgentUndoGateway } from "../agent/gateways/index";
 import { createWritingEditorApplication, type WritingEditorDelivery } from "./editorApplication";
 
 /** One coordinator per independent undo. The host owns complete manuscript/save

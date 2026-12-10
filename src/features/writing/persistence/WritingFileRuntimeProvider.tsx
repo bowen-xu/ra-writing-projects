@@ -10,7 +10,7 @@ import {notify} from "@research-assistant/workbench-sdk/feedback";
 import {errorMessage} from "../workspaceState";
 import {useWritingCloseBoundary} from "./useWritingCloseBoundary";
 import {getRuntimeEnvironment, getNativePreviewCapabilities} from "@research-assistant/workbench-sdk/environment";
-import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentPendingWritingApplicationGateway, agentPendingWritingUndoGateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import { agentProposalGateway, agentWorkspaceReviewGateway, agentWritingFileDeliveryGateway, agentPendingWritingApplicationGateway, agentPendingWritingUndoGateway } from "../agent/gateways/index";
 import { agentSessionGateway } from "@research-assistant/workbench-sdk/agent-gateways";
 import {desktopWritingApplicationGateways} from "../agent/useWritingProposalApplication";
 import type {PluginEditorRuntimeBinding, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";

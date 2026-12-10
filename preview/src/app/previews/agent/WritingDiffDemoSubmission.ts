@@ -1,9 +1,7 @@
-import { AGENT_MODEL_MAX_RECONNECTS, agentContextPathAccess, executionModeForModel, decodeAgentSubmissionPreview, decodeAgentWorkspacePreview, decodeAgentWritingStartResponse, decodeAgentInterruptResponse,
-  decodeAgentWritingPrepareRequest, decodeAgentWritingPrepareResult, sameAgentWritingPrepareRequest,
-  decodeAgentWritingStartRequest, decodeAgentWritingStartStatusResponse,
-  type AgentSubmissionPreview, type AgentWorkspaceBuffer, type AgentWorkspacePreview, type AgentWorkspaceScope,
-  type AgentWritingPrepareRequest, type AgentWritingReceipt, type AgentWritingStartRequest, type AgentWritingStartResponse, type AgentWritingSteerRequest, type AgentSteerResponse, type AgentSteeringHandoffIntent, type AgentUserInput, type AgentSkillInstructions, type AgentContextText } from "@research-assistant/core/agent";
-import type { AgentSubmissionGateway, AgentWorkspaceGateway, AgentTurnGateway } from "@research-assistant/data/agent";
+import { AGENT_MODEL_MAX_RECONNECTS, agentContextPathAccess, executionModeForModel, decodeAgentSubmissionPreview, decodeAgentWritingStartResponse, decodeAgentInterruptResponse, decodeAgentWritingPrepareRequest, decodeAgentWritingPrepareResult, sameAgentWritingPrepareRequest, decodeAgentWritingStartRequest, decodeAgentWritingStartStatusResponse, type AgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentWritingReceipt, type AgentWritingStartRequest, type AgentWritingStartResponse, type AgentWritingSteerRequest, type AgentSteerResponse, type AgentSteeringHandoffIntent, type AgentUserInput, type AgentSkillInstructions, type AgentContextText } from "@research-assistant/core/agent";
+import { decodeAgentWorkspacePreview, type AgentWorkspaceBuffer, type AgentWorkspacePreview, type AgentWorkspaceScope } from "../../../../../src/features/writing/agent/contracts/index";
+import type { AgentSubmissionGateway, AgentTurnGateway } from "@research-assistant/data/agent";
+import type { AgentWorkspaceGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import type { WritingDiffDemoAgentStorage } from "./WritingDiffDemoAgentStorage";
 import type { WritingDiffDemoStorage } from "../../../../agent/WritingDiffDemoStorage";
 import {hashPreviewBytes as writingDiffDemoHash} from "@research-assistant/workbench-preview/preview-assets";

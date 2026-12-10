@@ -1,4 +1,4 @@
-import type { AgentApplicationScope, AgentProposalRequest } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentProposalRequest } from "./contracts/index";
 import type { WritingProposalApplicationGateways, useWritingProposalApplication } from "./useWritingProposalApplication";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 

@@ -1,11 +1,12 @@
-import type { AgentApplicationState, AgentProposalRequest, AgentProposalReview } from "@research-assistant/core/agent";
-import type { AgentSessionGateway, AgentProposalGateway, AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationState, AgentProposalRequest, AgentProposalReview } from "./contracts/index";
+import type { AgentSessionGateway } from "@research-assistant/data/agent";
+import type { AgentProposalGateway, AgentWorkspaceReviewGateway } from "./gateways/index";
 import { AgentConversationController } from "@research-assistant/workbench-sdk/agent-conversations";
 import type {WritingSubmissionAdmission} from "./submission";
 import type { AcceptWritingProposal } from "./useWritingProposalApplication";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import { WritingDeliveryConflict } from "./WritingDeliveryConflict";
-import type { WritingDeliveryToolRequest, WritingDeliveryToolResult } from "@research-assistant/workbench-sdk/agent-delivery";
+import type { WritingDeliveryToolRequest, WritingDeliveryToolResult } from "./gateways/index";
 
 export interface WritingAgentDeliverySnapshot extends WritingSubmissionAdmission {
   readonly status: "watching" | "waiting" | "applying" | "error";

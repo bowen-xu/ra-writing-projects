@@ -3,7 +3,7 @@ import { notify } from "@research-assistant/workbench-preview/feedback";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AgentApplicationResponse, AgentApplicationState } from "@research-assistant/core/agent";
+import type { AgentApplicationResponse, AgentApplicationState } from "../../../../../src/features/writing/agent/contracts/index";
 import type { EditorApplicationResult } from "@research-assistant/writing-projects-preview/editor-application";
 import { WritingFileDeliveryRecovery, type WritingFileDeliveryRecoveryCommands } from "@research-assistant/writing-projects-preview/writing-file-delivery-recovery";
 

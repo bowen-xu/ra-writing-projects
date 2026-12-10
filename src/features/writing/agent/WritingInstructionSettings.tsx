@@ -1,7 +1,7 @@
 import { useNotificationState } from "@research-assistant/workbench-sdk/feedback";
 import { useEffect, useRef, useState } from "react";
-import type { AgentInstructionTrust } from "@research-assistant/core/agent";
-import { agentInstructionTrustGateway as gateway } from "@research-assistant/workbench-sdk/agent-gateways";
+import type { AgentInstructionTrust } from "./contracts/index";
+import { agentInstructionTrustGateway as gateway } from "./gateways/index";
 
 export function WritingInstructionSettings({ manuscriptId }: { readonly manuscriptId: string }) {
   return <ScopedInstructionSettings key={manuscriptId} manuscriptId={manuscriptId} />;

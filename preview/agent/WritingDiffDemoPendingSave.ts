@@ -1,4 +1,4 @@
-import type { AgentApplicationScope, AgentApplicationState } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState } from "../../src/features/writing/agent/contracts/index";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import type { WritingDiffDemoRestorationStorage } from "./WritingDiffDemoRestorationStorage";

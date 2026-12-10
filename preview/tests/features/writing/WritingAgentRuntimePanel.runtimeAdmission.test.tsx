@@ -3,7 +3,7 @@ import {mocks, workspace, id, submissionContext, WritingAgentRuntimePanel} from 
 import {act} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
-import type {AgentWorkspaceBuffer} from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "../../../../src/features/writing/agent/contracts/index";
 import {parseManuscriptPath} from "../../../../src/domain/writing/index";
 import {WritingRuntimeAdmissionScope} from "@research-assistant/writing-projects-preview/writing-runtime-admission";
 

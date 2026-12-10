@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { AgentWorkspaceDiscardConfirmation, AgentWorkspaceDiscardPreview, AgentWorkspaceDiscardRecovery, AgentWorkspaceScope } from "@research-assistant/core/agent";
-import { agentWorkspaceDiscardGateway } from "@research-assistant/workbench-sdk/agent-gateways";
-import type { AgentWorkspaceDiscardGateway } from "@research-assistant/data/agent";
+import type { AgentWorkspaceDiscardConfirmation, AgentWorkspaceDiscardPreview, AgentWorkspaceDiscardRecovery, AgentWorkspaceScope } from "./contracts/index";
+import { agentWorkspaceDiscardGateway } from "./gateways/index";
+import type { AgentWorkspaceDiscardGateway } from "./gateways/index";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import "./WritingWorkspaceReview.css";
 

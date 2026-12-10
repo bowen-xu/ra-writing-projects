@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it, vi } from "vitest";
 import { parseManuscriptPath } from "../../../domain/writing/index";
-import type { AgentWorkspaceSuccessorPrepare } from "@research-assistant/data/agent";
+import type { AgentWorkspaceSuccessorPrepare } from "./gateways/index";
 import { WritingFileSessions } from "../editor/writingFileSessions";
 import { prepareWritingSuccessor } from "./prepareWritingSuccessor";
 

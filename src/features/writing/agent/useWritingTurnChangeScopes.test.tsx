@@ -2,8 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAgentConversationProjection, type AgentConversationProjection, type AgentTurnProjection, type AgentWorkspaceScope } from "@research-assistant/core/agent";
-import type { AgentWorkspaceReviewGateway } from "@research-assistant/data/agent";
+import { createAgentConversationProjection, type AgentConversationProjection, type AgentTurnProjection } from "@research-assistant/core/agent";
+import { type AgentWorkspaceScope } from "./contracts/index";
+import type { AgentWorkspaceReviewGateway } from "./gateways/index";
 import { useWritingTurnChangeScopes } from "./useWritingTurnChangeScopes";
 
 const conversationId = "conversation", manuscriptId = "manuscript";

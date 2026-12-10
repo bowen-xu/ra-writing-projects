@@ -1,7 +1,6 @@
-import { decodeAgentUndoResponse, type AgentApplicationScope, type AgentApplicationState,
-  type AgentApplicationFile, type AgentPendingWritingUndoRequest, type AgentUndoRequest, type AgentWorkspaceBuffer, type AgentUndoCheckpointVersion, type AgentEditorRestoration } from "@research-assistant/core/agent";
-import { createAgentPendingWritingUndoGateway, createAgentUndoGateway, createAgentUndoEditorRestorationGateway } from "@research-assistant/data/agent";
-import type { AgentUndoEditorRestorationRequest } from "@research-assistant/core/agent";
+import { decodeAgentUndoResponse, type AgentApplicationScope, type AgentApplicationState, type AgentApplicationFile, type AgentPendingWritingUndoRequest, type AgentUndoRequest, type AgentWorkspaceBuffer, type AgentUndoCheckpointVersion, type AgentEditorRestoration } from "../../src/features/writing/agent/contracts/index";
+import { createAgentPendingWritingUndoGateway, createAgentUndoGateway, createAgentUndoEditorRestorationGateway } from "../../src/features/writing/agent/gateways/index";
+import type { AgentUndoEditorRestorationRequest } from "../../src/features/writing/agent/contracts/index";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import { sameWritingDiffDemoBytes, writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";

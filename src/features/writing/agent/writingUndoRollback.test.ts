@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createAgentUndoGateway } from "@research-assistant/data/agent";
+import { createAgentUndoGateway } from "./gateways/index";
 import { rollbackWritingUndo } from "./writingUndoRollback";
 function fixture() {
   const scope = {conversationId: crypto.randomUUID(), manuscriptId: crypto.randomUUID(), proposalId: crypto.randomUUID(), operationId: crypto.randomUUID()}, undoId = crypto.randomUUID();

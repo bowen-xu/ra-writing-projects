@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { undo } from "@codemirror/commands";
 import { expect, it, vi } from "vitest";
-import type { AgentApplicationRequest, AgentApplicationState, AgentProposalReview } from "@research-assistant/core/agent";
+import type { AgentApplicationRequest, AgentApplicationState, AgentProposalReview } from "../agent/contracts/index";
 import type { WritingCheckpointRecord } from "../../../domain/writing/index";
 import { parseManuscriptPath } from "../../../domain/writing/index";
 import { WritingCheckpointPersistence } from "../persistence/WritingCheckpointPersistence";

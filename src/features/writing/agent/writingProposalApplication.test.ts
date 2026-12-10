@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import type { AgentApplicationRequest, AgentApplicationState } from "@research-assistant/core/agent";
-import { createAgentApplicationGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationRequest, AgentApplicationState } from "./contracts/index";
+import { createAgentApplicationGateway } from "./gateways/index";
 import { createWritingProposalApplication } from "./writingProposalApplication";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

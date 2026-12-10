@@ -1,5 +1,5 @@
-import type { AgentApplicationScope, AgentApplicationState, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
-import type { createAgentApplicationGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentWorkspaceBuffer } from "./contracts/index";
+import type { createAgentApplicationGateway } from "./gateways/index";
 import type { EditorApplicationResult } from "../editor/editorApplication";
 import type { createWritingEditorRestoration } from "../editor/editorRestoration";
 import type { WritingApplicationLease } from "./writingProposalApplication";

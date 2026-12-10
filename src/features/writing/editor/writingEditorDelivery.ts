@@ -1,5 +1,5 @@
-import type { AgentApplicationScope } from "@research-assistant/core/agent";
-import type { AgentProposalGateway } from "@research-assistant/data/agent";
+import type { AgentApplicationScope } from "../agent/contracts/index";
+import type { AgentProposalGateway } from "../agent/gateways/index";
 import type { WritingCheckpointPersistence } from "../persistence/WritingCheckpointPersistence";
 import type { WritingFileSessions } from "./writingFileSessions";
 import type { WritingEditorDelivery } from "./editorApplication";

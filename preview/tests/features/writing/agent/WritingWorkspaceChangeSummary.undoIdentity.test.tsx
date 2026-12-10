@@ -2,7 +2,7 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import type {AgentWorkspaceScope} from "@research-assistant/core/agent";
+import type { AgentWorkspaceScope } from "../../../../../src/features/writing/agent/contracts/index";
 import {AgentTurnChangeSummary} from "@research-assistant/workbench-preview/agent-turn-change-summary";
 import {WritingWorkspaceChangeSummary} from "@research-assistant/writing-projects-preview/writing-workspace-review";
 import {WritingFileSessions} from "@research-assistant/writing-projects-preview/writing-file-sessions";

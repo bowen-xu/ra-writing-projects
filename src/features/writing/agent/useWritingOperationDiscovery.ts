@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AgentApplicationScope, AgentPendingWritingApplicationRequest } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentPendingWritingApplicationRequest } from "./contracts/index";
 
 interface Identity { readonly scope: AgentApplicationScope }
 export interface WritingOperationPage<Entry> { readonly items: readonly Entry[]; readonly nextCursor: number | null }

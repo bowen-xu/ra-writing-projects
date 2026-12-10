@@ -1,5 +1,5 @@
-import { createAgentEditorRestorationGateway } from "@research-assistant/data/agent";
-import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestoration, AgentEditorRestorationRequest } from "@research-assistant/core/agent";
+import { createAgentEditorRestorationGateway } from "../../src/features/writing/agent/gateways/index";
+import type { AgentApplicationScope, AgentApplicationState, AgentEditorRestoration, AgentEditorRestorationRequest } from "../../src/features/writing/agent/contracts/index";
 import type { DemoChange } from "../src/app/previews/agent/WritingDiffFixtures";
 import type { WritingDiffDemoStorage } from "./WritingDiffDemoStorage";
 import { writingDiffDemoBytes, writingDiffDemoText } from "./WritingDiffDemoBytes";

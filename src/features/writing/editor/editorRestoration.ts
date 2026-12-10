@@ -1,6 +1,6 @@
-import type { AgentApplicationScope, AgentApplicationState, AgentUndoCheckpointVersion } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentApplicationState, AgentUndoCheckpointVersion } from "../agent/contracts/index";
 import type { AgentEditorSessionPort } from "./editorSessionTypes";
-import type { createAgentEditorRestorationGateway } from "@research-assistant/data/agent";
+import type { createAgentEditorRestorationGateway } from "../agent/gateways/index";
 import type { EditorApplicationResult, WritingEditorDelivery } from "./editorApplication";
 
 /** Caller holds the whole manuscript lease (including paused saves). A recovery

@@ -1,4 +1,4 @@
-import type { AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentWorkspaceBuffer } from "../../../../../src/features/writing/agent/contracts/index";
 import { formatSourceLink } from "@research-assistant/core/source";
 import { WritingDemoFeedback } from "./WritingDemoFeedback";
 import type { DemoChange } from "./WritingDiffFixtures";

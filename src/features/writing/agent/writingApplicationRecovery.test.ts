@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { createAgentApplicationGateway } from "@research-assistant/data/agent";
-import type { AgentApplicationState, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import { createAgentApplicationGateway } from "./gateways/index";
+import type { AgentApplicationState, AgentWorkspaceBuffer } from "./contracts/index";
 import { recoverWritingApplication } from "./writingApplicationRecovery";
 
 function fixture() {

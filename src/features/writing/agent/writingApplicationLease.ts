@@ -1,4 +1,4 @@
-import type { AgentApplicationScope, AgentWorkspaceBuffer } from "@research-assistant/core/agent";
+import type { AgentApplicationScope, AgentWorkspaceBuffer } from "./contracts/index";
 import type { AgentEditorSessionPort } from "../editor/editorSessionTypes";
 import type { createExclusiveWritingGateway } from "../gateway/exclusiveWritingGateway";
 import type { WritingPersistenceControl, WritingSavePause } from "../useWritingPersistence";

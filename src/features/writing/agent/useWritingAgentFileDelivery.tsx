@@ -134,11 +134,11 @@ export function useWritingAgentFileDelivery(options: Options) {
         }});
     }
     const deliveryTools = gateways.tools;
-    if (deliveryTools) connect("research-writing-file-delivery", () => deliveryTools.listen(request => {
+    if (deliveryTools) connect("research-workspace-file-delivery", () => deliveryTools.listen(request => {
       if (active && request.scope.manuscriptId === manuscriptId && latest.current.manuscriptId === manuscriptId) receiver.requestTool(request);
     }));
     const tools = gateways.successorTools, workspaces = gateways.successorWorkspaces;
-    if (tools && workspaces) connect("research-writing-successor-workspace", () => tools.listen(request => {
+    if (tools && workspaces) connect("research-workspace-successor-workspace", () => tools.listen(request => {
       if (active && request.scope.manuscriptId === manuscriptId && latest.current.manuscriptId === manuscriptId) void prepareWritingSuccessor(request, {
         current: () => active && alive.current ? latest.current : null, tools, workspaces,
       }).catch(() => { /* The native waiter handles an unknown report. */ });

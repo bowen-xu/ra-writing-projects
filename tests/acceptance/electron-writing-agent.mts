@@ -66,7 +66,7 @@ async function cleanupAgentFixture(owner: ElectronDevOwner, packageKey: string, 
 
 async function runAgentToolFlow(owner: ElectronDevOwner, manuscriptId: string, expectedSha256: string): Promise<Record<string, unknown>> {
   const errPrefix = 'DESKTOP_DEV_WRITING_TOOL_COMMAND_FAILED';
-  const {observerId} = await owner.verify('observe-event', undefined, {eventName: 'research-writing-file-delivery'}) as {observerId: string};
+  const {observerId} = await owner.verify('observe-event', undefined, {eventName: 'research-workspace-file-delivery'}) as {observerId: string};
   try {
     const conversationId = randomUUID(), requestId = randomUUID(), operationId = randomUUID();
     const binding = {kind: 'manuscript', resourceId: manuscriptId};

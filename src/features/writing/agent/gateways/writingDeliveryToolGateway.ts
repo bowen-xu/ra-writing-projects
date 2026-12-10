@@ -18,7 +18,7 @@ export interface WritingDeliveryToolGateway {
   report(result: WritingDeliveryToolResult): Promise<void>;
 }
 export const writingDeliveryToolGateway: WritingDeliveryToolGateway = {
-  listen: receive => listen<WritingDeliveryToolRequest>("research-writing-file-delivery", event => {
+  listen: receive => listen<WritingDeliveryToolRequest>("research-workspace-file-delivery", event => {
     const { requestId, scope, turnId } = event.payload;
     if (typeof requestId !== "string" || !/^[0-9a-f-]{36}$/u.test(requestId)) return;
     const admission = decodeAgentWritingFileDeliveryAdmission({ scope, turnId });

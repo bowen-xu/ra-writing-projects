@@ -12,7 +12,7 @@ export interface WritingSuccessorToolGateway {
 }
 
 export const writingSuccessorToolGateway: WritingSuccessorToolGateway = {
-  listen: receive => listen<WritingSuccessorToolRequest>("research-writing-successor-workspace", event => {
+  listen: receive => listen<WritingSuccessorToolRequest>("research-workspace-successor-workspace", event => {
     try {
       const request = event.payload;
       if (!Number.isInteger(request.generation) || request.generation < 1 || request.generation > 2_147_483_647) return;

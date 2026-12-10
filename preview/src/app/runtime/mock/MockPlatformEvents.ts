@@ -1,6 +1,6 @@
 import type {EventCallback, PlatformEvents} from "@research-assistant/workbench-preview/platform-events";
 
-const supportedEvents = new Set(["research-writing-file-delivery", "research-writing-successor-workspace"]);
+const supportedEvents = new Set(["research-workspace-file-delivery", "research-workspace-successor-workspace"]);
 
 /** Instance-owned mock transport. Business listeners still decode and check scopes. */
 export class MockPlatformEvents implements PlatformEvents {

@@ -1,4 +1,5 @@
-import { type AgentConversationProjection, type AgentSubmissionPreview, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { type AgentConversationProjection } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview, type AgentWritingReceipt } from "./contracts/index";
 import { agentWritingCompactionStartRequest, decodeAgentWritingQueuedCompactionReadRequest, sameAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingQueuedCompactionPrepareRequest, type AgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionSettleRequest, type AgentWritingQueuedCompactionSettleResponse } from "./contracts/index";
 import type { AgentSessionGateway, AgentTurnGateway } from "@research-assistant/data/agent";
 import type { AgentWritingCompactionGateway } from "./gateways/index";

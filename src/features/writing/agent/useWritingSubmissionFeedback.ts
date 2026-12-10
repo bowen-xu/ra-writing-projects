@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { executionModeForModel, type AgentInputDraft, type AgentSubmissionPreview, type AgentWritingQueuePreviewRequest } from "@research-assistant/core/agent";
+import { executionModeForModel, type AgentInputDraft } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview, type AgentWritingQueuePreviewRequest } from "./contracts/index";
 import { sameAgentWritingStartRequest, sameAgentWritingQueuePreviewRequest, sameAgentWritingQueuedStartRequest, sameAgentWritingPrepareRequest } from "./contracts/index";
 import { notify, type NotificationAction } from "@research-assistant/workbench-sdk/feedback";
 import { AGENT_START_FAILURE, recoverAgentPreparationFailure } from "@research-assistant/workbench-sdk/agent-submission";

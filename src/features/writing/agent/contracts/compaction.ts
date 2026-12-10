@@ -1,5 +1,5 @@
 import type { AgentModelIdentity } from "@research-assistant/core/agent";
-import { decodeAgentSubmissionPreview, type AgentSubmissionPreview, type AgentWritingPrepareRequest } from "@research-assistant/core/agent";
+import { decodeAgentSubmissionPreview, type AgentSubmissionPreview, type AgentWritingPrepareRequest } from "./writingSubmission";
 
 /** Host disclosure scope accepted by native compaction_commands::StartRequest. */
 export type AgentCompactionHost =

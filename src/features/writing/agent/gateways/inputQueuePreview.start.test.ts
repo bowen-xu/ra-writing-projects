@@ -1,5 +1,5 @@
 import {expect, it, vi} from "vitest";
-import { type AgentWritingQueuedStartRequest } from "@research-assistant/core/agent";
+import { type AgentWritingQueuedStartRequest } from "../contracts/index";
 import { decodeAgentWritingQueuedStartRequest } from "../contracts/index";
 import {createAgentInputQueuePreviewGateway} from "./inputQueuePreview";
 

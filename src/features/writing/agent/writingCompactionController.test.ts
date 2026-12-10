@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { applyAgentEvents, createAgentConversationProjection, decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitResponse, type AgentSessionResponse, type AgentSubmissionPreview, type AgentStartResponse } from "@research-assistant/core/agent";
+import { applyAgentEvents, createAgentConversationProjection, decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitResponse, type AgentSessionResponse, type AgentStartResponse } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview } from "./contracts/index";
 import { type AgentWritingCompactionPrepareRequest } from "./contracts/index";
 import raw from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-completed-v1.json";
 import { acquireWritingCompactionOwner, hasPendingWritingCompactions, resetWritingCompactionOwnersForTests, waitForWritingCompaction } from "./writingCompactionController";

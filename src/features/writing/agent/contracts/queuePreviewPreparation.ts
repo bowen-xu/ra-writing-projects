@@ -4,8 +4,8 @@ import { decodeAgentRetrievalSelection } from "@research-assistant/core/agent";
 import { decodeAgentRequestUserInput as input } from "./requestUserInput";
 import { decodeAgentSqlImmediateFailure } from "@research-assistant/core/agent";
 import type { AgentWritingQueueCancelDiagnostic } from "./queuePreviewCancellation";
-import { AgentSubmissionDecodeError, decodeAgentInstructionConfigOverride, decodeAgentWritingQueuePreview,
-  type AgentWritingPrepareRequest, type AgentWritingQueuePreviewRequest, type AgentWritingQueuePreviewResponse } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError, decodeAgentInstructionConfigOverride } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueuePreview, type AgentWritingPrepareRequest, type AgentWritingQueuePreviewRequest, type AgentWritingQueuePreviewResponse } from "./writingSubmission";
 
 export const AGENT_QUEUE_PREVIEW_PREPARE_FAMILY = "agent.queue.preview.prepare";
 export interface AgentWritingQueuePrepareProof {

@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { AgentSubmissionPreview } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview } from "../../../../../src/features/writing/agent/contracts/index";
 import { WritingCompactionFeedback, writingCompactionDiagnostic } from "@research-assistant/writing-projects-preview/writing-compaction-feedback";
 import {WritingCompactionAdmissionClosed} from "@research-assistant/writing-projects-preview/writing-compaction-admission";
 import {writingPreparationMessage} from "../../../../../src/features/writing/agent/submission/writingPreparationMessage";

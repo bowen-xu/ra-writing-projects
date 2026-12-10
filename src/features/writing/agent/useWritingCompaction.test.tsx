@@ -2,7 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse, type AgentInterruptResponse, type AgentSessionResponse, type AgentStartResponse, type AgentSubmissionPreview, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { decodeAgentEvent, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse, type AgentInterruptResponse, type AgentSessionResponse, type AgentStartResponse } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview, type AgentWritingReceipt } from "./contracts/index";
 import { type AgentCompactionStartRequest, type AgentWritingCompactionPrepareRequest } from "./contracts/index";
 import completed from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-completed-v1.json";
 import canceled from "../../../../../../ra-workbench/tests/fixtures/agent-compaction-post-canceled-v1.json";

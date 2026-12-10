@@ -1,5 +1,6 @@
 import {expect, it, vi} from "vitest";
-import type { AgentSubmissionPreview, AgentWritingQueuedStartRequest, AgentWritingQueueEditRequest, AgentWritingQueueResponse, AgentWritingStartResponse } from "@research-assistant/core/agent";
+import type { AgentWritingQueueEditRequest, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingQueuedStartRequest, AgentWritingStartResponse } from "../contracts/index";
 import type { AgentWritingQueuedStartStatusResponse } from "../contracts/index";
 import type { AgentInputQueuePreviewGateway } from "../gateways/index";
 import {registerStoragePersistence} from "./testStorageSupport";

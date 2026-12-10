@@ -1,6 +1,6 @@
 import {expect, it, vi} from "vitest";
 import type { AgentSubmissionGateway } from "../gateways/index";
-import { type AgentSubmissionPreview, type AgentWritingPrepareRequest } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview, type AgentWritingPrepareRequest } from "../contracts/index";
 import { decodeAgentWritingPrepareRequest } from "../contracts/index";
 import {registerStoragePersistence} from "./testStorageSupport";
 import {WritingPreparation} from "./writingPreparation";

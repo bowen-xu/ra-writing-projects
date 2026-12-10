@@ -3,7 +3,8 @@ import {decodeAgentSqlImmediateFailure} from "@research-assistant/core/agent";
 import {decodeAgentWritingPrepareRequest} from "./queuePreviewPreparation";
 import {decodeAgentContextResource} from "@research-assistant/core/agent";
 import type {AgentWritingQueueCancelDiagnostic} from "./queuePreviewCancellation";
-import {AgentSubmissionDecodeError, decodeAgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentSubmissionPreview} from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentSubmissionPreview } from "./writingSubmission";
 import {decodeAgentWritingCompactionPreview, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview} from "./compaction";
 
 export const AGENT_WRITING_PREPARE_FAMILY = "agent.writing.submission.prepare";

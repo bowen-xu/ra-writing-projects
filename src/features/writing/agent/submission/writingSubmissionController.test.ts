@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartRequest, AgentWritingStartResponse } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartRequest, AgentWritingStartResponse } from "../contracts/index";
 import { acquireWritingSubmissionController, forgetWritingSubmissionController, hasPendingWritingSubmissions, releaseWritingSubmissionController, resetWritingSubmissionControllersForTests, WritingSubmissionController } from "./writingSubmissionController";
 const testStorageHolder = vi.hoisted(() => ({ current: undefined as Storage | undefined }));
 function selectAppStorage(storage: Storage): void { testStorageHolder.current = storage; }

@@ -1,5 +1,5 @@
-import { decodeAgentWritingRecoveryResponse, AgentSubmissionDecodeError,
-  type AgentWritingRecoveryRequest, type AgentWritingRecoveryResponse } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentWritingRecoveryResponse, type AgentWritingRecoveryRequest, type AgentWritingRecoveryResponse } from "../contracts/index";
 import type { AgentMetadataInvoke } from "@research-assistant/data/agent";
 
 export interface AgentSteeringRecoveryGateway {

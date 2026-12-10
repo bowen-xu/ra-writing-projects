@@ -1,4 +1,5 @@
-import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartResponse, AgentTurnOutcome, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentTurnOutcome, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartResponse } from "../contracts/index";
 import type { AgentWorkspaceScope, AgentWorkspaceBuffer } from "../contracts/index";
 import type {WritingQueueCancellationSnapshot} from "./writingQueueCancellation";
 import type {WritingQueuePreparationSnapshot} from "./writingQueuePreparation";

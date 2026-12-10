@@ -1,6 +1,6 @@
 import {expect, it} from "vitest";
 import {decodeAgentWritingQueuedStartRequest, decodeAgentWritingQueuedStartStatusResponse, sameAgentWritingQueuedStartRequest} from "./queuedStart";
-import type {AgentWritingQueuedStartRequest} from "@research-assistant/core/agent";
+import type { AgentWritingQueuedStartRequest } from "./writingSubmission";
 
 const id = (n: number) => `abcdef00-1234-5678-abcd-${String(n).padStart(12, "0")}`;
 const intent = (): AgentWritingQueuedStartRequest => ({inputId: id(1), expectedRevision: 8, start: {conversationId: id(2), manuscriptId: id(3), requestId: id(4),

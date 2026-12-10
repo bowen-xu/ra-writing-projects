@@ -1,4 +1,4 @@
-import type {AgentWritingReceipt} from "@research-assistant/core/agent";
+import type { AgentWritingReceipt } from "./contracts/index";
 
 type Step = "prepare" | "start";
 export interface WritingCompactionAdmissionSnapshot {

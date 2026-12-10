@@ -1,5 +1,5 @@
-import { AgentSubmissionDecodeError, decodeAgentSubmissionPreview, decodeAgentWritingQueueScope,
-  type AgentSubmissionPreview, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError, decodeAgentWritingQueueScope, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { decodeAgentSubmissionPreview, type AgentSubmissionPreview } from "./writingSubmission";
 export interface AgentQueueAdmissionsRequest extends AgentWritingQueueScope {
   readonly after: string | null;
   readonly limit: number;

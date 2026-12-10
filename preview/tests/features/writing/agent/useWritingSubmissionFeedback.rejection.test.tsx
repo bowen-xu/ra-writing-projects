@@ -2,7 +2,8 @@
 import {act, createRef, useSyncExternalStore} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import type {AgentInputDraft, AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartRequest} from "@research-assistant/core/agent";
+import type { AgentInputDraft } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartRequest } from "../../../../../src/features/writing/agent/contracts/index";
 import {notify} from "@research-assistant/workbench-preview/feedback";
 import {WritingSubmissionController, type WritingSubmissionSnapshot} from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {useWritingSubmissionFeedback} from "@research-assistant/writing-projects-preview/use-writing-submission-feedback";

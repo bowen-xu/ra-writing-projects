@@ -1,7 +1,7 @@
 import {expect, it} from "vitest";
 import {decodeAgentWritingStartRequest, sameAgentWritingStartRequest, sameAgentCompactionStartRequest,
   decodeAgentWritingStartStatusResponse, decodeAgentWritingCompactionStartStatusResponse} from "./writingStartStatus";
-import type {AgentWritingStartRequest} from "@research-assistant/core/agent";
+import type { AgentWritingStartRequest } from "./writingSubmission";
 import type {AgentCompactionStartRequest} from "./compaction";
 const id=(n:number)=>`abcdef00-1234-5678-abcd-${String(n).padStart(12,"0")}`;
 const ordinary=():AgentWritingStartRequest=>({conversationId:id(1),manuscriptId:id(2),requestId:id(3),contextSnapshotId:id(4),

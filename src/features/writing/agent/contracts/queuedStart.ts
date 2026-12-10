@@ -1,8 +1,8 @@
 import {catalogOperationId} from "./catalogOperationDecoding";
 import {decodeAgentSqlImmediateFailure, type AgentSqlImmediateDiagnostic} from "@research-assistant/core/agent";
 import {decodeAgentWritingStartRequest} from "./writingStartStatus";
-import {AgentSubmissionDecodeError, decodeAgentSubmissionPreview, decodeAgentWritingStartResponse,
-  type AgentSubmissionPreview, type AgentWritingQueuedStartRequest, type AgentWritingStartResponse} from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentSubmissionPreview, decodeAgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingQueuedStartRequest, type AgentWritingStartResponse } from "./writingSubmission";
 
 export interface AgentWritingQueuedStartDiagnostic extends AgentSqlImmediateDiagnostic {
   readonly operationId: string; readonly phase: string; readonly safeCause: string;

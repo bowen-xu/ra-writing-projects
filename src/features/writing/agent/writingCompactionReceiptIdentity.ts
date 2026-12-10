@@ -1,4 +1,4 @@
-import type {AgentWritingReceipt} from "@research-assistant/core/agent";
+import type { AgentWritingReceipt } from "./contracts/index";
 export function writingCompactionIdentity(value: unknown): string {
   if (typeof value !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(value) || value === "00000000-0000-0000-0000-000000000000")
     throw new Error("COMPACTION_RECOVERY_RECEIPT_INVALID");

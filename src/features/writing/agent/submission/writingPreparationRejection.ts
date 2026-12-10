@@ -1,4 +1,5 @@
-import {decodeAgentSqlImmediateFailure, type AgentSqlImmediateDiagnostic, type AgentSqlImmediateCode, type AgentWritingPrepareRequest} from "@research-assistant/core/agent";
+import { decodeAgentSqlImmediateFailure, type AgentSqlImmediateDiagnostic, type AgentSqlImmediateCode } from "@research-assistant/core/agent";
+import { type AgentWritingPrepareRequest } from "../contracts/index";
 
 export type WritingPreparationRejection = string | {readonly code: "storage"; readonly reason: {
   readonly conversationId: string; readonly manuscriptId: string; readonly requestId: string; readonly operationId: string;

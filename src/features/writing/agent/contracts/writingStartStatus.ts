@@ -1,8 +1,8 @@
 import {catalogOperationId} from "./catalogOperationDecoding";
 import {decodeAgentCompactionStartRequest, type AgentCompactionStartRequest} from "./compaction";
 import {decodeAgentSqlImmediateFailure, type AgentSqlImmediateDiagnostic} from "@research-assistant/core/agent";
-import {AgentSubmissionDecodeError, decodeAgentWritingStartResponse, type AgentSubmissionPreview,
-  type AgentWritingStartRequest, type AgentWritingStartResponse} from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingStartRequest, type AgentWritingStartResponse } from "./writingSubmission";
 import {decodeAgentWritingPrepareResult} from "./writingPreparation";
 
 export interface AgentWritingStartDiagnostic extends AgentSqlImmediateDiagnostic {

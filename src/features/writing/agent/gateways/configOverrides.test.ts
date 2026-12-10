@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { type AgentWritingPrepareRequest } from "@research-assistant/core/agent";
+import { type AgentWritingPrepareRequest } from "../contracts/index";
 import { createAgentSubmissionGateway } from "./writingSubmission";
 import { createAgentInputQueuePreviewGateway } from "./inputQueuePreview";
 

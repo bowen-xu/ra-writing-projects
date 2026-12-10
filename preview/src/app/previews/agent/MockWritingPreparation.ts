@@ -1,4 +1,5 @@
-import { decodeAgentSubmissionPreview, type AgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentContextText } from "@research-assistant/core/agent";
+import { type AgentContextText } from "@research-assistant/core/agent";
+import { decodeAgentSubmissionPreview, type AgentSubmissionPreview, type AgentWritingPrepareRequest } from "../../../../../src/features/writing/agent/contracts/index";
 import { AGENT_WRITING_PREPARE_FAMILY, decodeAgentWritingPrepareRequest, decodeAgentWritingPrepareStatusResponse, type AgentWritingPrepareProof, type AgentWritingPrepareStatusResponse } from "../../../../../src/features/writing/agent/contracts/index";
 
 export type MockWritingPreparationPurpose = "regular" | "manualCompact" | "queuedRegular" | "queuedCompact";

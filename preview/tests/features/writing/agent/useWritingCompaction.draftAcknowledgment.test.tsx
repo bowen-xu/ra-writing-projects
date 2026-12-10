@@ -2,7 +2,8 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import { decodeAgentEvent, type AgentSubmissionPreview, type AgentStartResponse, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
+import { decodeAgentEvent, type AgentStartResponse, type AgentHistoryResponse, type AgentHistoryWaitRequest, type AgentHistoryWaitResponse } from "@research-assistant/core/agent";
+import { type AgentSubmissionPreview } from "../../../../../src/features/writing/agent/contracts/index";
 import { agentWritingCompactionStartRequest, type AgentWritingCompactionPrepareRequest } from "../../../../../src/features/writing/agent/contracts/index";
 import type { AgentWritingCompactionGateway } from "../../../../../src/features/writing/agent/gateways/index";
 import raw from "../../../fixtures/agent-compaction-completed-v1.json";

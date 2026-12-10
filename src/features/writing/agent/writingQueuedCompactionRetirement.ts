@@ -1,4 +1,4 @@
-import { type AgentWritingQueueCancelRequest } from "@research-assistant/core/agent";
+import { type AgentWritingQueueCancelRequest } from "./contracts/index";
 import { decodeAgentWritingQueuedCompactionPreview, type AgentWritingQueuedCompactionPreview } from "./contracts/index";
 import type { AgentInputQueueGateway, AgentTurnGateway } from "@research-assistant/data/agent";
 import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentWritingCompactionGateway } from "./gateways/index";

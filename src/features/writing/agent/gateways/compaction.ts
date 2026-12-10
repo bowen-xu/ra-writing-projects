@@ -1,4 +1,5 @@
-import { AgentSubmissionDecodeError, decodeAgentStartResponse, type AgentStartResponse, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError, decodeAgentStartResponse, type AgentStartResponse } from "@research-assistant/core/agent";
+import { type AgentWritingReceipt } from "../contracts/index";
 import { decodeAgentCompactionStartRequest, agentWritingCompactionStartRequest, decodeAgentWritingCompactionPreview, decodeAgentWritingCompactionPrepareRequest, decodeAgentWritingCompactionPrepareStatusResponse, sameAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPrepareStatusResponse, decodeAgentWritingPrepareResult, decodeAgentWritingCompactionStartStatusResponse, sameAgentWritingCompactionStartRequest, type AgentWritingCompactionStartStatusResponse, type AgentCompactionStartRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview } from "../contracts/index";
 import type { AgentMetadataInvoke } from "@research-assistant/data/agent";
 import { createAgentWritingQueuedCompactionGateway, type AgentWritingQueuedCompactionGateway } from "./queuedCompaction";

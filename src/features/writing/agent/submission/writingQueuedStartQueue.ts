@@ -1,5 +1,5 @@
-import {decodeAgentWritingQueueEditRequest, type AgentWritingQueueEditRequest, type AgentWritingQueuedStartRequest,
-  type AgentWritingQueueResponse, type AgentWritingQueueScope} from "@research-assistant/core/agent";
+import { decodeAgentWritingQueueEditRequest, type AgentWritingQueueEditRequest, type AgentWritingQueueResponse, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { type AgentWritingQueuedStartRequest } from "../contracts/index";
 import type {AgentInputQueueController} from "@research-assistant/data/agent";
 import {WritingDispatchAdmissionClosed} from "./writingDispatchAdmission";
 type Lease = {readonly controller: AgentInputQueueController<AgentWritingQueueScope, AgentWritingQueueResponse>; readonly release: () => void};

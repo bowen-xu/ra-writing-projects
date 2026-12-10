@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { type AgentWritingReceipt } from "../contracts/index";
 import { agentWritingCompactionStartRequest, decodeAgentWritingCompactionPrepareRequest, type AgentWritingCompactionPreview, type AgentWritingCompactionPrepareRequest } from "../contracts/index";
 import { createAgentCompactionGateway } from "./compaction";
 

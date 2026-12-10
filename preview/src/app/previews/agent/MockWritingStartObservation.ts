@@ -1,4 +1,5 @@
-import { applyAgentEvents, createAgentConversationProjection, decodeAgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingStartRequest, type AgentWritingStartResponse } from "@research-assistant/core/agent";
+import { applyAgentEvents, createAgentConversationProjection } from "@research-assistant/core/agent";
+import { decodeAgentWritingStartResponse, type AgentSubmissionPreview, type AgentWritingStartRequest, type AgentWritingStartResponse } from "../../../../../src/features/writing/agent/contracts/index";
 import { type AgentWritingStartObservation } from "../../../../../src/features/writing/agent/contracts/index";
 import type {AgentSessionGateway} from "@research-assistant/data/agent";
 

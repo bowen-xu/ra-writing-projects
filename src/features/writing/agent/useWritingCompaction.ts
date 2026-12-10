@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { executionModeForModel, type AgentWritingReceipt } from "@research-assistant/core/agent";
+import { executionModeForModel } from "@research-assistant/core/agent";
+import { type AgentWritingReceipt } from "./contracts/index";
 import { decodeAgentWritingQueuedCompactionPrepareRequest, type AgentWritingCompactionPrepareRequest, type AgentWritingQueuedCompactionPrepareRequest } from "./contracts/index";
 import type { AgentInputQueueGateway } from "@research-assistant/data/agent";
 import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway } from "./gateways/index";

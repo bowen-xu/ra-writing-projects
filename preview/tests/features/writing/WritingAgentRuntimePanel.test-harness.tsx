@@ -1,7 +1,8 @@
 // Import this harness before production modules so its gateway mocks register first.
 // Each suite shares one registration boundary and owns its production imports.
 import { createMockContextConfiguration } from "@research-assistant/writing-projects-preview/mock-context-configuration";
-import type { AgentChildTaskSummary, AgentConversationProjection, AgentWritingQueueResponse, AgentSubmissionPreview, AgentWritingPrepareRequest } from "@research-assistant/core/agent";
+import type { AgentChildTaskSummary, AgentConversationProjection, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview, AgentWritingPrepareRequest } from "../../../../src/features/writing/agent/contracts/index";
 import { beforeEach, vi, type Mock } from "vitest";
 import { WritingAgentRuntimePanel as ProductionWritingAgentRuntimePanel, resetWritingRetrievalOwnersForTests } from "@research-assistant/writing-projects-preview/writing-agent-runtime-panel";
 import { AgentSteeringProvider, useAgentSteeringOwners } from "@research-assistant/workbench-preview/agent-steering-provider";

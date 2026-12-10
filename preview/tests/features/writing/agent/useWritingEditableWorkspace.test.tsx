@@ -2,7 +2,8 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
 import {afterEach, expect, it, vi} from "vitest";
-import type { AgentInputDraft, AgentSubmissionPreview } from "@research-assistant/core/agent";
+import type { AgentInputDraft } from "@research-assistant/core/agent";
+import type { AgentSubmissionPreview } from "../../../../../src/features/writing/agent/contracts/index";
 import type { AgentWorkspaceBuffer } from "../../../../../src/features/writing/agent/contracts/index";
 import {WritingSubmissionController} from "../../../../../src/features/writing/agent/submission/writingSubmissionController";
 import {WritingDiffDemoStorage} from "@research-assistant/writing-projects-preview/writing-diff-demo-storage";

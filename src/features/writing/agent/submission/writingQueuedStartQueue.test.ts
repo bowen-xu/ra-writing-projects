@@ -1,6 +1,7 @@
 import {expect, it, vi} from "vitest";
 import {AgentInputQueueController} from "@research-assistant/data/agent";
-import type { AgentWritingQueueEditRequest, AgentWritingQueueResponse, AgentWritingQueueScope } from "@research-assistant/core/agent";
+import type { AgentWorkspaceQueueEditRequest, AgentWorkspaceQueueResponse, AgentWorkspaceQueueScope } from "@research-assistant/core/agent";
+import { type AgentWritingQueueEditRequest, type AgentWritingQueueResponse } from "../contracts/writingQueue";
 import type { AgentWritingQueuedStartRequest } from "../contracts/index";
 import {writingQueuedStartQueue} from "./writingQueuedStartQueue";
 import {WritingQueuedStart} from "./writingQueuedStart";
@@ -18,14 +19,20 @@ vi.mock("@research-assistant/workbench-sdk/storage", async () => {
 const id = "11111111-1111-4111-8111-111111111111", inputId = "22222222-2222-4222-8222-222222222222";
 const operationId = "33333333-3333-4333-8333-333333333333";
 const scope = {conversationId: id, manuscriptId: id};
+const workspaceScope: AgentWorkspaceQueueScope = {conversationId: id, resourceId: id};
 const intent: AgentWritingQueuedStartRequest = {inputId, expectedRevision: 2, start: {...scope, requestId: id, contextSnapshotId: id,
   model: {providerId: "deepseek", modelId: "deepseek-v4-pro", revision: null}, mode: "deepSeekNonThinking"}};
 const paused: AgentWritingQueueResponse = {schemaVersion: 1, ...scope, revision: 8, paused: true, preparingInputId: null, inputs: []};
+const pausedWorkspace: AgentWorkspaceQueueResponse = {schemaVersion: 1, ...workspaceScope, revision: 8, paused: true, preparingInputId: null, inputs: []};
 const command: AgentWritingQueueEditRequest = {...scope, requestId: operationId, expectedRevision: 8, edit: {type: "resume"}};
+const workspaceCommand: AgentWorkspaceQueueEditRequest = {...workspaceScope, requestId: operationId, expectedRevision: 8, edit: {type: "resume"}};
 function fixture() {
-  const read = vi.fn(async () => paused), edit = vi.fn(async (_request: AgentWritingQueueEditRequest) => ({...paused, revision: 9, paused: false}));
-  const owner = new AgentInputQueueController<AgentWritingQueueScope, AgentWritingQueueResponse>({read, edit}, scope, () => operationId);
-  const release = vi.fn(), port = writingQueuedStartQueue(() => ({controller: owner, release}), read);
+  const read = vi.fn(async () => pausedWorkspace), edit = vi.fn(async (_request: AgentWorkspaceQueueEditRequest) => ({...pausedWorkspace, revision: 9, paused: false}));
+  const owner = new AgentInputQueueController<AgentWorkspaceQueueScope, AgentWorkspaceQueueResponse>({read, edit}, workspaceScope, () => operationId);
+  const release = vi.fn(), port = writingQueuedStartQueue(() => ({controller: owner, release}), async () => {
+    const {resourceId, ...rest} = await read();
+    return {...rest, manuscriptId: resourceId};
+  });
   return {read, edit, owner, release, port};
 }
 it("uses the existing queue owner and reliably saves the full Resume before any edit I/O", async () => {
@@ -33,39 +40,39 @@ it("uses the existing queue owner and reliably saves the full Resume before any 
   const beforeSend = vi.fn(async (request: AgentWritingQueueEditRequest) => {expect(request).toEqual(command); await new Promise<void>(resolve => {release = resolve;});});
   const work = f.port.resume(intent, null, beforeSend, () => true);
   await vi.waitFor(() => expect(beforeSend).toHaveBeenCalledOnce()); expect(f.edit).not.toHaveBeenCalled();
-  release(); expect(await work).toBe("acknowledged"); expect(f.edit).toHaveBeenCalledExactlyOnceWith(command); expect(f.release).toHaveBeenCalledOnce();
+  release(); expect(await work).toBe("acknowledged"); expect(f.edit).toHaveBeenCalledExactlyOnceWith(workspaceCommand); expect(f.release).toHaveBeenCalledOnce();
 });
 it("a failed reliable save retains the original pending Resume and sends no mutation", async () => {
   const f = fixture(), save = vi.fn(async (): Promise<void> => {throw new Error("local flush failed");});
   expect(await f.port.resume(intent, null, save, () => true)).toBe("unknown");
-  expect(f.edit).not.toHaveBeenCalled(); expect(f.owner.getPendingRequest()).toEqual(command);
+  expect(f.edit).not.toHaveBeenCalled(); expect(f.owner.getPendingRequest()).toEqual(workspaceCommand);
   save.mockResolvedValue(undefined); expect(await f.port.resume(intent, command, save, () => true)).toBe("acknowledged");
-  expect(f.edit).toHaveBeenCalledExactlyOnceWith(command);
+  expect(f.edit).toHaveBeenCalledExactlyOnceWith(workspaceCommand);
 });
 it("reports only a fresh, explicitly rejected Resume as knownRejected", async () => {
   const f = fixture(); f.edit.mockRejectedValue({code: "conflict"});
   expect(await f.port.resume(intent, null, async () => {}, () => true)).toBe("knownRejected");
   expect(f.owner.getPendingRequest()).toBeNull(); expect(f.owner.getSnapshot().uncertain).toBe(false);
-  expect(f.edit).toHaveBeenCalledExactlyOnceWith(command);
+  expect(f.edit).toHaveBeenCalledExactlyOnceWith(workspaceCommand);
 });
 it("a restored Resume stays Unknown after a later explicit rejection and readonly reads still work", async () => {
   const f = fixture(); f.edit.mockRejectedValue({code: "conflict"});
   expect(await f.port.resume(intent, command, async () => {}, () => true)).toBe("unknown");
-  expect(f.owner.getPendingRequest()).toEqual(command); expect(f.owner.getSnapshot().uncertain).toBe(true);
-  expect(await f.port.read(intent)).toEqual(paused); expect(f.edit).toHaveBeenCalledExactlyOnceWith(command);
+  expect(f.owner.getPendingRequest()).toEqual(workspaceCommand); expect(f.owner.getSnapshot().uncertain).toBe(true);
+  expect(await f.port.read(intent)).toEqual(paused); expect(f.edit).toHaveBeenCalledExactlyOnceWith(workspaceCommand);
 });
 it("an old Resume acknowledgement cannot replace a later current Pause", async () => {
-  const f = fixture(), later = {...paused, revision: 12}; f.read.mockResolvedValue(later);
+  const f = fixture(), later = {...pausedWorkspace, revision: 12}; f.read.mockResolvedValue(later);
   expect(await f.port.resume(intent, command, async () => {}, () => true)).toBe("acknowledged");
-  expect(f.owner.getSnapshot().queue).toEqual(later); expect(await f.port.read(intent)).toEqual(later);
-  expect(f.edit).toHaveBeenCalledExactlyOnceWith(command);
+  expect(f.owner.getSnapshot().queue).toEqual(later); expect(await f.port.read(intent)).toEqual({...paused, revision: 12});
+  expect(f.edit).toHaveBeenCalledExactlyOnceWith(workspaceCommand);
 });
 it("does not send or replace an edit when a different claim, owner, or original action is ineligible", async () => {
   const f = fixture(); expect(await f.port.resume(intent, null, async () => {}, () => false)).toBe("unknown");
   expect(f.edit).not.toHaveBeenCalled();
-  f.read.mockResolvedValue({...paused, preparingInputId: inputId});
+  f.read.mockResolvedValue({...pausedWorkspace, preparingInputId: inputId});
   await expect(f.port.resume(intent, command, async () => {}, () => true)).rejects.toThrow("QUEUE_START_OTHER_CLAIM"); expect(f.edit).not.toHaveBeenCalled();
-  f.read.mockResolvedValue(paused); const other = {...command, requestId: inputId};
+  f.read.mockResolvedValue(pausedWorkspace); const other = {...workspaceCommand, requestId: inputId};
   expect(f.owner.restorePending(other)).toBe(true);
   await expect(f.port.resume(intent, command, async () => {}, () => true)).rejects.toThrow("QUEUE_START_QUEUE_RESUME_BUSY");
   expect(f.owner.getPendingRequest()).toEqual(other); expect(f.edit).not.toHaveBeenCalled();
@@ -86,7 +93,7 @@ it("a real queue owner sends no Resume if the start owner is disposed during its
   await owner.begin(intent, id); const work = owner.retry(f.port, true);
   await vi.waitFor(() => expect(owner.getSnapshot().resumeCommand).toEqual(command));
   expect(f.edit).not.toHaveBeenCalled(); owner.dispose(); release(); await work;
-  expect(f.edit).not.toHaveBeenCalled(); expect(f.owner.getPendingRequest()).toEqual(command); expect(f.owner.getSnapshot().uncertain).toBe(false);
+  expect(f.edit).not.toHaveBeenCalled(); expect(f.owner.getPendingRequest()).toEqual(workspaceCommand); expect(f.owner.getSnapshot().uncertain).toBe(false);
   f.owner.dispose();
 });
 

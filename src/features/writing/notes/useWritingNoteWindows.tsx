@@ -45,7 +45,7 @@ export function useWritingNoteWindows(options: {
     surface: target ? <WritingNoteFloatingPanel key={target.token} target={target} gateway={options.gateway} windowRef={port} onClose={() => setTarget(undefined)}
       onFilesChanged={(id, files) => { if (latest.current.manuscriptId === id) latest.current.setFiles(files); }}
       onExpand={async item => {
-        await openNoteDocumentTab({ kind: "writing", manuscriptId: item.manuscriptId, path: item.path });
+        await openNoteDocumentTab({ kind: "workspace", resourceId: item.manuscriptId, path: item.path });
         return true;
       }} /> : null };
 }

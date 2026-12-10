@@ -80,7 +80,7 @@ import "./preview/PreviewToolbar.css";
 import { useWritingSourceNavigation } from "./useWritingSourceNavigation";
 import type { WritingFocusRequest } from "./sourceNavigation";
 interface WritingWorkspaceProps {
-  readonly sourceNavigation?: import("@research-assistant/workbench-sdk/source-navigation").WritingSourceNavigation | undefined;
+  readonly sourceNavigation?: import("@research-assistant/workbench-sdk/source-navigation").WorkspaceSourceNavigation | undefined;
   readonly tabHost?: HTMLElement | null;
   readonly tabsActive?: boolean;
   readonly onOperationBusyChange?: (busy: boolean) => void;

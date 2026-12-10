@@ -145,7 +145,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
       const owner=queue.controller.current;if(!owner)return false;
       const before=owner.getSnapshot().readSequence??0;await owner.reload();const after=owner.getSnapshot();
       return queue.controller.current===owner && !after.loading && !after.error && !after.uncertain && (after.readSequence??0)>before;
-    },{kind:"manuscript",manuscriptId:props.manuscriptId??""},queue.state?.readSequence??0,isRuntimeDisabled);
+    },{kind:"workspace",resourceId:props.manuscriptId??""},queue.state?.readSequence??0,isRuntimeDisabled);
   const handoffBlocked=!pendingConversation && !!props.conversationId && (!handoff.available || handoff.blocked);
   // The original queue entry remains fenced until its history is settled, but
   // a confirmed admission must not prevent independent new input in this turn.
@@ -220,7 +220,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
   const steeringTurn = activeTaskKind === "compact" ? null : activeTurn ?? (state?.phase === "started" && !state.outcome
     && state.preview?.conversationId === props.conversationId && state.preview.manuscriptId === props.manuscriptId ? state.preview.turnId : null);
   const steering = useWritingSteering(!pendingConversation && props.manuscriptId && props.conversationId && steeringTurn && props.historyReady
-    ? { manuscriptId: props.manuscriptId, conversationId: props.conversationId, turnId: steeringTurn } : null,
+    ? { resourceId: props.manuscriptId, conversationId: props.conversationId, turnId: steeringTurn } : null,
     (text) => setDraft((current) => current.trim() === text ? "" : current),props.historyReady?props.projection:null,props.manuscriptId&&props.conversationId?{key:JSON.stringify([props.manuscriptId,props.conversationId]),conversationId:props.conversationId,captureAcknowledgment,queueRejected:(request,ack)=>recoverRejectedSteer(queue.acquireOwner(),request,ack??(()=>undefined),isRuntimeDisabled)}:undefined, props.gateways?.steering,{state:queue.state,isReady:()=>{const current=queue.controller.current?.getSnapshot();return !!current?.queue&&!current.loading&&!current.editing&&!current.uncertain&&!current.error;}});
   const visibleMessages = props.messages;
   const recoveryMessages = toolRecoveryBlocked && props.projection?.conversationId === props.conversationId
@@ -841,7 +841,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
     if (isRuntimeDisabled() || !props.conversationId || !props.manuscriptId) return;
     const epoch = lifecycleRef.current;
     try {
-      await subtasksGateway.resumeWriting(props.conversationId, conversationId, props.manuscriptId);
+      await subtasksGateway.resumeWorkspace(props.conversationId, conversationId, props.manuscriptId);
       if (lifecycleRef.current !== epoch) return;
       notify.success("已恢复子任务，正在继续执行。");
       await reloadChildTasks();
@@ -976,7 +976,7 @@ function ScopedWritingAgentRuntimePanel(props: ProductionProps & { readonly draf
     {...(!runtimeDisabled && !handoffInputBlocked && steeringTurn && contribution.ready && !commands.pending && (queueReady || props.metadataLoading) && !queueUnresolved && !state?.stopRequested ? { onSteer: (text: string, userInput?: readonly AgentUserInput[]) => {
       if (isRuntimeDisabled() || commands.pending) return;
       const input = userInput ?? draftResources.input(text);
-      if (props.metadataLoading) void submit(text, { ...(lastSubmitOptions.current ?? { contextScope: props.activePath ? "current-file" : "manuscript" }), userInput: input });
+      if (props.metadataLoading) void submit(text, { ...(lastSubmitOptions.current ?? { contextScope: props.activePath ? "current-file" : "workspace" }), userInput: input });
       else void steering.submit(text, { userInput: input });
     } } : {})}
     steeringPending={steering.pending}

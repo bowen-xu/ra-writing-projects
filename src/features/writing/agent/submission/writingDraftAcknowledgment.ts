@@ -1,6 +1,7 @@
 import {decodeConversationDraftAcknowledgmentToken, type ConversationDraftAcknowledgmentToken} from "@research-assistant/workbench-sdk/agent-drafts";
 import type {ConversationDraftStore} from "@research-assistant/workbench-sdk/agent-drafts";
-import {agentDraftFromInput, type AgentInputDraft, type AgentUserInput, type AgentWritingQueueScope} from "@research-assistant/core/agent";
+import { agentDraftFromInput, type AgentInputDraft, type AgentUserInput } from "@research-assistant/core/agent";
+import { type AgentWritingQueueScope } from "../contracts/writingQueue";
 
 /** Application-local provenance. Never send this token to native or a model. */
 export interface WritingDraftAcknowledgmentPort {

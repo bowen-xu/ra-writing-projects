@@ -1,7 +1,8 @@
 import { agentWritingCompactionStartRequest } from "./compaction";
 import { decodeAgentWritingPrepareRequest } from "./queuePreviewPreparation";
 import { decodeAgentWritingQueueCancelStatusResponse, type AgentWritingQueueCancelStatusResponse } from "./queuePreviewCancellation";
-import { AgentSubmissionDecodeError, decodeAgentWritingQueueResponse, type AgentWritingQueueResponse, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueueResponse, type AgentWritingQueueResponse, type AgentWritingQueueScope } from "./writingQueue";
 import { decodeAgentSubmissionPreview, decodeAgentWritingQueuePreview, type AgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentWritingQueuePreviewResponse } from "./writingSubmission";
 
 export type AgentQueuedCompactionOutcome = "completed" | "failed" | "canceled" | "interrupted";

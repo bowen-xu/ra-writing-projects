@@ -1,5 +1,5 @@
 import type { ReadMessageInspection } from "@research-assistant/workbench-sdk/agent-presentation";
-import type { AgentWritingQueueResponse, AgentWritingQueueScope, AgentWritingSteerRequest } from "@research-assistant/core/agent";
+import type { AgentWorkspaceQueueResponse, AgentWorkspaceQueueScope, AgentWorkspaceSteerRequest } from "@research-assistant/core/agent";
 import type { AgentCatalogGateway, AgentCreationGateway, AgentForkGateway, AgentForkOriginGateway, AgentInputQueueGateway, AgentInputQueueRegistry, AgentMetadataGateway, AgentSteeringGateway, AgentSteeringHandoffRegistry, AgentSteeringRegistry, AgentSubtaskGateway, AgentTurnGateway, AgentSessionGateway } from "@research-assistant/data/agent";
 import type { AgentInputQueuePreviewGateway, AgentSubmissionGateway, AgentWritingCompactionGateway } from "./gateways/index";
 import type { AgentWorkspaceGateway } from "./gateways/index";
@@ -13,12 +13,12 @@ import type { AgentContextUsageReader } from "@research-assistant/workbench-sdk/
 
 export interface WritingQueueAccess {
   readonly gateway: AgentInputQueueGateway;
-  readonly registry: AgentInputQueueRegistry<AgentWritingQueueScope, AgentWritingQueueResponse>;
+  readonly registry: AgentInputQueueRegistry<AgentWorkspaceQueueScope, AgentWorkspaceQueueResponse>;
 }
 
-export type WritingSteeringScope = Omit<AgentWritingSteerRequest, "inputId" | "text">;
+export type WritingSteeringScope = Omit<AgentWorkspaceSteerRequest, "inputId" | "text">;
 export interface WritingSteeringAccess {
-  readonly send: AgentSteeringGateway["steerWriting"];
+  readonly send: AgentSteeringGateway["steerWorkspace"];
   readonly registry: AgentSteeringRegistry<WritingSteeringScope>;
 }
 
@@ -43,7 +43,7 @@ export interface WritingAgentRuntimeGateways {
   readonly creation: AgentCreationGateway;
   readonly metadata: AgentMetadataGateway;
   readonly catalog: Pick<AgentCatalogGateway, "rename" | "renameStatus">;
-  readonly subtasks: Pick<AgentSubtaskGateway, "list" | "subscribe" | "reconcile" | "resumeWriting">;
+  readonly subtasks: Pick<AgentSubtaskGateway, "list" | "subscribe" | "reconcile" | "resumeWorkspace">;
   readonly fork: AgentForkGateway;
   readonly forkOrigin: AgentForkOriginGateway;
   readonly retrieval?: SourceRetrievalService;

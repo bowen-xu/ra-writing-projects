@@ -11,7 +11,7 @@ import {notify} from "@research-assistant/workbench-sdk/feedback";
 
 /** Old hosts still supply the original directory shape. */
 export function WritingConversationSession({directory, ...props}: AgentDomainSessionProps): React.JSX.Element {
-  const resourceId = (directory as {readonly resourceId?: string; readonly manuscriptId?: string}).resourceId ?? directory.manuscriptId;
+  const resourceId = directory.resourceId;
   return <WritingProjectConversationSession {...props} manuscriptId={resourceId}/>;
 }
 

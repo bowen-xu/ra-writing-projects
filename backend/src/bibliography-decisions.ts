@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
-import {parseBibtex} from "@research-assistant/core";
+import {parseBibtex} from "../../src/domain/bibliography/citation.ts";
 import type {JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import type {CitationBinding, ManuscriptFile} from "./sdk-contracts/writing-project";
 import {

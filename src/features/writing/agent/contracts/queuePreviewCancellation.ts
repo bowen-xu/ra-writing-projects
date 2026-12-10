@@ -1,6 +1,7 @@
 import { catalogOperationId, agentSqlFence } from "./catalogOperationDecoding";
 import { decodeAgentSqlImmediateFailure, type AgentSqlImmediateDiagnostic } from "@research-assistant/core/agent";
-import { AgentSubmissionDecodeError, decodeAgentWritingQueueResponse, type AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
+import { decodeAgentWritingQueueResponse, type AgentWritingQueueResponse } from "./writingQueue";
 import { type AgentWritingQueueCancelRequest } from "./writingSubmission";
 
 export const AGENT_QUEUE_PREVIEW_CANCEL_FAMILY = "agent.queue.preview.cancel";

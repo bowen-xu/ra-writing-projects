@@ -1,7 +1,7 @@
 import {catalogOperationId, agentSqlFence} from "./catalogOperationDecoding";
 import {decodeAgentSqlImmediateFailure} from "@research-assistant/core/agent";
 import {decodeAgentWritingPrepareRequest} from "./queuePreviewPreparation";
-import {decodeAgentContextResource} from "@research-assistant/core/agent";
+import {decodeAgentContextResource, isAgentContextGroup} from "@research-assistant/core/agent";
 import type {AgentWritingQueueCancelDiagnostic} from "./queuePreviewCancellation";
 import { AgentSubmissionDecodeError } from "@research-assistant/core/agent";
 import { decodeAgentSubmissionPreview, type AgentWritingPrepareRequest, type AgentSubmissionPreview } from "./writingSubmission";
@@ -73,7 +73,7 @@ export function decodeAgentWritingPrepareResult(value: unknown, intent: Pick<Age
       if (anchor.content !== "resourceGrant" || (anchor.contextAccess !== "readOnly" && anchor.contextAccess !== "readWrite")) return fail();
       const resource = decodeAgentContextResource(anchor.resource);
       const kind = resource.kind === "note" || resource.kind === "noteGroup" ? "note" : resource.kind === "manuscript" || resource.kind === "manuscriptFile" ? "manuscript" : "paper";
-      const resourceId = resource.kind === "manuscriptFile" ? resource.path : resource.resourceId;
+      const resourceId = !isAgentContextGroup(resource) && resource.kind === "manuscriptFile" ? resource.path : resource.resourceId;
       if (source.kind !== kind || source.resourceId !== resourceId || !/^resource:[a-f0-9]{64}$/u.test(source.sourceId)
         || source.revision !== `grant:${source.sourceId.slice(9)}`) return fail();
       continue;

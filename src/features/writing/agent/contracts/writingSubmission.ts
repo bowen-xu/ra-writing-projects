@@ -1,20 +1,22 @@
 import {
   AgentSubmissionDecodeError,
   decodeAgentSubmissionInput,
-  decodeAgentWritingQueueResponse,
   decodeAgentStartResponse,
   type AgentExecutionMode,
   type AgentInstructionConfigOverride,
   type AgentModelSelection,
   type AgentSubmissionInput,
-  type AgentWritingQueueResponse,
-  type AgentWritingQueueScope,
   type AgentStartResponse,
   type AgentModelIdentity,
   type AgentRetrievalSelection,
   type AgentContextResource,
   type AgentUserInput,
 } from "@research-assistant/core/agent";
+import {
+  decodeAgentWritingQueueResponse,
+  type AgentWritingQueueResponse,
+  type AgentWritingQueueScope,
+} from "./writingQueue";
 import { decodeAgentUserInput } from "@research-assistant/core/agent";
 
 function fail(): never { throw new AgentSubmissionDecodeError(); }

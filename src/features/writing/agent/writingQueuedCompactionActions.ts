@@ -34,7 +34,7 @@ export async function settleQueuedCompaction(controller: WritingCompactionContro
   try {
     if (recovery.queued.settle) request = recovery.queued.settle;
     else {
-      const current = await queue.read({conversationId: scope.conversationId, manuscriptId: scope.manuscriptId});
+      const current = await queue.read({conversationId: scope.conversationId, resourceId: scope.manuscriptId});
       request = {operationId: crypto.randomUUID(), conversationId: scope.conversationId, manuscriptId: scope.manuscriptId,
         inputId: claim.inputId, requestId: claim.requestId, expectedQueueRevision: current.revision, claimRevision: claim.claimRevision};
       recovery = {...recovery, queued: {...recovery.queued, settle: request}};

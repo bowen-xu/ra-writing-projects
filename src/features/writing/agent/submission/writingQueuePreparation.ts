@@ -1,4 +1,5 @@
-import { decodeAgentSqlImmediateFailure, type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { decodeAgentSqlImmediateFailure } from "@research-assistant/core/agent";
+import { type AgentWritingQueueScope } from "../contracts/writingQueue";
 import { type AgentWritingQueuePreviewRequest, type AgentWritingQueuePreviewResponse, type AgentWritingQueueCancelRequest, type AgentWritingQueuedStartRequest } from "../contracts/index";
 import { decodeAgentWritingQueuePreviewRequest, decodeAgentWritingQueuePrepareResult, decodeAgentWritingQueuePrepareStatusResponse, sameAgentWritingQueuePreviewRequest, type AgentWritingQueuePrepareStatusResponse } from "../contracts/index";
 import { decodeAgentWorkspaceBuffer, type AgentWorkspaceBuffer } from "../contracts/index";

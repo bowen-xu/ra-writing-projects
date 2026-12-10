@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import { type AgentWritingQueueResponse } from "../contracts/writingQueue";
 import type { AgentSubmissionPreview, AgentWritingPrepareRequest, AgentWritingStartRequest } from "../contracts/index";
 import { WritingSubmissionController } from "./writingSubmissionController";
 const id = "11111111-1111-4111-8111-111111111111";

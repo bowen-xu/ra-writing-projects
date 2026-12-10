@@ -1,4 +1,4 @@
-import { type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { type AgentWritingQueueScope } from "../contracts/writingQueue";
 import { type AgentWritingQueueCancelRequest, type AgentWritingQueuedStartRequest } from "../contracts/index";
 import { decodeAgentWritingQueueCancelRequest, decodeAgentWritingQueueCancelResult, decodeAgentWritingQueueCancelStatusResponse, type AgentWritingQueueCancelStatusResponse } from "../contracts/index";
 import type { AgentInputQueuePreviewGateway } from "../gateways/index";

@@ -5,10 +5,8 @@
 import {createHash} from "node:crypto";
 import {encodeJsonValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/json-wire.js";
 import type {DataRows, DataValue} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/data.js";
-import type {ContextDecision, ContextInput, WritingContextError, WritingContextRequest} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-context.js";
 import type {ContextText} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/agent-shapes.js";
-import type {Decision, Manuscript, ManuscriptFile} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/writing-project.js";
-import {validateRelativePath} from "../../.dependencies/sdk/web/workbench-backend-sdk/lib/resource-path.js";
+import {validateRelativePath, type ContextDecision, type ContextInput, type Decision, type Manuscript, type ManuscriptFile, type WritingContextError, type WritingContextRequest} from "./writing-context-types.mts";
 
 export function projectFromRow(row: readonly {readonly kind: string; readonly value: unknown}[], index: number, manuscriptId?: string): Manuscript {
   if (row.length !== 7) throw new Error(`writing_host_input_invalid: manuscript row ${index} has invalid columns`);

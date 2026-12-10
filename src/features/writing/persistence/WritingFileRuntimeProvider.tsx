@@ -45,8 +45,8 @@ export function WritingFileRuntimeProvider({children, runtime}: {
       </Context.Provider>;
     }
     const pending = () => owner.access.isExclusive() || owner.hasPendingDeliveries() || hasPendingWritingSubmissions() || hasPendingWritingCompactions()
-      || queues?.writing.hasPending() === true || steering?.writing.hasPending() === true
-      || steering?.handoffs.hasPending("manuscript") === true;
+      || queues?.workspace.hasPending() === true || steering?.workspace.hasPending() === true
+      || steering?.handoffs.hasPending("workspace") === true;
     return {Scope, prepareClose: async () => {
       if (pending()) return false;
       await owner.flushDeliveries();

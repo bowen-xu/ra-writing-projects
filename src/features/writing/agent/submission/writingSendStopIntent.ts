@@ -1,4 +1,4 @@
-import {decodeAgentWritingQueueScope, type AgentWritingQueueScope} from "@research-assistant/core/agent";
+import { decodeAgentWritingQueueScope, type AgentWritingQueueScope } from "../contracts/writingQueue";
 import {flushStorage} from "@research-assistant/workbench-sdk/storage";
 
 export interface WritingSendStopIntent extends AgentWritingQueueScope {

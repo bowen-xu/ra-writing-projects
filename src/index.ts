@@ -1,5 +1,6 @@
 import {FilePenLine} from "lucide-react";
 import {createElement} from "react";
+import {registerSourceReferenceRoot} from "@research-assistant/core/source";
 import type {PluginActivationContext, PluginEditorRuntimeProps} from "@research-assistant/workbench-sdk/activation";
 import type {AgentDomainExtensionFacets, AgentExtensionRequest} from "@research-assistant/workbench-sdk/agent-extensions";
 import {WritingWorkspace} from "./public/workspace";
@@ -32,6 +33,8 @@ function writingAgentExtensions(): AgentDomainExtensionFacets {
 
 /** The Core registration retains the original three production roles together. */
 export function activate(context: PluginActivationContext): void {
+  registerSourceReferenceRoot("manuscript", "writings");
+  registerSourceReferenceRoot("manuscriptFile", "writings");
   const releaseWritingTransport = bindWritingTransport(context.transport);
   const releaseWritingCheckpointTransport = bindWritingCheckpointTransport(context.transport);
   const releaseWritingNoteAssetTransport = bindWritingNoteAssetTransport(context.transport);

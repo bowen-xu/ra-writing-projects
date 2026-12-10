@@ -80,7 +80,7 @@ export class WritingQueuedCompactionRetirement {
       } else if (!value) return action === "begin" ? "pending" : "active";
       else if (action === "begin" && !value.retirement) {
         if (!value.current || value.outcome) return "pending";
-        const queue = await ports.queue.read({conversationId: original.conversationId, manuscriptId: original.manuscriptId});
+        const queue = await ports.queue.read({conversationId: original.conversationId, resourceId: original.manuscriptId});
         if (!this.current(original) || queue.preparingInputId !== original.inputId) return "pending";
         const intent: AgentWritingQueueCancelRequest = {conversationId: original.conversationId, manuscriptId: original.manuscriptId,
           inputId: original.inputId, previewRequestId: original.requestId, requestId: crypto.randomUUID(), expectedRevision: queue.revision};

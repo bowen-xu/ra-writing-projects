@@ -1,16 +1,16 @@
 import { useEffect, useRef } from "react";
-import type { WritingSourceNavigation } from "@research-assistant/workbench-sdk/source-navigation";
+import type { WorkspaceSourceNavigation } from "@research-assistant/workbench-sdk/source-navigation";
 import type { WritingFocusRequest } from "./sourceNavigation";
 
-export function useWritingSourceNavigation(request: WritingSourceNavigation | undefined, manuscriptId: string | undefined,
+export function useWritingSourceNavigation(request: WorkspaceSourceNavigation | undefined, manuscriptId: string | undefined,
   ready: boolean, selectFile: (path: string) => Promise<boolean>, focus: (request: WritingFocusRequest & { readonly path: string }) => void) {
   const current = useRef({ selectFile, focus }); current.current = { selectFile, focus };
   const owner = useRef({ request, manuscriptId }); owner.current = { request, manuscriptId };
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const handled = useRef<WritingSourceNavigation | undefined>(undefined);
+  const handled = useRef<WorkspaceSourceNavigation | undefined>(undefined);
   useEffect(() => {
-    if (!request || request.manuscriptId !== manuscriptId || !ready || handled.current === request) return;
+    if (!request || request.resourceId !== manuscriptId || !ready || handled.current === request) return;
     handled.current = request;
     void (async () => {
       if (!await current.current.selectFile(request.path)) throw new Error("无法打开来源文件，请先保存或解决当前稿件冲突");

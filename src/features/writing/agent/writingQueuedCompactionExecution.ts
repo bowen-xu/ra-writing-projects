@@ -1,4 +1,4 @@
-import type { AgentUserInput, AgentWritingQueueResponse } from "@research-assistant/core/agent";
+import { type AgentUserInput, type AgentWorkspaceQueueResponse } from "@research-assistant/core/agent";
 import type { useWritingCompaction } from "./useWritingCompaction";
 import type { useWritingInputQueue } from "./useWritingInputQueue";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
@@ -19,7 +19,7 @@ interface Options {
 export async function executeWritingQueuedCompaction(options: Options): Promise<boolean> {
   const {compaction, inputId, current, explicit} = options;
   const reload = () => options.queueController.current?.reload() ?? Promise.resolve();
-  const readQueue = (): AgentWritingQueueResponse | null | undefined => options.queueController.current?.getSnapshot().queue;
+  const readQueue = (): AgentWorkspaceQueueResponse | null | undefined => options.queueController.current?.getSnapshot().queue;
   const saved = compaction.savedQueued();
   if (saved) return saved.inputId === inputId ? compaction.retry() : false;
   const prior = await compaction.readQueued({conversationId: options.conversationId, manuscriptId: options.manuscriptId, inputId, requestId: null});

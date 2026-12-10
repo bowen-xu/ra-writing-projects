@@ -11,6 +11,9 @@ export function useWritingQueuedStartRecovery({controller, acquireQueue, gateway
 }) {
   useEffect(() => {
     const owner = controller.current; if (!owner) return;
-    owner.configureQueuedStart(writingQueuedStartQueue(acquireQueue, scope => gateway.read(scope)), onAdmitted);
+    owner.configureQueuedStart(writingQueuedStartQueue(acquireQueue, async scope => {
+      const {resourceId, ...rest} = await gateway.read({conversationId: scope.conversationId, resourceId: scope.manuscriptId});
+      return {...rest, manuscriptId: resourceId};
+    }), onAdmitted);
   }, [controller, acquireQueue, gateway, onAdmitted]);
 }

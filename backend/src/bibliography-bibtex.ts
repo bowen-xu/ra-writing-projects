@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
-import {exportLiterature, parseBibtex, type LiteratureDraft} from "@research-assistant/core";
+import {exportLiterature, parseBibtex} from "../../src/domain/bibliography/citation.ts";
+import type {LiteratureDraft} from "../../src/domain/bibliography/literature.ts";
 import type {JsonValue} from "@research-assistant/workbench-backend-sdk/plugin-backend";
 import {isRecord} from "./rows.ts";
 

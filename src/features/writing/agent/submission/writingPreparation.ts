@@ -1,4 +1,4 @@
-import { type AgentWritingQueueScope } from "@research-assistant/core/agent";
+import { type AgentWritingQueueScope } from "../contracts/writingQueue";
 import { type AgentWritingPrepareRequest, type AgentSubmissionPreview, decodeAgentWritingStartResponse, type AgentWritingStartRequest, type AgentWritingStartResponse } from "../contracts/index";
 import { decodeAgentWritingPrepareRequest, decodeAgentWritingPrepareResult, decodeAgentWritingPrepareStatusResponse, sameAgentWritingPrepareRequest, decodeAgentWritingStartRequest, decodeAgentWritingStartStatusResponse, sameAgentWritingStartRequest, type AgentWritingStartStatusResponse, type AgentWritingPrepareStatusResponse } from "../contracts/index";
 import { decodeAgentWorkspaceBuffer, type AgentWorkspaceBuffer } from "../contracts/index";

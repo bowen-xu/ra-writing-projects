@@ -97,9 +97,9 @@ export function createWritingBackendHandlers(): Readonly<Record<string, Operatio
         const id = requireString(record, "id", "稿件标识无效").trim();
         const found = active.filter(manuscript => manuscript.id === id).slice(0, 1)
           .map(manuscript => ({id: manuscript.id, title: manuscript.title}));
-        return {manuscripts: found};
+        return {directories: found};
       }
-      return {manuscripts: active.map(manuscript => ({id: manuscript.id, title: manuscript.title}))};
+      return {directories: active.map(manuscript => ({id: manuscript.id, title: manuscript.title}))};
     },
 
     async get_runtime_manuscript(context) {

@@ -148,7 +148,7 @@ describe("writing backend declaration and handlers", () => {
       reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived"), manuscriptRow("ms-3")]},
     });
     expect(await handlers.list_context_manuscripts!(list.context)).toEqual({
-      manuscripts: [{id: "ms-1", title: "Paper"}, {id: "ms-3", title: "Paper"}],
+      directories: [{id: "ms-1", title: "Paper"}, {id: "ms-3", title: "Paper"}],
     });
     const title = makeContext({
       operation: "list_context_manuscripts",
@@ -156,26 +156,26 @@ describe("writing backend declaration and handlers", () => {
       payload: {question: "title", id: "ms-2"},
       reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived")]},
     });
-    expect(await handlers.list_context_manuscripts!(title.context)).toEqual({manuscripts: []});
+    expect(await handlers.list_context_manuscripts!(title.context)).toEqual({directories: []});
     const bound = makeContext({
       operation: "list_context_manuscripts",
       access: "read",
       payload: {question: "title", id: " ms-1 "},
       reads: {"project-list": [manuscriptRow("ms-1")]},
     });
-    expect(await handlers.list_context_manuscripts!(bound.context)).toEqual({manuscripts: [{id: "ms-1", title: "Paper"}]});
+    expect(await handlers.list_context_manuscripts!(bound.context)).toEqual({directories: [{id: "ms-1", title: "Paper"}]});
   });
 
   it("answers Core directory envelopes without returning unrelated active manuscripts", async () => {
     const selected = makeContext({operation: "list_context_manuscripts", access: "read",
       payload: {request: {question: "title", id: " ms-1 "}},
       reads: {"project-list": [manuscriptRow("ms-3"), manuscriptRow("ms-2", "archived"), manuscriptRow("ms-1")]}});
-    expect(await handlers.list_context_manuscripts!(selected.context)).toEqual({manuscripts: [{id: "ms-1", title: "Paper"}]});
+    expect(await handlers.list_context_manuscripts!(selected.context)).toEqual({directories: [{id: "ms-1", title: "Paper"}]});
     expect(selected.calls.map(call => [call.kind, call.statement])).toEqual([["read", "project-list"]]);
     const archived = makeContext({operation: "list_context_manuscripts", access: "read",
       payload: {request: {question: "title", id: "ms-2"}},
       reads: {"project-list": [manuscriptRow("ms-1"), manuscriptRow("ms-2", "archived")]}});
-    expect(await handlers.list_context_manuscripts!(archived.context)).toEqual({manuscripts: []});
+    expect(await handlers.list_context_manuscripts!(archived.context)).toEqual({directories: []});
   });
 
   it("rejects a malformed Core directory envelope before reading rows", async () => {

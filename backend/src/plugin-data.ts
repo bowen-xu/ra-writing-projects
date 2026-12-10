@@ -7,7 +7,6 @@ import {WRITING_STATEMENTS} from "./statement-specs.ts";
 import {WRITING_BACKEND_OPERATIONS} from "./operation-specs.ts";
 
 export const WRITING_ADOPTED_TABLES: readonly string[] = [
-  "agent_git_workspaces",
   "citation_bindings",
   "managed_bibliographies",
   "manuscript_bibliography_entries",
@@ -21,11 +20,6 @@ export const WRITING_ADOPTED_TABLES: readonly string[] = [
   "manuscript_files",
   "manuscript_recovery_drafts",
   "manuscripts",
-  "writing_agent_delivery_proofs",
-  "writing_agent_delivery_results",
-  "writing_agent_delivery_tool_calls",
-  "writing_agent_file_deliveries",
-  "writing_agent_workspace_generations",
   "writing_document_checkpoints",
   "writing_note_catalog",
   "writing_note_catalog_body",
@@ -44,21 +38,11 @@ export const WRITING_ADOPTED_TABLES: readonly string[] = [
   "writing_sessions",
 ];
 export const WRITING_FOREIGN_KEY_TARGETS: readonly string[] = [
-  "agent_execution_workspaces",
-  "agent_submissions",
   "content_objects",
   "research_projects",
 ];
 export const WRITING_TRIGGERS: readonly string[] = [
   "citation_binding_source_removed",
-  "writing_agent_delivery_proofs_immutable",
-  "writing_agent_delivery_proofs_no_delete",
-  "writing_agent_delivery_results_immutable",
-  "writing_agent_delivery_results_no_delete",
-  "writing_agent_delivery_tool_calls_immutable",
-  "writing_agent_delivery_tool_calls_no_delete",
-  "writing_agent_workspace_generation_identity_immutable",
-  "writing_agent_workspace_generation_state_guard",
   "writing_note_catalog_body_generation_delete",
   "writing_note_catalog_body_generation_insert",
   "writing_note_catalog_body_generation_update",

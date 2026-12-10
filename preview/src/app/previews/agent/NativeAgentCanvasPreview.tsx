@@ -162,7 +162,7 @@ function NativeCanvasHost(props: NativeCanvasHostProps): React.JSX.Element {
   return <AgentCanvasPreviewFrame workspaceBlocked={props.admissionsBlocked}
     tabs={<WorkspaceTabBar owner="writing" textActive={textDocuments.activeId!==undefined} navigate={()=>{textDocuments.deactivate();return true;}}/>}
     documents={<div ref={setEditorTarget}/>} controls={<div ref={setControlsTarget}/> }>
-    <AgentCanvasShell independent independentGateway={independentGateway} initialMode="writing" placement="contained" navigationRevision={props.sceneNavigationRevision} onNavigationIntent={()=>{navigationEpoch.current+=1;}}>
+    <AgentCanvasShell independent independentGateway={independentGateway} initialMode="workspace" placement="contained" navigationRevision={props.sceneNavigationRevision} onNavigationIntent={()=>{navigationEpoch.current+=1;}}>
       {textDocuments.surface}
       {manuscripts.map(manuscriptId => <NativeCanvasWorkspace key={manuscriptId} {...props} manuscriptId={manuscriptId}
         enabled={active===manuscriptId} editorTarget={editorTarget} controlsTarget={controlsTarget} deactivateText={textDocuments.deactivate} textActive={textDocuments.activeId!==undefined} onContextGateway={setIndependentGateway}/>)}

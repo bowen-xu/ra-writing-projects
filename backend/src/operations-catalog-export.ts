@@ -115,7 +115,7 @@ export function createWritingCatalogAndExportHandlers(): Readonly<Record<string,
       const record = requireObject(context.payload, "写作笔记目录准备请求无效。");
       const retryErrors = record.retryErrors === true;
       const scope = requireOptionalString(record, "scope", "目录范围无效") ?? "all";
-      if (!["all", "active", "archived"].includes(scope)) {
+      if (!["all", "live", "active", "archived"].includes(scope)) {
         throw new BackendFailure("invalid_input", "写作笔记目录准备范围无效。");
       }
       const [s1, s2]: readonly [string, string] = scope === "active"
@@ -254,7 +254,7 @@ export function createWritingCatalogAndExportHandlers(): Readonly<Record<string,
 
       const includes = view !== "trash" && (terms.length > 0 || (category !== "independent" && view !== "favorites"));
       if (!includes) {
-        return {items: [], revision, nextCursor: null, pendingCount: 0, errorCount: 0, issues: []};
+        return {items: [], revision, pendingCount: 0, errorCount: 0, issues: []};
       }
       const status = view === "archive" ? "archived" : "active";
       const tsRows = await context.read("catalog-query-timestamp-status", [textParam(status)]);
@@ -326,7 +326,14 @@ export function createWritingCatalogAndExportHandlers(): Readonly<Record<string,
         path: rowText(row, 1, "issues"),
         cause: rowText(row, 2, "issues"),
       }));
-      return {items: pageItems, revision, nextCursor, pendingCount, errorCount, issues};
+      return {
+        items: pageItems,
+        revision,
+        ...(nextCursor === null ? {} : {nextCursor}),
+        pendingCount,
+        errorCount,
+        issues,
+      };
     },
   };
 }

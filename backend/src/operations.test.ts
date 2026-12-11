@@ -11,6 +11,7 @@ import {
 import {createWritingBackendHandlers} from "./operations.ts";
 import {WRITING_BACKEND_OPERATIONS} from "./operation-specs.ts";
 import {WRITING_STATEMENTS} from "./statement-specs.ts";
+import {decodeWritingNoteCatalogPage} from "../../src/features/writing/storage/writingCatalogCodecs.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -346,5 +347,62 @@ describe("writing backend declaration and handlers", () => {
       reads: {"project-compile-latest": []},
     });
     await expect(handlers.get_latest_runtime_manuscript_compile_run!(noLatest.context)).resolves.toBeNull();
+  });
+
+  it("omits nextCursor when writing note catalog has no next page and accepts live preparation scope", async () => {
+    const orderVersions = {
+      collationVersion: "duckdb-wasm-1.32.0/icu-66.1/zh-CN/kn-primary/hex-bytes/v1",
+      timeVersion: "rfc3339-utc-ms-floor-v1",
+    };
+    const makeCatalogContext = (payload: JsonValue, extraReads: Readonly<Record<string, readonly (readonly DataValue[])[]>> = {}) => {
+      const base = makeContext({
+        operation: "query_runtime_writing_note_catalog",
+        access: "read",
+        payload,
+        reads: {
+          "catalog-query-state-version": [[text("writing-note-text/v1"), int(5n)]],
+          "catalog-query-timestamp-status": [],
+          "catalog-query-ready-all": [],
+          "catalog-query-counts-status": [],
+          "catalog-query-issues-status": [],
+          ...extraReads,
+        },
+      });
+      return {
+        ...base.context,
+        async callParticipant(participant: string, action: string) {
+          if (participant === "core.notes" && action === "catalogOrderVersions") return orderVersions;
+          throw new Error(`unexpected participant call: ${participant}.${action}`);
+        },
+      };
+    };
+
+    const emptyPage = await handlers.query_runtime_writing_note_catalog!(makeCatalogContext({
+      query: {category: "all", view: "recent", limit: 20},
+    }));
+    expect(emptyPage).toEqual({items: [], revision: 5, pendingCount: 0, errorCount: 0, issues: []});
+    expect(Object.hasOwn(emptyPage as Record<string, unknown>, "nextCursor")).toBe(false);
+    expect(decodeWritingNoteCatalogPage(emptyPage, 20)).toEqual({items: [], revision: 5, pendingCount: 0, errorCount: 0, issues: []});
+
+    const trashPage = await handlers.query_runtime_writing_note_catalog!(makeCatalogContext({
+      query: {category: "all", view: "trash", limit: 20},
+    }));
+    expect(Object.hasOwn(trashPage as Record<string, unknown>, "nextCursor")).toBe(false);
+    expect(decodeWritingNoteCatalogPage(trashPage, 20)).toEqual({items: [], revision: 5, pendingCount: 0, errorCount: 0, issues: []});
+
+    const prepareCtx = makeContext({
+      operation: "prepare_runtime_writing_note_catalog",
+      access: "write",
+      payload: {scope: "live", retryErrors: false},
+      reads: {
+        "project-note-prepare-pending": [],
+        "project-note-prepare-counts": [[int(0n), int(0n)]],
+      },
+    });
+    await expect(handlers.prepare_runtime_writing_note_catalog!(prepareCtx.context)).resolves.toEqual({
+      processedCount: 0,
+      pendingCount: 0,
+      errorCount: 0,
+    });
   });
 });

@@ -1,5 +1,10 @@
 # 待发布
 
+## 改进
+
+- 清单补充静态视图声明 `contributes.views` 与 `activationEvents`，支持宿主按需懒激活写作工作区与跨插件能力。
+- 构建阶段通过 SDK 将 122 条 SQL 语句打包为单一 `data/statements.bundle.json`，插件包文件总数从 207 个降至 31 个。
+
 ## 修复
 
 - 修复 `query_runtime_writing_note_catalog` 在空页或末页返回 `nextCursor: null` 导致笔记管理解码器报 `writing_note_catalog_response_invalid` 的问题，无下一页时改为省略 `nextCursor`。

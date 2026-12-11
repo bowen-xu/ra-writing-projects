@@ -43,13 +43,13 @@ const BODY = '\\documentclass{article}\nZephyr rises over the ridge.\n';
 /** The instructions of the first request of a writing session, recorded on 2026-12-05 at
  * Core `22641317`, before the manuscript kind moved into this package: one system message,
  * the preamble this package declares followed by the fragments every host shares. */
-const RECORDED = {system: ['3548964843049a20e15ab74c9047d075563c298d5b3c13a3ea91a186336e5d03']};
+const RECORDED = {system: ['ceb31a60e881bb89adeac205a78c3a31fcc5a3ae8d5b658a377d4c379f0d8932']};
 /** The tools of that request, updated after compile diagnostics and SyncTeX moved into
  * this package's `submissionKinds.tools` (plan wave 46) and are offered under the plugin
  * prefix `writing_projects__*`. */
 const RECORDED_TOOLS: readonly string[] = ['research_apply_patch', 'research_list_sources', 'research_read_file', 'research_read_source',
   'research_review_workspace_changes', 'research_search_sources', 'writing_projects__forward_synctex', 'writing_projects__read_compile_diagnostics'];
-const RECORDED_TOOLS_DIGEST = 'a5c0cf7c221dc35ab4483e2a42b800ca4c8fb6aa5ff32dd44e7364ce31423543';
+const RECORDED_TOOLS_DIGEST = '2dede9bd32242d47b467f6be71dccc83326f830765ff6f1baefb115271f1aa2d';
 
 const profile = await createProfile();
 let runtime: Runtime | undefined, models: AgentModelResolver | undefined;
@@ -127,7 +127,7 @@ try {
   const preparedOnce = await submission.WorkspaceSubmissionService.fromAppStore(current().store).prepare(resolver(), {
     resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text: 'Explain', sessionConfig: null, turnConfig: null,
     model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
-    context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null,
+    context: {resourceId: manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null,
   });
   const record = preparedOnce.record;
   // The preparation is the package's own since it moved from Core: Core asks its lookup, then its preparation, and no
@@ -137,7 +137,7 @@ try {
   assert.deepEqual(checks.splice(0), [], 'a separate scope check was asked before the preparation');
   const requestOf = (text: string) => ({resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text, sessionConfig: null, turnConfig: null,
     model: {providerId: MODEL.providerId, modelId: MODEL.modelId, reasoningEffort: null, serviceTier: null},
-    context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null});
+    context: {resourceId: manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: createHash('sha256').update(BODY).digest('hex'), buffer: null, selection: null}]}, retrieval: null});
   let lastRequestId = '';
   const prepareAgain = (text: string) => {
     const request = requestOf(text);
@@ -179,7 +179,7 @@ try {
   // A backend that fails before the preparation starts leaves it unavailable; the cause names the plugin machinery, not the package.
   failing = {operation: PREPARE_WRITING_SUBMISSION, error: new PluginDataError('plugin_backend_exited', 'the backend is gone', 'notStarted')};
   await assert.rejects(prepareAgain('Unanswered'), (cause: unknown) => refusedPreparation(cause, 'Unavailable', 'plugin_operation_unavailable'), 'a preparation was admitted although its package never ran');
-  const receipt = {conversation_id: conversation, request_id: record.request_id, manuscript_id: manuscriptId};
+  const receipt = {conversation_id: conversation, request_id: record.request_id, resource_id: manuscriptId};
   /** What the application stored for the conversation: the frozen parts in full, the history by its items. */
   const stored = async () => {
     const guard = await current().store.connection();
@@ -262,7 +262,7 @@ try {
   // 7. The queue is read and edited, steering admitted and the workspaces listed within a confirmed scope only. Archived
   //    through the package, the manuscript hosts no session: each entry refuses with its own refusal before Core takes
   //    its connection, having asked the package once; restored through the same package, everything is read again.
-  const service = submission.WorkspaceSubmissionService.fromAppStore(current().store), queueRequest = {conversationId: conversation, manuscriptId: manuscriptId};
+  const service = submission.WorkspaceSubmissionService.fromAppStore(current().store), queueRequest = {conversationId: conversation, resourceId: manuscriptId};
   const closed = (cause: unknown) => cause instanceof CommandError && cause.kind === 'Closed', // Core's steering error is the package's class; the test reads the refusal by its code.
   steeringClosed = (cause: unknown) => cause instanceof Error && (cause as {code?: unknown}).code === 'Closed';
   // An edit states the revision it expects: the one its conversation's queue was last read with.

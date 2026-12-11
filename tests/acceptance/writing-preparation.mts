@@ -136,7 +136,7 @@ try {
   /** The request as the command states it: the wire object of the preparation, with the digest the file has now. */
   const wire = (conversation: string, text: string): PrepareRequest => wireRequest({
     resources: [], userInput: [], conversationId: conversation, requestId: randomUUID(), text, sessionConfig: null, turnConfig: null, model: {...MODEL},
-    context: {manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: SHA, buffer: null, selection: null}]}, retrieval: null,
+    context: {resourceId: manuscriptId, files: [{relativePath: 'main.tex', expectedDiskSha256: SHA, buffer: null, selection: null}]}, retrieval: null,
   });
   /** What Core keeps for a conversation: the submission, the queue's own records of a preparation — the prepared head, the origin of the submission, the queue's receipt with Core's frozen command and the SQL receipt of the preparation's family — and the compaction freeze. The queue's receipts of its own edits are not a preparation's and are not counted. */
   const kept = async (conversation: string) => {
@@ -161,7 +161,7 @@ try {
   };
   /** A message queued behind a turn, as the application queues one. */
   const enqueue = async (conversation: string, text: string): Promise<{inputId: string; revision: bigint}> => {
-    const before = (await writingQueue.agentReadWorkspaceInputQueue(service(), {conversationId: conversation, manuscriptId: manuscriptId})).queue;
+    const before = (await writingQueue.agentReadWorkspaceInputQueue(service(), {conversationId: conversation, resourceId: manuscriptId})).queue;
     const inputId = randomUUID();
     const edited = await writingQueue.edit(service(), new writingQueue.EditRequest(conversation, manuscriptId, randomUUID(), before.revision, null, {type: 'add', inputId, text, userInput: []}));
     return {inputId, revision: edited.queue.revision};
@@ -228,7 +228,7 @@ try {
       resources: [dynamicGroup, noteSelection],
       userInput: rawUserInput,
       context: {
-        manuscriptId,
+        resourceId: manuscriptId,
         files: [{
           relativePath: 'main.tex',
           expectedDiskSha256: SHA,
@@ -339,7 +339,7 @@ try {
     if (literatureChoice !== undefined) assert.ok(operations.indexOf('label_context_resource') >= 0 && operations.indexOf('label_context_resource') < operations.indexOf(PREPARE_WRITING_SUBMISSION));
     assert.equal(prepared.expectedRevision, 0n);
     assert.deepEqual(preparations.splice(0), [LOOKUP_WRITING_PREPARATION, PREPARE_WRITING_SUBMISSION], 'the manual compaction did not go through the package as it declares it');
-    const receipt = {conversation_id: conversation, request_id: request.requestId, manuscript_id: manuscriptId};
+    const receipt = {conversation_id: conversation, request_id: request.requestId, resource_id: manuscriptId};
     const restored = await service().restoreCompaction(models, receipt);
     assert.deepEqual([restored.expectedRevision, restored.submission.record.input.text], [0n, '/compact'], 'the compaction does not restore with the revision it was prepared against');
     // The revision was frozen with the submission by Core's participant, inside the package's transaction: one row, for this request.
@@ -430,7 +430,7 @@ try {
     assert.deepEqual([prepared.claimRevision, prepared.expectedRevision, prepared.queue.queue.revision], [revision, 0n, revision + 1n], 'the queued compaction state is not the one Core settled');
     // Frozen before the grants, as the queue's own preparation froze it, with the compaction's revision.
     assert.deepEqual(state.compactions, [{request_id: request.requestId, expected_revision: 0n}], `the queued compaction's revision was not frozen with its submission: ${shown(state.compactions)}`);
-    const restored = await service().restoreCompaction(models, {conversation_id: conversation, request_id: request.requestId, manuscript_id: manuscriptId});
+    const restored = await service().restoreCompaction(models, {conversation_id: conversation, request_id: request.requestId, resource_id: manuscriptId});
     assert.deepEqual([restored.expectedRevision, restored.submission.record.input.text], [0n, '/compact'], 'the queued compaction does not restore with the revision it was prepared against');
     assert.deepEqual(await queued.prepare(service(), models, structuredClone(command)), prepared, 'the replayed queued compaction differs from the prepared one');
     assert.deepEqual(preparations.splice(0), [], 'the replay asked the package');
@@ -459,7 +459,7 @@ try {
     await mkdir(join(root, 'agent'), {recursive: true});
     await writeFile(join(root, 'agent', 'config.toml'), "schema_version = 1\n[instructions]\nmax_bytes = 2048\nfallback_filenames = ['TEAM.md']\n");
     // The manuscript's workspace is trusted, as the application grants trust.
-    assert.deepEqual(await trust.update(store, {manuscriptId, expectedRevision: 0n, granted: true}), {schemaVersion: 1, manuscriptId, revision: 1n, granted: true, rootMatches: true});
+    assert.deepEqual(await trust.update(store, {resourceId: manuscriptId, expectedRevision: 0n, granted: true}), {schemaVersion: 1, resourceId: manuscriptId, revision: 1n, granted: true, rootMatches: true});
     const conversation = await bind('User layer'), request = wire(conversation, 'Explain');
     requestId = request.requestId;
     const prepared = await service().prepare(models, intoSubmissionRequest(request));
@@ -473,7 +473,7 @@ try {
       assert.ok(/^[0-9a-f]{64}$/u.test(String(user[0]?.origin.revision)), 'the user layer does not carry the revision of the document');
     }
     // The same record after a cold read: what Core keeps carries the user layer.
-    const restored = await service().restore(models, {conversation_id: conversation, request_id: request.requestId, manuscript_id: manuscriptId});
+    const restored = await service().restore(models, {conversation_id: conversation, request_id: request.requestId, resource_id: manuscriptId});
     assert.deepEqual(restored.record.input.instructionConfigs, prepared.record.input.instructionConfigs, 'the stored record lost the user layer');
   }
 

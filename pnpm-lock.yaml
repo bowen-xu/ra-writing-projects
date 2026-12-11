@@ -81,9 +81,6 @@ importers:
       '@research-assistant/workbench-sdk':
         specifier: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz
         version: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/commands@6.10.4)(@codemirror/language@6.12.4)(@codemirror/legacy-modes@6.5.3)(@codemirror/merge@6.12.2)(@codemirror/search@6.7.1)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)
-      '@research-assistant/writing':
-        specifier: file:.dependencies/sdk/web/writing-0.1.0.tgz
-        version: file:.dependencies/sdk/web/writing-0.1.0.tgz
       cborg:
         specifier: 7.0.0
         version: 7.0.0
@@ -347,15 +344,15 @@ packages:
     resolution: {integrity: sha512-7W+2q5AKQVU36fkaryontrHn3YDt1RyUYXatw9i5H8ocYe2sPKSFB6eS8WNPeRKiN1qAWWZUPm7gwFzJGrccqQ==}
 
   '@research-assistant/core@file:.dependencies/sdk/web/core-0.1.0.tgz':
-    resolution: {integrity: sha512-brw25cYFcNpnDIRLfxwL/P6Dqic3WxmYXqtNf4FmjVKQVXjBZYbUDc650yp7clJkf4S5JBVHzwffYCpOI6G7Qg==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
+    resolution: {integrity: sha512-B+40Fe9dKd1E+y4ABj23mIyAl5cUL9Bxc3pfKc4HvXkul3O1JhA8FzPLMm2tNt9mZXAvW249U50RbwREz0zsoA==, tarball: file:.dependencies/sdk/web/core-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/data@file:.dependencies/sdk/web/data-0.1.0.tgz':
-    resolution: {integrity: sha512-nl0ik55AzgSkv9Abj5MJv7lbvoNxN7i9kn2984FmiAr0FIDLmMTedymc+QpHekJUtGEMAKKlumEfsfxyghTrnA==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
+    resolution: {integrity: sha512-ed1Pn/BISl8jw4D4HCQxASNk+7et05wHKGbFL2Rr9hyqpmPCxmrVX28/EmNrnuGlYZXZs6yrKeWw8WxSkVul5g==, tarball: file:.dependencies/sdk/web/data-0.1.0.tgz}
     version: 0.1.0
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-L7oOmvnvUjd02tg7q6oYpmEkyHZA7YtzblXHCZpmnxrGuuC2/VZA5gFDUtonrFcGX5L8VTSMivHZ58Ascw2lgA==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
+    resolution: {integrity: sha512-Fqv37tt3xwbe/zfvsTXwFaq7yWTtytGCPLQqdPDJGsgizHUWRe3GJC+ih26bjlVjKPwzYyxINBiVDfy0/GlywA==, tarball: file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@ariakit/react': 0.4.35
@@ -400,10 +397,6 @@ packages:
         optional: true
       sonner:
         optional: true
-
-  '@research-assistant/writing@file:.dependencies/sdk/web/writing-0.1.0.tgz':
-    resolution: {integrity: sha512-CACNtxUk4tXMkYOGAktYdCqPhzh8gwV8QjtBIH68en5Qc/Bw05i1hYCmlixc9Ddd7BFvhXPD0CBNMUaZ/qdFGA==, tarball: file:.dependencies/sdk/web/writing-0.1.0.tgz}
-    version: 0.1.0
 
   '@rolldown/binding-android-arm64@1.2.1':
     resolution: {integrity: sha512-02hOeOSryYxVrOIphmLAsqnCJWxwlzFk+pEt/N/i6OgT3lShHO7xGCU5cpgchRDHboAEbSjzgGh+O/u1GswQmA==}
@@ -1455,22 +1448,16 @@ snapshots:
 
   '@research-assistant/core@file:.dependencies/sdk/web/core-0.1.0.tgz':
     dependencies:
-      '@citation-js/core': 0.8.2
-      '@citation-js/plugin-bibtex': 0.8.2(@citation-js/core@0.8.2)
-      '@citation-js/plugin-csl': 0.8.2(@citation-js/core@0.8.2)
-      '@citation-js/plugin-ris': 0.8.2(@citation-js/core@0.8.2)
       daff: 1.4.2
 
   '@research-assistant/data@file:.dependencies/sdk/web/data-0.1.0.tgz':
     dependencies:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
-      '@research-assistant/writing': file:.dependencies/sdk/web/writing-0.1.0.tgz
 
   '@research-assistant/workbench-sdk@file:.dependencies/sdk/web/workbench-sdk-0.1.0.tgz(@ariakit/react@0.4.35(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@blocknote/core@0.52.1(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5))(@blocknote/react@0.52.1(@floating-ui/dom@1.8.0)(@lezer/common@1.5.2)(@lezer/highlight@1.2.3)(@types/hast@3.0.5)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@codemirror/autocomplete@6.20.3(patch_hash=e2cfd114bf04d6cec8c5399b64b205eadaf80753bdc02b344965bcc56ae318cd))(@codemirror/commands@6.10.4)(@codemirror/language@6.12.4)(@codemirror/legacy-modes@6.5.3)(@codemirror/merge@6.12.2)(@codemirror/search@6.7.1)(@codemirror/state@6.7.1)(@codemirror/view@6.43.7)(@tiptap/pm@3.29.2)(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
       '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
       '@research-assistant/data': file:.dependencies/sdk/web/data-0.1.0.tgz
-      '@research-assistant/writing': file:.dependencies/sdk/web/writing-0.1.0.tgz
       '@types/react': 19.2.14
       react: 19.2.8
     optionalDependencies:
@@ -1486,10 +1473,6 @@ snapshots:
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.7
       '@tiptap/pm': 3.29.2
-
-  '@research-assistant/writing@file:.dependencies/sdk/web/writing-0.1.0.tgz':
-    dependencies:
-      '@research-assistant/core': file:.dependencies/sdk/web/core-0.1.0.tgz
 
   '@rolldown/binding-android-arm64@1.2.1':
     optional: true

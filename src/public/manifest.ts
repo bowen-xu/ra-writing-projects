@@ -6,6 +6,16 @@ export const writingProjectsManifest = {
   nativeRole: "project",
   displayName: "写作项目",
   description: "管理稿件、文件、参考文献与写作笔记。",
+  contributes: {
+    views: [{id: "writing", title: "写作", icon: "file-pen-line", priority: 100, sourceRole: "editor"}],
+  },
+  activationEvents: [
+    "onView:writing",
+    "onSourceRole:editor",
+    "onSessionKind:manuscript",
+    "onCapability:project.sources",
+    "onCapability:writing.note-catalog",
+  ],
   apiVersion: 1,
   dependencies: { required: [], optional: [{ id: "literature_library", apiVersion: 1 }] },
   provides: [{ id: "writing.projects", version: 1 }, { id: "writing.note-catalog", version: 1 }, { id: "project.sources", version: 1 }],

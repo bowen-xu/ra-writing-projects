@@ -351,7 +351,7 @@ describe("writing backend declaration and handlers", () => {
 
   it("omits nextCursor when writing note catalog has no next page and accepts live preparation scope", async () => {
     const orderVersions = {
-      collationVersion: "duckdb-wasm-1.32.0/icu-66.1/zh-CN/kn-primary/hex-bytes/v1",
+      collationVersion: "icu4x-2.4.1/zh-CN/kn-primary/v1",
       timeVersion: "rfc3339-utc-ms-floor-v1",
     };
     const makeCatalogContext = (payload: JsonValue, extraReads: Readonly<Record<string, readonly (readonly DataValue[])[]>> = {}) => {

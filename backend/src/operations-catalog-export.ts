@@ -20,7 +20,6 @@ import {
 } from "./rows.ts";
 
 const NOTE_CATALOG_TEXT_VERSION = "writing-note-text/v1";
-const NOTE_CATALOG_COLLATION_VERSION = "duckdb-wasm-1.32.0/icu-66.1/zh-CN/kn-primary/hex-bytes/v1";
 const NOTE_CATALOG_TIME_VERSION = "rfc3339-utc-ms-floor-v1";
 
 type JsonObject = {readonly [key: string]: JsonValue};
@@ -228,7 +227,7 @@ export function createWritingCatalogAndExportHandlers(): Readonly<Record<string,
       const revision = rowSafeNumber(stateRow, 1, "catalog-state");
       const orderVers = await context.callParticipant("core.notes", "catalogOrderVersions", {});
       if (!isObject(orderVers) || projectionVersion !== NOTE_CATALOG_TEXT_VERSION
-        || orderVers.collationVersion !== NOTE_CATALOG_COLLATION_VERSION
+        || typeof orderVers.collationVersion !== "string" || orderVers.collationVersion.trim().length === 0
         || orderVers.timeVersion !== NOTE_CATALOG_TIME_VERSION) {
         throw new BackendFailure("index_failed", "writing_note_catalog_version：写作笔记查询投影版本不匹配。");
       }

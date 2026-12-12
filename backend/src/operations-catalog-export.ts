@@ -304,7 +304,7 @@ export function createWritingCatalogAndExportHandlers(): Readonly<Record<string,
         updatedAt: item.updatedAt,
         status: item.status,
         isFavorite: false,
-        target: {kind: "writing", manuscriptId: item.manuscriptId, path: item.relativePath},
+        target: {kind: "workspace", resourceId: item.manuscriptId, path: item.relativePath},
       }));
       const nextCursor = hasMore && pageItems.length > 0
         ? JSON.stringify({schema: 1, revision, scope: scopeHash, id: pageItems[pageItems.length - 1]!.id})

@@ -36,13 +36,13 @@ function decodeWritingCatalogItems(values: readonly unknown[], fail: () => never
       || typeof item.snippet !== "string" || item.snippet.length > 480 || !text(item.updatedAt) || !Number.isFinite(Date.parse(item.updatedAt as string))
       || !["active","archived","trashed"].includes(String(item.status)) || typeof item.isFavorite !== "boolean"
       || item.sourceLabel !== undefined && typeof item.sourceLabel !== "string"
-      || Object.keys(target).some(key => !["kind","manuscriptId","path"].includes(key)) || target.kind !== "writing" || !text(target.manuscriptId)
+      || Object.keys(target).some(key => !["kind","resourceId","path"].includes(key)) || target.kind !== "workspace" || !text(target.resourceId)
       || !validWritingPath(target.path) || item.category !== "dependent" || item.isFavorite || item.favoritePosition !== undefined
       || item.status === "trashed" || Object.keys(owner).some(key => !["kind","id","label"].includes(key))
-      || owner.kind !== "manuscript" || owner.id !== target.manuscriptId || typeof owner.label !== "string") fail();
+      || owner.kind !== "manuscript" || owner.id !== target.resourceId || typeof owner.label !== "string") fail();
     let identity: unknown;
     try {identity = JSON.parse((item.id as string).slice("writing:".length));} catch {return fail();}
-    if (!Array.isArray(identity) || identity.length !== 2 || identity[0] !== target.manuscriptId || !text(identity[1]) || (identity[1] as string).length > 128
+    if (!Array.isArray(identity) || identity.length !== 2 || identity[0] !== target.resourceId || !text(identity[1]) || (identity[1] as string).length > 128
       || item.id !== `writing:${JSON.stringify(identity)}`) fail();
     ids.add(item.id as string);
   }

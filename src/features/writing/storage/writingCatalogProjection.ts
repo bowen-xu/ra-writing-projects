@@ -23,6 +23,6 @@ export function writingCatalogId(manuscriptId: string, noteId: string): string {
 export function projectWritingCatalogHeader(file: ManuscriptFile, manuscript: Manuscript, id: string, ordinal: number, runtime: NoteCatalogRuntime) {
   const title = writingNoteTitle(file.relativePath);
   const item: NoteIndexItem = {id, title, snippet: "", category: "dependent", owner: {kind: "manuscript", id: manuscript.id, label: manuscript.title},
-    updatedAt: file.modifiedAt, status: manuscript.status, isFavorite: false, target: {kind: "writing", manuscriptId: manuscript.id, path: file.relativePath}};
+    updatedAt: file.modifiedAt, status: manuscript.status, isFavorite: false, target: {kind: "workspace", resourceId: manuscript.id, path: file.relativePath}};
   return projectNoteCatalogItemHeader({item, metadataText: `${title} ${manuscript.title}`, ordinal},runtime);
 }

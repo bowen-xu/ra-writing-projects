@@ -44,7 +44,11 @@ export function activate(context: PluginActivationContext): void {
     listProjects: () => getWritingGateway().listManuscripts(),
     listFiles: (projectId: string) => getWritingGateway().listFiles(projectId),
   }});
-  context.provideCapability({id: "writing.note-catalog", version: 1, service: createWritingNoteCatalogCapability()});
+  const noteCatalogCapability = context.provideCapability({
+    id: "note.catalog-sources",
+    version: 1,
+    service: createWritingNoteCatalogCapability(),
+  });
   const view = context.registerView({
     id: "writing", title: "写作", sourceRole: "editor", icon: FilePenLine, priority: 100,
     agent: writingAgentExtensions(),
@@ -64,6 +68,7 @@ export function activate(context: PluginActivationContext): void {
   });
   context.onDispose(async () => {
     await view.dispose();
+    noteCatalogCapability.dispose();
     sourceCapability.dispose();
     releaseWritingTransport();
     releaseWritingCheckpointTransport();

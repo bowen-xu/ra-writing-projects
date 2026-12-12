@@ -384,6 +384,43 @@ describe("writing backend declaration and handlers", () => {
     expect(Object.hasOwn(emptyPage as Record<string, unknown>, "nextCursor")).toBe(false);
     expect(decodeWritingNoteCatalogPage(emptyPage, 20)).toEqual({items: [], revision: 5, pendingCount: 0, errorCount: 0, issues: []});
 
+    const populatedPage = await handlers.query_runtime_writing_note_catalog!(makeCatalogContext({
+      query: {category: "all", view: "recent", limit: 20},
+    }, {
+      "catalog-query-ready-all": [[
+        text('writing:["ms-1","note-1"]'),
+        text("Outline"),
+        text("Paper A"),
+        text("2026-12-12T00:00:00.000Z"),
+        text("active"),
+        text("ms-1"),
+        text("notes/outline.ranote"),
+        text("snippet"),
+        text("outline paper a"),
+        text("body"),
+        int(1797033600000n),
+        text("6f75746c696e65"),
+        text("7061706572"),
+      ]],
+    }));
+    expect(decodeWritingNoteCatalogPage(populatedPage, 20)).toEqual({
+      items: [{
+        id: 'writing:["ms-1","note-1"]',
+        title: "Outline",
+        snippet: "snippet",
+        category: "dependent",
+        owner: {kind: "manuscript", id: "ms-1", label: "Paper A"},
+        updatedAt: "2026-12-12T00:00:00.000Z",
+        status: "active",
+        isFavorite: false,
+        target: {kind: "workspace", resourceId: "ms-1", path: "notes/outline.ranote"},
+      }],
+      revision: 5,
+      pendingCount: 0,
+      errorCount: 0,
+      issues: [],
+    });
+
     const trashPage = await handlers.query_runtime_writing_note_catalog!(makeCatalogContext({
       query: {category: "all", view: "trash", limit: 20},
     }));

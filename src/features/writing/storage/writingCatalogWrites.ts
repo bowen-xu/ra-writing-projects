@@ -119,8 +119,9 @@ export async function applyWritingCatalogChanges(tx: IDBTransaction, changes: re
     let cause = content && "error" in content ? content.error : undefined;
     if (id) {
       const existing = await catalogRequest(headers.get(id)) as NoteCatalogHeader | undefined;
-      if (claimed.has(id) || existing?.item.target.kind === "writing" && existing.item.target.path !== file.relativePath
-        && !removed.has(writingFileKey(file.manuscriptId,existing.item.target.path))) {
+      const existingTarget = existing?.item.target as {kind?: string; path?: string} | undefined;
+      if (claimed.has(id) || (existingTarget?.kind === "workspace" || existingTarget?.kind === "writing") && typeof existingTarget.path === "string" && existingTarget.path !== file.relativePath
+        && !removed.has(writingFileKey(file.manuscriptId,existingTarget.path))) {
         cause = "writing_note_identity_duplicate：同一项目的写作笔记标识重复；原文件均已保留。"; id = undefined;
       } else claimed.add(id);
     }

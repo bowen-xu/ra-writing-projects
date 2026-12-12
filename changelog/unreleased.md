@@ -2,6 +2,7 @@
 
 ## 改进
 
+- 写作笔记目录能力接入通用的 `note.catalog-sources@1` 扩展点（提供 `query`、`prepare`、`open`、`subscribe`），并统一目录条目的打开目标为 `workspace` 契约，解耦笔记管理对写作插件的直接依赖。
 - 清单补充静态视图声明 `contributes.views` 与 `activationEvents`，支持宿主按需懒激活写作工作区与跨插件能力。
 - 构建阶段通过 SDK 将 122 条 SQL 语句打包为单一 `data/statements.bundle.json`，插件包文件总数从 207 个降至 31 个。
 

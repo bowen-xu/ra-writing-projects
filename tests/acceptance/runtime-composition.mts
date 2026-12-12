@@ -36,10 +36,14 @@ try {
     manifest: toTransportJson(manifest),
   }))};
   const resolution = resolveRuntimePluginDiscovery(discovered, desktopCoreCapabilities);
-  assert.deepEqual(resolution.packages.map(({manifest}) => manifest.id), ["literature_library", "writing_projects", "note_manager"]);
+  const resolvedIds = resolution.packages.map(({manifest}) => manifest.id);
+  assert.deepEqual(new Set(resolvedIds), new Set(["literature_library", "writing_projects", "note_manager"]));
+  assert.ok(resolvedIds.indexOf("literature_library") < resolvedIds.indexOf("writing_projects"));
   assert.equal(resolution.unavailableOptional.length, 0);
   assert.ok(resolution.bindings.some(binding => binding.pluginId === "writing_projects" && binding.capabilityId === "source.citations"));
-  assert.ok(resolution.bindings.some(binding => binding.pluginId === "note_manager" && binding.capabilityId === "writing.note-catalog"));
+  const writingManifest = resolution.packages.find(({manifest}) => manifest.id === "writing_projects")?.manifest;
+  assert.ok(writingManifest?.provides?.some(capability => capability.id === "note.catalog-sources" && capability.version === 1));
+  assert.ok(writingManifest?.activationEvents?.includes("onCapability:note.catalog-sources"));
 
   // The writing plugin must remain usable when the optional literature
   // provider is absent. Exercise the same production resolver/loader path
@@ -72,7 +76,9 @@ try {
     importModule: async entryUrl => {imports.push(entryUrl); return {activate() {}};},
   });
   const loaded = await loader.load();
-  assert.deepEqual(loaded.plugins.map(plugin => plugin.manifest.id), ["literature_library", "writing_projects", "note_manager"]);
+  const loadedIds = loaded.plugins.map(plugin => plugin.manifest.id);
+  assert.deepEqual(new Set(loadedIds), new Set(["literature_library", "writing_projects", "note_manager"]));
+  assert.ok(loadedIds.indexOf("literature_library") < loadedIds.indexOf("writing_projects"));
   assert.equal(imports.length, 3);
   for (const plugin of loaded.plugins) {
     const parsed = new URL(plugin.entryUrl);

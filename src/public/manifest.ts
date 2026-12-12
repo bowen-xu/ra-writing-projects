@@ -14,11 +14,11 @@ export const writingProjectsManifest = {
     "onSourceRole:editor",
     "onSessionKind:manuscript",
     "onCapability:project.sources",
-    "onCapability:writing.note-catalog",
+    "onCapability:note.catalog-sources",
   ],
   apiVersion: 1,
   dependencies: { required: [], optional: [{ id: "literature_library", apiVersion: 1 }] },
-  provides: [{ id: "writing.projects", version: 1 }, { id: "writing.note-catalog", version: 1 }, { id: "project.sources", version: 1 }],
+  provides: [{ id: "writing.projects", version: 1 }, { id: "note.catalog-sources", version: 1 }, { id: "project.sources", version: 1 }],
   consumes: {
     required: ["core.workbench", "core.workbench.workspace-frontend", "core.workbench.workspace-runtime", "core.notes", "core.editor", "core.hbs", "core.agent", "core.agent.tools", "core.agent.workspace-dispatch-admission", "core.agent.workspace-compaction-retirement", "core.resources", "core.pdf", "core.models", "core.git", "core.platform"]
       .map(id => ({ id, version: 1, provider: "core" })),

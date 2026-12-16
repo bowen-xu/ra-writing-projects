@@ -214,8 +214,9 @@ export async function verifyWritingCompile(owner: ElectronDevOwner): Promise<{
       current = await invoke<{status: string}>('get_runtime_manuscript_compile_run', {runId: run.id});
     } while ((current.status === 'queued' || current.status === 'running') && performance.now() < deadline);
     if (current.status !== 'succeeded') throw new Error(`DESKTOP_DEV_WRITING_COMPILE_FAILED:${current.status}`);
-    const pdf = await invoke<number[]>('read_runtime_manuscript_compile_pdf', {runId: run.id});
-    if (!Array.isArray(pdf) || pdf.length < 5 || String.fromCharCode(...pdf.slice(0, 5)) !== '%PDF-') throw new Error('DESKTOP_DEV_WRITING_PDF_INVALID');
+    const rawPdf = await invoke<ArrayBuffer | Uint8Array | number[]>('read_runtime_manuscript_compile_pdf', {runId: run.id});
+    const pdf = rawPdf instanceof Uint8Array ? rawPdf : rawPdf instanceof ArrayBuffer ? new Uint8Array(rawPdf) : Uint8Array.from(rawPdf);
+    if (pdf.length < 5 || String.fromCharCode(...pdf.slice(0, 5)) !== '%PDF-') throw new Error('DESKTOP_DEV_WRITING_PDF_INVALID');
     const forward = await invoke<{page: number; x: number; y: number}[]>('forward_runtime_manuscript_synctex', {runId: run.id, relativePath: 'sections/introduction.tex', line: 1, column: 1});
     if (!Array.isArray(forward) || forward.length === 0) throw new Error('DESKTOP_DEV_WRITING_SYNCTEX_FORWARD_EMPTY');
     const location = forward[0]!;

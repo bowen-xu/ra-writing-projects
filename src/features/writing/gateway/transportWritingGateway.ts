@@ -238,7 +238,12 @@ export function createTransportWritingGateway(transport: PluginTransport): Writi
       (await invoke<CompileRun | null>("get_latest_pdf_manuscript_compile_run", {manuscriptId})) ?? undefined,
     isCompileCurrent: (runId: string) => invoke<boolean>("is_manuscript_compile_current", {runId}),
     cancelCompile: async (runId: string) => { await invoke("cancel_manuscript_compile", {runId}); },
-    readCompilePdf: async (runId: string) => new Uint8Array(await invoke<number[]>("read_manuscript_compile_pdf", {runId})),
+    readCompilePdf: async (runId: string) => {
+      const value = await invoke<ArrayBuffer | Uint8Array | readonly number[]>("read_manuscript_compile_pdf", {runId});
+      if (value instanceof Uint8Array) return value;
+      if (value instanceof ArrayBuffer) return new Uint8Array(value);
+      return Uint8Array.from(value);
+    },
     searchCitations: async (manuscriptId: string, query: string, scope: CitationScope) => {
       const candidates = await invoke<readonly NativeCitationCandidate[]>("search_manuscript_citations", {manuscriptId, query, scope});
       return candidates.map(({issuedYear, citationKey, ...candidate}) => ({

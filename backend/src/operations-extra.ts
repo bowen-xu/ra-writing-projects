@@ -141,6 +141,21 @@ export function createWritingExtraHandlers(): Readonly<Record<string, OperationH
       const pdfArtifact = artifacts.find(row => rowText(row, 0, "compile-artifact") === "pdf");
       const sha256 = pdfArtifact === undefined ? null : rowOptionalText(pdfArtifact, 2, "compile-artifact");
       if (sha256 === null) throw compileRunNotFound();
+      try {
+        const opened = await context.callParticipant("core.content-objects", "openBinaryResult", {
+          sha256,
+          requirePrefixBase64: Buffer.from("%PDF-").toString("base64"),
+        });
+        if (isObject(opened) && typeof opened.__coreBinaryResultToken === "string") {
+          return opened;
+        }
+      } catch (cause) {
+        const code = cause !== null && typeof cause === "object" && "code" in cause ? String(cause.code) : "";
+        if (code === "invalid_file_format") {
+          throw new BackendFailure("compile_process_error", "编译产物不是有效 PDF");
+        }
+        if (code !== "plugin_participant_action_unavailable") throw cause;
+      }
       const read = await context.callParticipant("core.content-objects", "readBytes", {sha256});
       if (!isObject(read) || typeof read.bytesBase64 !== "string") {
         throw new BackendFailure("storage_error", "编译 PDF 内容对象读取无效。");

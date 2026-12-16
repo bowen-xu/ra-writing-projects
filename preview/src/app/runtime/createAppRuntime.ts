@@ -6,7 +6,7 @@ import { withPreviewPersistence } from "@research-assistant/workbench-preview/pr
 import { flushStorage } from "@research-assistant/workbench-preview/storage-persistence";
 import { selectAppRuntime, type AppRuntime } from "@research-assistant/workbench-preview/app-runtime";
 import { isSourceNavigationPreview } from "@research-assistant/workbench-preview/source-navigation-preview";
-import { readWritingRecoveryScenario } from "@research-assistant/workbench-preview/writing-recovery-preview";
+import { readWritingRecoveryScenario } from "./mock/writingRecoveryPreview";
 import {readNoteRecoveryScenario} from "@research-assistant/workbench-preview/note-recovery-preview";
 import { readNoteOpeningScenario, mockNoteOpening } from "./mock/mockNoteOpening";
 

@@ -32,16 +32,16 @@ it("prefills rename, prevents duplicate submissions, and keeps failed edits open
   const trigger = await mount(rename);
   await act(async () => trigger.click());
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === "重命名稿件")!.click());
-  expect(document.querySelector<HTMLInputElement>("dialog input")?.value).toBe("Original title");
-  const submit = () => document.querySelector("form")!.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  expect(document.querySelector<HTMLInputElement>('[role="dialog"][aria-label="重命名稿件"] input')?.value).toBe("Original title");
+  const submit = () => document.querySelector('[role="dialog"][aria-label="重命名稿件"] form')!.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
   await act(async () => { submit(); });
   await act(async () => { submit(); });
   expect(rename).toHaveBeenCalledOnce();
   await act(async () => finish(false));
-  expect(document.querySelector("dialog[open]")).not.toBeNull();
+  expect(document.querySelector('[role="dialog"][aria-label="重命名稿件"]')).not.toBeNull();
   await act(async () => { submit(); });
   await act(async () => finish(true));
-  expect(document.querySelector("dialog")).toBeNull();
+  expect(document.querySelector('[role="dialog"][aria-label="重命名稿件"]')).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
 
@@ -55,7 +55,7 @@ it("keeps mouse actions available after WebKit blurs without a new focus target"
   });
   expect(document.querySelector<HTMLElement>('[role="menu"]')?.hidden).toBe(false);
   await act(async () => rename.click());
-  expect(document.querySelector("dialog[open] input")).not.toBeNull();
+  expect(document.querySelector('[role="dialog"][aria-label="重命名稿件"] input')).not.toBeNull();
 });
 
 it("dismisses when focus moves outside", async () => {
@@ -112,7 +112,7 @@ it("opens the Git branch actions from the title menu", async () => {
   await act(async () => trigger.click());
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === "Git 分支")?.click());
   expect(list).toHaveBeenCalledOnce();
-  expect(document.querySelector("dialog[open]")?.textContent).toContain("draft");
+  expect(document.querySelector('[role="dialog"][aria-label="Git 分支"]')?.textContent).toContain("draft");
 });
 
 it("exposes historical restore through the existing Git version dialog", async () => {
@@ -126,6 +126,14 @@ it("exposes historical restore through the existing Git version dialog", async (
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === "查看 Git 版本")?.click());
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"][aria-label="Git 版本历史"] button')].find((item) => item.textContent === "恢复为待审变更")?.click());
   expect(restore).toHaveBeenCalledExactlyOnceWith("a".repeat(40));
+});
+
+it("uses shared Rhea dropdown separators and omits leading separator when exports are absent", async () => {
+  const trigger = await mount(vi.fn(async () => true));
+  await act(async () => trigger.click());
+  const menu = document.querySelector<HTMLElement>(".writing-project-options")!;
+  expect(menu.classList.contains("writing-menu-popover")).toBe(true);
+  expect(menu.querySelectorAll('[data-slot="dropdown-menu-separator"]')).toHaveLength(1);
 });
 
 async function act(callback: () => unknown): Promise<void> {

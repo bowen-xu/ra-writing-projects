@@ -16,6 +16,18 @@ export function configureWritingWorkbench(runtime: AppRuntime): void {
   if (!runtime.gateways.getWritingGateway) {
     runtime.gateways.getWritingGateway = getWritingGateway();
   }
+  if (runtime.mode === "browser") {
+    runtime.gateways.agentWritingFileDeliveryGateway ??= {
+      list: async ({manuscriptId}) => ({manuscriptId, items: [], nextCursor: null}),
+      acknowledge: async () => undefined,
+    };
+    runtime.gateways.agentPendingWritingApplicationGateway ??= {
+      list: async ({manuscriptId}) => ({manuscriptId, items: [], nextCursor: null}),
+    };
+    runtime.gateways.agentPendingWritingUndoGateway ??= {
+      list: async ({manuscriptId}) => ({manuscriptId, items: [], nextCursor: null}),
+    };
+  }
 }
 
 function runtimeTransport(runtime: AppRuntime): PluginTransport | undefined {

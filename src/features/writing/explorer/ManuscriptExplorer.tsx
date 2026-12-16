@@ -1,11 +1,12 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
+import { Button, buttonVariants, Input, Tabs, TabsList, TabsTrigger } from "@research-assistant/workbench-sdk/ui";
 import { ExplorerCreateSlot } from "./ExplorerCreateSlot";
 import { isWritingSourcePath, isWritingNoteAssetPath, isWritingNotePath } from "../../../domain/writing/index";
 import { WritingNotesList, type WritingNotesActions } from "../notes/WritingNotesList";
 import type { LatexOutlineEntry, ManuscriptDirectory, ManuscriptFile } from "../../../domain/writing/index";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { BookOpen, ChevronDown, ChevronRight, FileCode2, FilePlus2, FileText, Folder, FolderOpen, FolderPlus, Image, MoreVertical, X } from "lucide-react";
-import { WritingMenu, WritingMenuItem } from "../WritingMenu";
+import { BookOpen, ChevronDown, ChevronRight, FileCode2, FilePlus2, FileText, Folder, FolderOpen, FolderPlus, House, Image, MoreVertical, X } from "lucide-react";
+import { WritingMenu, WritingMenuItem, WritingMenuSeparator } from "../WritingMenu";
 import { OutlinePanel } from "./OutlinePanel";
 import {useWorkspaceState, workspaceStringSet} from "@research-assistant/workbench-sdk/workspace-state";
 import {usePluginSetting} from "@research-assistant/workbench-sdk/configuration-hooks";
@@ -67,31 +68,65 @@ export function ManuscriptExplorer(props: ManuscriptExplorerProps): React.JSX.El
       {[...directories].filter(belongs).sort().map((directory) => {
         const closed = collapsed.has(directory);
         return <div key={directory}>
-          <div className="writing-file-row directory" draggable onDragStart={(event) => writeDraggedEntry(event, "directory", directory)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => moveDroppedEntry(event, directory, props)} style={{ paddingLeft: depth * 14 }}>
-            <ControlHint content={directory}><button aria-label={directory} aria-expanded={!closed} onClick={() => { setSelectedFolder(directory); setCollapsed((current) => { const next = new Set(current); next.has(directory) ? next.delete(directory) : next.add(directory); return next; }); }} type="button">{closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}{closed ? <Folder size={16} /> : <FolderOpen size={16} />}<span>{directory.split("/").at(-1)}</span></button></ControlHint>
-            <WritingMenu className="writing-file-menu" contentClassName="writing-file-options" label={"目录操作 " + directory} trigger={<MoreVertical size={16} />}><WritingMenuItem onClick={() => startEdit({ kind: "directory", from: directory })} type="button">重命名目录</WritingMenuItem><WritingMenuItem onClick={() => props.onDeleteDirectory(directory)} type="button">删除目录</WritingMenuItem></WritingMenu>
+          <div className="writing-file-row directory" draggable onDragStart={(event) => writeDraggedEntry(event, "directory", directory)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => moveDroppedEntry(event, directory, props)} style={{ paddingLeft: 2 + depth * 14 }}>
+            <ControlHint content={directory}><button className="writing-file-row-button" aria-label={directory} aria-expanded={!closed} onClick={() => { setSelectedFolder(directory); setCollapsed((current) => { const next = new Set(current); next.has(directory) ? next.delete(directory) : next.add(directory); return next; }); }} type="button">{closed ? <ChevronRight className="writing-file-chevron" size={14} aria-hidden="true" /> : <ChevronDown className="writing-file-chevron" size={14} aria-hidden="true" />}{closed ? <Folder size={16} aria-hidden="true" /> : <FolderOpen size={16} aria-hidden="true" />}<span className="writing-file-name">{directory.split("/").at(-1)}</span></button></ControlHint>
+            <WritingMenu className="writing-file-menu" triggerClassName={buttonVariants({ variant: "ghost", size: "icon-xs", className: "writing-file-menu-trigger" })} contentClassName="writing-file-options" label={"目录操作 " + directory} trigger={<MoreVertical size={14} aria-hidden="true" />}><WritingMenuItem onClick={() => startEdit({ kind: "directory", from: directory })} type="button">重命名目录</WritingMenuItem><WritingMenuSeparator /><WritingMenuItem destructive onClick={() => props.onDeleteDirectory(directory)} type="button">删除目录</WritingMenuItem></WritingMenu>
           </div>
           {!closed && entries(directory, depth + 1)}
         </div>;
       })}
       {sourceFiles.filter((file) => belongs(file.relativePath)).sort((a, b) => a.relativePath.localeCompare(b.relativePath)).map((file) => {
         const Icon = file.kind === "bib" ? BookOpen : file.kind === "image" ? Image : file.kind === "tex" ? FileCode2 : FileText;
-        return <div className={"writing-file-row " + (file.relativePath === props.activePath ? "active" : "")} key={file.relativePath} draggable={file.kind !== "bib"} onDragStart={(event) => writeDraggedEntry(event, "file", file.relativePath)} style={{ paddingLeft: 14 + depth * 14 }}>
-          <ControlHint content={file.kind === "image" ? file.relativePath + "（图片资源）" : file.relativePath}><button aria-label={file.relativePath} aria-current={file.relativePath === props.activePath ? "page" : undefined} disabled={file.kind === "image"} onClick={() => { setSelectedFolder(file.relativePath.split("/").slice(0, -1).join("/")); props.onSelectFile(file.relativePath); }} onDoubleClick={() => props.onPinFile?.(file.relativePath)} type="button"><Icon size={17} /><span>{file.relativePath.split("/").at(-1)}</span>{file.relativePath === props.rootPath && <small>主</small>}</button></ControlHint>
-          {file.kind !== "bib" && <WritingMenu className="writing-file-menu" contentClassName="writing-file-options" label={"文件操作 " + file.relativePath} trigger={<MoreVertical size={16} />}>{file.kind === "tex" && <WritingMenuItem onClick={() => props.onSetRoot(file.relativePath)} type="button">{file.relativePath === props.rootPath ? "当前主文档" : "设为主文档"}</WritingMenuItem>}<WritingMenuItem onClick={() => startEdit({ kind: "file", from: file.relativePath })} type="button">重命名</WritingMenuItem><WritingMenuItem onClick={() => props.onDeleteFile(file.relativePath)} type="button">删除</WritingMenuItem></WritingMenu>}
+        const isActive = file.relativePath === props.activePath;
+        const isRoot = file.relativePath === props.rootPath;
+        return <div className={isActive ? "writing-file-row active" : "writing-file-row"} data-active={isActive ? "true" : undefined} key={file.relativePath} draggable={file.kind !== "bib"} onDragStart={(event) => writeDraggedEntry(event, "file", file.relativePath)} style={{ paddingLeft: (directories.size > 0 || depth > 0 ? 10 : 2) + depth * 14 }}>
+          <ControlHint content={file.kind === "image" ? file.relativePath + "（图片资源）" : file.relativePath}><button className="writing-file-row-button" aria-label={file.relativePath} aria-current={isActive ? "page" : undefined} disabled={file.kind === "image"} onClick={() => { setSelectedFolder(file.relativePath.split("/").slice(0, -1).join("/")); props.onSelectFile(file.relativePath); }} onDoubleClick={() => props.onPinFile?.(file.relativePath)} type="button"><Icon size={16} aria-hidden="true" /><span className="writing-file-name">{file.relativePath.split("/").at(-1)}</span></button></ControlHint>
+          {isRoot && <ControlHint content="主文档"><span className="writing-file-root-indicator" role="img" aria-label="主文档"><House size={13} aria-hidden="true" /></span></ControlHint>}
+          {file.kind !== "bib" && <WritingMenu className="writing-file-menu" triggerClassName={buttonVariants({ variant: "ghost", size: "icon-xs", className: "writing-file-menu-trigger" })} contentClassName="writing-file-options" label={"文件操作 " + file.relativePath} trigger={<MoreVertical size={14} aria-hidden="true" />}>{file.kind === "tex" && <WritingMenuItem disabled={isRoot} onClick={() => props.onSetRoot(file.relativePath)} type="button">{isRoot ? "当前主文档" : "设为主文档"}</WritingMenuItem>}<WritingMenuItem onClick={() => startEdit({ kind: "file", from: file.relativePath })} type="button">重命名</WritingMenuItem><WritingMenuSeparator /><WritingMenuItem destructive onClick={() => props.onDeleteFile(file.relativePath)} type="button">删除</WritingMenuItem></WritingMenu>}
         </div>;
       })}
     </>;
   }
   return <aside className="writing-explorer" aria-label="稿件工程">
     <div className="writing-explorer-heading">
-      <div className="writing-explorer-tabs" role="tablist" aria-label="稿件资源类型">{(["files", "notes"] as const).map(value => <button type="button" role="tab" aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} id={`writing-explorer-tab-${value}`} aria-controls={`writing-explorer-panel-${value}`} key={value} onClick={() => setTab(value)} onKeyDown={event => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) { event.preventDefault(); const next = event.key === "Home" ? "files" : event.key === "End" ? "notes" : value === "files" ? "notes" : "files"; setTab(next); event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#writing-explorer-tab-${next}`)?.focus(); } }}>{value === "files" ? "文件" : "笔记"}</button>)}</div>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as "files" | "notes")} className="writing-explorer-tabs-root">
+        <TabsList className="writing-explorer-tabs" aria-label="稿件资源类型">
+          {(["files", "notes"] as const).map(value => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              id={`writing-explorer-tab-${value}`}
+              aria-controls={`writing-explorer-panel-${value}`}
+              aria-selected={tab === value}
+              onClick={() => setTab(value)}
+              onKeyDown={event => {
+                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                  event.preventDefault();
+                  const next = event.key === "Home" ? "files" : event.key === "End" ? "notes" : value === "files" ? "notes" : "files";
+                  setTab(next);
+                  event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#writing-explorer-tab-${next}`)?.focus();
+                }
+              }}
+            >
+              {value === "files" ? "文件" : "笔记"}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       <div className="writing-explorer-actions">
-        <ControlHint content={tab === "files" ? "新建文件" : "新建笔记"}><button aria-label={tab === "files" ? "新建文件" : "新建笔记"} onClick={() => tab === "files" ? startEdit({ kind: "file" }) : notesActions.current?.createNote()} type="button"><FilePlus2 size={17} /></button></ControlHint>
-        <ControlHint content={tab === "files" ? "新建目录" : "新建笔记文件夹"}><button aria-label={tab === "files" ? "新建目录" : "新建笔记文件夹"} onClick={() => tab === "files" ? startEdit({ kind: "directory" }) : notesActions.current?.createDirectory()} type="button"><FolderPlus size={17} /></button></ControlHint>
+        <ControlHint content={tab === "files" ? "新建文件" : "新建笔记"}>
+          <Button variant="ghost" size="icon-sm" aria-label={tab === "files" ? "新建文件" : "新建笔记"} onClick={() => tab === "files" ? startEdit({ kind: "file" }) : notesActions.current?.createNote()} type="button">
+            <FilePlus2 size={15} aria-hidden="true" />
+          </Button>
+        </ControlHint>
+        <ControlHint content={tab === "files" ? "新建目录" : "新建笔记文件夹"}>
+          <Button variant="ghost" size="icon-sm" aria-label={tab === "files" ? "新建目录" : "新建笔记文件夹"} onClick={() => tab === "files" ? startEdit({ kind: "directory" }) : notesActions.current?.createDirectory()} type="button">
+            <FolderPlus size={15} aria-hidden="true" />
+          </Button>
+        </ControlHint>
       </div>
     </div>
-    {tab === "files" && edit?.from && <form className="writing-file-form" onSubmit={(event) => { event.preventDefault(); submit(); }}><label>{edit.from ? "重命名" : edit.kind === "file" ? "新建文件" : "新建目录"}<input autoFocus aria-label="工程相对路径" value={path} placeholder={edit.kind === "file" ? "sections/method.tex" : "figures"} onChange={(event) => setPath(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setEdit(undefined); }} /></label><div><button type="submit" disabled={!path.trim()}>确定</button><button aria-label="取消文件操作" onClick={() => setEdit(undefined)} type="button"><X size={14} /></button></div></form>}
+    {tab === "files" && edit?.from && <form className="writing-file-form" onSubmit={(event) => { event.preventDefault(); submit(); }}><label>{edit.from ? "重命名" : edit.kind === "file" ? "新建文件" : "新建目录"}<Input autoFocus aria-label="工程相对路径" value={path} placeholder={edit.kind === "file" ? "sections/method.tex" : "figures"} onChange={(event) => setPath(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setEdit(undefined); }} /></label><div><Button size="xs" type="submit" disabled={!path.trim()}>确定</Button><Button variant="ghost" size="icon-xs" aria-label="取消文件操作" onClick={() => setEdit(undefined)} type="button"><X size={14} aria-hidden="true" /></Button></div></form>}
     <div className="writing-file-tree" onDragOver={(event) => event.preventDefault()} onDrop={(event) => moveDroppedEntry(event, "", props)}><div role="tabpanel" id="writing-explorer-panel-files" aria-labelledby="writing-explorer-tab-files" hidden={tab !== "files"} onClick={event => { if (!(event.target as HTMLElement).closest(".writing-file-row, form, button")) setSelectedFolder(""); }}>{entries("", 0)}</div><div role="tabpanel" id="writing-explorer-panel-notes" aria-labelledby="writing-explorer-tab-notes" hidden={tab !== "notes"}><WritingNotesList {...props} activePath={props.activeNotePath ?? props.activePath} actionsRef={notesActions} /></div></div>
     <button className="writing-outline-toggle" aria-expanded={outlineVisible} onClick={() => setOutlineVisible(!outlineVisible)} type="button">{outlineVisible ? <ChevronDown size={16} /> : <ChevronRight size={16} />}文档大纲</button>
     {outlineVisible && <OutlinePanel entries={props.outline} onSelect={props.onSelectOutline} />}

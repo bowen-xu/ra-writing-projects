@@ -1,10 +1,11 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
+import { Button, buttonVariants, Input } from "@research-assistant/workbench-sdk/ui";
 import { ExplorerCreateSlot } from "../explorer/ExplorerCreateSlot";
 import { useNotificationState } from "@research-assistant/workbench-sdk/feedback";
 import { isWritingNotePath, parseManuscriptPath, writingNotePath, writingNoteTitle, type ManuscriptFile, type ManuscriptDirectory } from "../../../domain/writing/index";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, MoreVertical } from "lucide-react";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { WritingMenu, WritingMenuItem } from "../WritingMenu";
+import { WritingMenu, WritingMenuItem, WritingMenuSeparator } from "../WritingMenu";
 
 export interface WritingNotesActions { createNote(): void; createDirectory(): void }
 interface Props {
@@ -68,22 +69,26 @@ export function WritingNotesList(props: Props): React.JSX.Element {
         if (directory === null) return slot;
         const closed = collapsed.has(directory);
         return <div key={directory}>
-          <div className="writing-file-row directory" style={{ paddingLeft: depth * 14 }}>
-            <ControlHint content={directory}><button type="button" aria-label={directory} aria-expanded={!closed} onClick={() => { setSelectedFolder(directory); setCollapsed(current => { const next = new Set(current); next.has(directory) ? next.delete(directory) : next.add(directory); return next; }); }}>{closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}{closed ? <Folder size={16} /> : <FolderOpen size={16} />}<span>{directory.split("/").at(-1)}</span></button></ControlHint>
-            <WritingMenu className="writing-file-menu" contentClassName="writing-file-options" label={`笔记文件夹操作 ${directory}`} trigger={<MoreVertical size={16} />}><WritingMenuItem onClick={() => begin("directory", directory)}>重命名目录</WritingMenuItem><WritingMenuItem onClick={() => props.onDeleteDirectory(directory)}>删除目录</WritingMenuItem></WritingMenu>
+          <div className="writing-file-row directory" style={{ paddingLeft: 2 + depth * 14 }}>
+            <ControlHint content={directory}><button className="writing-file-row-button" type="button" aria-label={directory} aria-expanded={!closed} onClick={() => { setSelectedFolder(directory); setCollapsed(current => { const next = new Set(current); next.has(directory) ? next.delete(directory) : next.add(directory); return next; }); }}>{closed ? <ChevronRight className="writing-file-chevron" size={14} aria-hidden="true" /> : <ChevronDown className="writing-file-chevron" size={14} aria-hidden="true" />}{closed ? <Folder size={16} aria-hidden="true" /> : <FolderOpen size={16} aria-hidden="true" />}<span className="writing-file-name">{directory.split("/").at(-1)}</span></button></ControlHint>
+            <WritingMenu className="writing-file-menu" triggerClassName={buttonVariants({ variant: "ghost", size: "icon-xs", className: "writing-file-menu-trigger" })} contentClassName="writing-file-options" label={`笔记文件夹操作 ${directory}`} trigger={<MoreVertical size={14} aria-hidden="true" />}><WritingMenuItem onClick={() => begin("directory", directory)}>重命名目录</WritingMenuItem><WritingMenuSeparator /><WritingMenuItem destructive onClick={() => props.onDeleteDirectory(directory)}>删除目录</WritingMenuItem></WritingMenu>
           </div>{!closed && entries(directory, depth + 1)}
         </div>;
       })}
-      {noteRows.map(file => file === null ? slot : <div key={file.relativePath} className={`writing-file-row ${file.relativePath === props.activePath ? "active" : ""}`} style={{ paddingLeft: 14 + depth * 14 }}>
-        <ControlHint content={file.relativePath}><button aria-label={file.relativePath} type="button" aria-current={file.relativePath === props.activePath ? "page" : undefined} onClick={() => { setSelectedFolder(file.relativePath.split("/").slice(0, -1).join("/") || "notes"); props.onSelectFile(file.relativePath); }} onDoubleClick={() => props.onPinFile?.(file.relativePath)}><FileText size={17} /><span>{writingNoteTitle(file.relativePath)}</span></button></ControlHint>
-        <WritingMenu className="writing-file-menu" contentClassName="writing-file-options" label={`笔记操作 ${writingNoteTitle(file.relativePath)}`} trigger={<MoreVertical size={16} />}><WritingMenuItem onClick={() => begin("note", file.relativePath)}>重命名</WritingMenuItem><WritingMenuItem onClick={() => props.onDeleteFile(file.relativePath)}>删除</WritingMenuItem></WritingMenu>
-      </div>)}
+      {noteRows.map(file => {
+        if (file === null) return slot;
+        const isActive = file.relativePath === props.activePath;
+        return <div key={file.relativePath} className={isActive ? "writing-file-row active" : "writing-file-row"} data-active={isActive ? "true" : undefined} style={{ paddingLeft: (directories.size > 0 || depth > 0 ? 10 : 2) + depth * 14 }}>
+          <ControlHint content={file.relativePath}><button className="writing-file-row-button" aria-label={file.relativePath} type="button" aria-current={isActive ? "page" : undefined} onClick={() => { setSelectedFolder(file.relativePath.split("/").slice(0, -1).join("/") || "notes"); props.onSelectFile(file.relativePath); }} onDoubleClick={() => props.onPinFile?.(file.relativePath)}><FileText size={16} aria-hidden="true" /><span className="writing-file-name">{writingNoteTitle(file.relativePath)}</span></button></ControlHint>
+          <WritingMenu className="writing-file-menu" triggerClassName={buttonVariants({ variant: "ghost", size: "icon-xs", className: "writing-file-menu-trigger" })} contentClassName="writing-file-options" label={`笔记操作 ${writingNoteTitle(file.relativePath)}`} trigger={<MoreVertical size={14} aria-hidden="true" />}><WritingMenuItem onClick={() => begin("note", file.relativePath)}>重命名</WritingMenuItem><WritingMenuSeparator /><WritingMenuItem destructive onClick={() => props.onDeleteFile(file.relativePath)}>删除</WritingMenuItem></WritingMenu>
+        </div>;
+      })}
     </>;
   }
   return <section className="writing-notes-list" aria-label="写作笔记" onClick={event => { if (!(event.target as HTMLElement).closest(".writing-file-row, form, button")) setSelectedFolder("notes"); }}>
     {editing?.from && <form className="writing-file-form" onSubmit={event => { event.preventDefault(); submit(); }}>
-      <label>{editing.kind === "note" ? "笔记名称" : "笔记文件夹名称"}<input autoFocus aria-label={editing.kind === "note" ? "笔记名称" : "笔记文件夹名称"} value={title} onChange={event => setTitle(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setEditing(undefined); }} /></label>
-      <div><button type="submit" disabled={!title.trim()}>确定</button><button type="button" onClick={() => setEditing(undefined)}>取消</button></div>
+      <label>{editing.kind === "note" ? "笔记名称" : "笔记文件夹名称"}<Input autoFocus aria-label={editing.kind === "note" ? "笔记名称" : "笔记文件夹名称"} value={title} onChange={event => setTitle(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setEditing(undefined); }} /></label>
+      <div><Button size="xs" type="submit" disabled={!title.trim()}>确定</Button><Button variant="ghost" size="xs" type="button" onClick={() => setEditing(undefined)}>取消</Button></div>
     </form>}
     {!editing && notes.length === 0 && directories.size === 0 && <p className="writing-notes-empty">记录写作思路</p>}
     {entries("notes", 0)}{entries("", 0)}

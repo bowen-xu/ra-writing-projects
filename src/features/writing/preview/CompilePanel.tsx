@@ -1,10 +1,21 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
-import { WritingMenuItem } from "../WritingMenu";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@research-assistant/workbench-sdk/ui";
+import { WritingMenuItem, WritingMenuLabel } from "../WritingMenu";
 import type { PdfDocumentIdentity, PdfSource } from "@research-assistant/core/pdf-view";
 import type { AgentCompileResult } from "../../../domain/writing";
 import type { CompileRun, LatexToolchainInfo, SynctexPdfLocation } from "../../../domain/writing/index";
 import { useEffect, useRef, useState } from "react";
-import { FileText, ScrollText } from "lucide-react";
+import { Check, FileText, ScrollText } from "lucide-react";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { agentCompileRemainingMs } from "./agentCompileLifecycle";
 
@@ -146,37 +157,70 @@ export function CompilePanel(props: CompilePanelProps): React.JSX.Element {
   return (
     <>
       <div className="writing-preview-toolbar" aria-label="PDF 与编译工具">
-        <div className="writing-compile-split">
-          <ControlHint content="保存并编译：Cmd/Ctrl+S 或 Cmd/Ctrl+Enter"><button className="writing-primary" disabled={!isRunning && !props.toolchain?.available} onClick={isRunning ? props.onCancel : props.onCompile} type="button">{isRunning ? "停止编译" : props.pdfBytes ? "重新编译" : "编译 PDF"}</button></ControlHint>
+        <div className="writing-compile-split" data-disabled={!isRunning && !props.toolchain?.available ? "true" : undefined}>
+          <ControlHint content="保存并编译：Cmd/Ctrl+S 或 Cmd/Ctrl+Enter">
+            <Button
+              variant="default"
+              size="sm"
+              className="writing-compile-main"
+              disabled={!isRunning && !props.toolchain?.available}
+              onClick={isRunning ? props.onCancel : props.onCompile}
+              type="button"
+            >
+              {isRunning ? "停止编译" : props.pdfBytes ? "重新编译" : "编译 PDF"}
+            </Button>
+          </ControlHint>
           <CompileOptionsMenu autoCompile={props.autoCompile} onAutoCompileChange={props.onAutoCompileChange} preferences={props.compilePreferences} onPreferencesChange={props.onCompilePreferencesChange} available={props.toolchain?.available === true} isCompiling={isRunning} onCancel={props.onCancel} onFromScratch={props.onCompileFromScratch} />
         </div>
-        <PreviewMenu label={`问题与日志（${props.run?.diagnostics.length ?? 0}）`} trigger={<><ScrollText size={17} />{!!props.run?.diagnostics.length && <span className="compile-problem-count">{props.run.diagnostics.length}</span>}</>}>
-          <WritingMenuItem aria-pressed={tab === "pdf"} onClick={() => setTab("pdf")}>PDF 预览</WritingMenuItem>
-          <WritingMenuItem aria-pressed={tab === "problems"} onClick={() => setTab("problems")}>问题 {props.run?.diagnostics.length ?? 0}</WritingMenuItem>
-          <WritingMenuItem aria-pressed={tab === "log"} onClick={() => setTab("log")}>编译日志</WritingMenuItem>
+        <PreviewMenu
+          label={`问题与日志（${props.run?.diagnostics.length ?? 0}）`}
+          triggerClassName={buttonVariants({ variant: "ghost", size: "icon-sm", className: "writing-preview-menu-trigger" })}
+          trigger={<><ScrollText size={16} aria-hidden="true" />{!!props.run?.diagnostics.length && <Badge variant="destructive" className="compile-problem-count">{props.run.diagnostics.length}</Badge>}</>}
+        >
+          <WritingMenuLabel className="writing-preview-menu-label">预览视图</WritingMenuLabel>
+          <WritingMenuItem className="writing-preview-menu-item" aria-pressed={tab === "pdf"} onClick={() => setTab("pdf")}>
+            <span className="writing-preview-menu-item-label">PDF 预览</span>
+            {tab === "pdf" && <Check size={14} aria-hidden="true" className="writing-preview-menu-check" />}
+          </WritingMenuItem>
+          <WritingMenuItem className="writing-preview-menu-item" aria-pressed={tab === "problems"} onClick={() => setTab("problems")}>
+            <span className="writing-preview-menu-item-label">问题 {props.run?.diagnostics.length ?? 0}</span>
+            {tab === "problems" && <Check size={14} aria-hidden="true" className="writing-preview-menu-check" />}
+          </WritingMenuItem>
+          <WritingMenuItem className="writing-preview-menu-item" aria-pressed={tab === "log"} onClick={() => setTab("log")}>
+            <span className="writing-preview-menu-item-label">编译日志</span>
+            {tab === "log" && <Check size={14} aria-hidden="true" className="writing-preview-menu-check" />}
+          </WritingMenuItem>
         </PreviewMenu>
         {props.run?.status === "failed" && (
-          <ControlHint content="编译存在错误，请查看问题与日志；PDF 内容可能不完整"><button type="button" onClick={() => setTab("problems")}>
-            {props.run.artifacts.some((artifact) => artifact.kind === "pdf") ? "PDF 已生成 · 有错误" : "编译失败"}
-          </button></ControlHint>
+          <ControlHint content="编译存在错误，请查看问题与日志；PDF 内容可能不完整">
+            <Button variant="destructive" size="xs" type="button" onClick={() => setTab("problems")}>
+              {props.run.artifacts.some((artifact) => artifact.kind === "pdf") ? "PDF 已生成 · 有错误" : "编译失败"}
+            </Button>
+          </ControlHint>
         )}
         {props.isPdfStale && props.pdfBytes && <ControlHint content="源码已修改，请重新编译"><span className="writing-preview-stale" role="status">待编译</span></ControlHint>}
         {props.agentCompileResult?.status === "succeeded" && !agentExpired && props.loadAgentPdf && (
-          <ControlHint content="打开批准副本的临时 PDF 预览"><button type="button" disabled={agentLoading} onClick={() => {
-            const requestEpoch = requestGate.begin();
-            const resultId = props.agentCompileResult?.resultId;
-            const result = props.agentCompileResult as AgentCompileResult;
-            setAgentLoading(true);
-            void props.loadAgentPdf?.(result).then((nextSource) => {
-              if (requestGate.isCurrent(requestEpoch) && resultId === props.agentCompileResult?.resultId) { setAgentExpired(false); setAgentSource(nextSource); }
-            }).catch((reason: unknown) => {
-              if (requestGate.isCurrent(requestEpoch)) notify.error(String(reason));
-            }).finally(() => {
-              if (requestGate.isCurrent(requestEpoch)) setAgentLoading(false);
-            });
-          }}>{agentLoading ? "正在打开…" : "Agent PDF"}</button></ControlHint>
+          <ControlHint content="打开批准副本的临时 PDF 预览">
+            <Button variant="outline" size="xs" type="button" disabled={agentLoading} onClick={() => {
+              const requestEpoch = requestGate.begin();
+              const resultId = props.agentCompileResult?.resultId;
+              const result = props.agentCompileResult as AgentCompileResult;
+              setAgentLoading(true);
+              void props.loadAgentPdf?.(result).then((nextSource) => {
+                if (requestGate.isCurrent(requestEpoch) && resultId === props.agentCompileResult?.resultId) { setAgentExpired(false); setAgentSource(nextSource); }
+              }).catch((reason: unknown) => {
+                if (requestGate.isCurrent(requestEpoch)) notify.error(String(reason));
+              }).finally(() => {
+                if (requestGate.isCurrent(requestEpoch)) setAgentLoading(false);
+              });
+            }}>{agentLoading ? "正在打开…" : "Agent PDF"}</Button>
+          </ControlHint>
         )}
-        {agentSource && agentSyncActions && <ControlHint content={agentSyncActions.forwardDisabled ?? "源码定位到 Agent PDF"}><button type="button" disabled={agentSyncActions.forwardDisabled !== undefined} onClick={agentSyncActions.forward}>源码→PDF</button></ControlHint>}
+        {agentSource && agentSyncActions && (
+          <ControlHint content={agentSyncActions.forwardDisabled ?? "源码定位到 Agent PDF"}>
+            <Button variant="outline" size="xs" type="button" disabled={agentSyncActions.forwardDisabled !== undefined} onClick={agentSyncActions.forward}>源码→PDF</Button>
+          </ControlHint>
+        )}
         <WritingSyncButton direction="backward" actions={visibleSyncActions} className="writing-narrow-sync" />
         <div className="writing-pdf-controls-slot" ref={setToolbarTarget} />
       </div>
@@ -196,12 +240,20 @@ export function CompilePanel(props: CompilePanelProps): React.JSX.Element {
       )}
       {tab === "pdf" && props.pdfBytes === undefined && (
         <section className="compile-placeholder">
-          <FileText size={42} strokeWidth={1.2} aria-hidden="true" />
-          <h3>{emptyTitle(props.toolchain, isRunning)}</h3>
-          <p>{emptyMessage(props.toolchain, isRunning)}</p>
-          {isRunning
-            ? <button className="cancel-compile-button" onClick={props.onCancel} type="button">取消编译</button>
-            : <button className="primary-button" disabled={!props.toolchain?.available} onClick={props.onCompile} type="button">开始编译</button>}
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileText aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>{emptyTitle(props.toolchain, isRunning)}</EmptyTitle>
+              <EmptyDescription>{emptyMessage(props.toolchain, isRunning)}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              {isRunning
+                ? <Button variant="destructive" onClick={props.onCancel} type="button">取消编译</Button>
+                : <Button disabled={!props.toolchain?.available} onClick={props.onCompile} type="button">开始编译</Button>}
+            </EmptyContent>
+          </Empty>
         </section>
       )}
       {tab === "problems" && (

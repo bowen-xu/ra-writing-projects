@@ -70,4 +70,12 @@ describe("manuscript archive navigation", () => {
     expect(headers[0]?.getAttribute("aria-sort")).toBe("none");
     expect(headers[1]?.getAttribute("aria-sort")).toBe("ascending");
   });
+
+  it("renders the manuscript table inside a Scheme A div container rather than a Card", async () => {
+    await act(async () => root.render(<ManuscriptLibrary {...props} manuscripts={[{ ...archived, status: "active" }]} />));
+    const container = host.querySelector<HTMLElement>(".writing-project-table");
+    expect(container?.tagName).toBe("DIV");
+    expect(container?.dataset.slot).toBeUndefined();
+    expect(container?.querySelector('table[aria-label="稿件列表"]')).not.toBeNull();
+  });
 });

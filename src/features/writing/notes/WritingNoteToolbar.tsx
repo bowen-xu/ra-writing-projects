@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Pencil, Save, Trash2 } from "lucide-react";
 import { decodeWritingNote, writingNoteTitle } from "../../../domain/writing/index";
 import { ActionMenuItem } from "@research-assistant/workbench-sdk/overlay";
+import { Button, Input } from "@research-assistant/workbench-sdk/ui";
 import { NotePageToolbar } from "@research-assistant/workbench-sdk/note-documents";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import type { SaveState } from "../workspaceState";
@@ -45,7 +46,7 @@ function Toolbar(props: Props & { readonly noteId: string }): React.JSX.Element 
     </NotePageToolbar>
     {showProperties && <section id={propertiesId} aria-label="页面属性" className="writing-note-properties">
       <dl><dt>路径</dt><dd>{props.path}</dd><dt>格式</dt><dd>写作块笔记（.ranote）</dd></dl>
-      {renaming && <form onSubmit={event => { event.preventDefault(); rename(); }}><label>笔记名称<input autoFocus aria-label="重命名笔记" value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setRenaming(false); }} /></label><button type="submit">确定</button></form>}
+      {renaming && <form onSubmit={event => { event.preventDefault(); rename(); }}><label>笔记名称<Input autoFocus aria-label="重命名笔记" value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setRenaming(false); }} /></label><Button size="xs" type="submit">确定</Button></form>}
     </section>}
   </div>;
 }

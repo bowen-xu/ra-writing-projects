@@ -1,6 +1,15 @@
 import type { ManuscriptImportPreview } from "../../../domain/writing/index";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Dialog } from "@research-assistant/workbench-sdk/overlay";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Button,
+  Input,
+  UiDialog,
+  UiDialogFooter,
+  UiDialogHeader,
+  UiDialogTitle,
+  UiSelect,
+  type UiSelectOption,
+} from "@research-assistant/workbench-sdk/ui";
 
 interface ManuscriptImportDialogProps {
   readonly initialTitle: string;
@@ -18,6 +27,10 @@ export function ManuscriptImportDialog(props: ManuscriptImportDialogProps): Reac
   const [rootPath, setRootPath] = useState(props.preview.rootCandidates[0] ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const canImport = title.trim().length > 0 && rootPath.length > 0 && !isSubmitting;
+  const rootOptions = useMemo<readonly UiSelectOption<string>[]>(
+    () => props.preview.rootCandidates.map((candidate) => ({ value: candidate, label: candidate })),
+    [props.preview.rootCandidates],
+  );
 
   useEffect(() => () => previousFocusRef.current?.focus(), []);
 
@@ -32,73 +45,73 @@ export function ManuscriptImportDialog(props: ManuscriptImportDialogProps): Reac
   }
 
   return (
-    <Dialog open portal backdrop={false} hideOnInteractOutside={false} hideOnEscape={!isSubmitting}
-      onClose={props.onCancel} finalFocus={previousFocusRef} style={{position: "fixed"}} aria-label="确认导入 LaTeX 工程"
-      className="writing-import-overlay"
-      onMouseDown={(event: MouseEvent<HTMLElement>) => {
-        if (!isSubmitting && event.target === event.currentTarget) props.onCancel();
-      }}
+    <UiDialog
+      open
+      onOpenChange={(open) => { if (!open && !isSubmitting) props.onCancel(); }}
+      size="md"
+      closeLabel="取消导入"
+      hideOnInteractOutside={false}
+      hideOnEscape={!isSubmitting}
+      finalFocus={previousFocusRef}
+      className="writing-import-dialog"
+      aria-label="确认导入 LaTeX 工程"
     >
-      <section
-        className="writing-import-dialog"
+      <UiDialogHeader>
+        <UiDialogTitle>确认 LaTeX 工程</UiDialogTitle>
+      </UiDialogHeader>
+      <form
+        className="writing-import-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void confirm();
+        }}
       >
-        <header>
-          <div>
-            <span>安全导入预检</span>
-            <h2>确认 LaTeX 工程</h2>
+        <div className="writing-import-summary">
+          <strong>{props.sourceLabel}</strong>
+          <span>{props.preview.fileCount} 个文件 · {formatBytes(props.preview.byteSize)}</span>
+        </div>
+        <label className="writing-import-field">
+          <span>稿件标题</span>
+          <Input
+            autoFocus
+            maxLength={180}
+            disabled={isSubmitting}
+            onChange={(event) => setTitle(event.target.value)}
+            value={title}
+          />
+        </label>
+        <div className="writing-import-field">
+          <span>根文档</span>
+          <UiSelect
+            label="根文档"
+            size="md"
+            disabled={isSubmitting || rootOptions.length === 0}
+            value={rootPath || undefined}
+            placeholder="未检测到根文档"
+            options={rootOptions}
+            onValueChange={setRootPath}
+            className="writing-import-select"
+            triggerClassName="writing-import-select-trigger"
+          />
+        </div>
+        {props.preview.rootCandidates.length === 0 && (
+          <div className="writing-import-warning" role="alert">
+            未发现包含 <code>\documentclass</code> 的根文档，不能作为 LaTeX 工程导入。
           </div>
-          <button aria-label="取消导入" onClick={props.onCancel} type="button">×</button>
-        </header>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void confirm();
-          }}
-        >
-          <div className="writing-import-summary">
-            <strong>{props.sourceLabel}</strong>
-            <span>{props.preview.fileCount} 个文件 · {formatBytes(props.preview.byteSize)}</span>
+        )}
+        {props.preview.rootCandidates.length > 1 && (
+          <div className="writing-import-note">
+            检测到多个可编译入口。请选择打开工作区后默认编译的根文档。
           </div>
-          <label>
-            稿件标题
-            <input
-              autoFocus
-              maxLength={180}
-              onChange={(event) => setTitle(event.target.value)}
-              value={title}
-            />
-          </label>
-          <label>
-            根文档
-            <select
-              disabled={props.preview.rootCandidates.length === 0}
-              onChange={(event) => setRootPath(event.target.value)}
-              value={rootPath}
-            >
-              {props.preview.rootCandidates.map((candidate) => (
-                <option key={candidate} value={candidate}>{candidate}</option>
-              ))}
-            </select>
-          </label>
-          {props.preview.rootCandidates.length === 0 && (
-            <div className="writing-import-warning" role="alert">
-              未发现包含 <code>\documentclass</code> 的根文档，不能作为 LaTeX 工程导入。
-            </div>
-          )}
-          {props.preview.rootCandidates.length > 1 && (
-            <div className="writing-import-note">
-              检测到多个可编译入口。请选择打开工作区后默认编译的根文档。
-            </div>
-          )}
-          <footer>
-            <button disabled={isSubmitting} onClick={props.onCancel} type="button">取消</button>
-            <button className="primary" disabled={!canImport} type="submit">
-              {isSubmitting ? "正在复制…" : "复制到受管工程"}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </Dialog>
+        )}
+        <UiDialogFooter>
+          <Button variant="outline" size="sm" disabled={isSubmitting} onClick={props.onCancel} type="button">取消</Button>
+          <Button variant="default" size="sm" disabled={!canImport} type="submit">
+            {isSubmitting ? "正在复制…" : "复制到受管工程"}
+          </Button>
+        </UiDialogFooter>
+      </form>
+    </UiDialog>
   );
 }
 

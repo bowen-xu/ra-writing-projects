@@ -39,6 +39,30 @@ it("updates checked compile settings, closes after selection, and exposes real c
   expect(cancel).toHaveBeenCalledOnce();
 });
 
+it("keeps options dropdown clickable when toolchain is unavailable while disabling compile actions", async () => {
+  const cancel = vi.fn(); const scratch = vi.fn();
+  function Harness() {
+    const [preferences, setPreferences] = useState(() => readCompilePreferences(undefined));
+    const [auto, setAuto] = useState(false);
+    return <CompileOptionsMenu autoCompile={auto} onAutoCompileChange={setAuto} preferences={preferences} onPreferencesChange={setPreferences} available={false} isCompiling={false} onCancel={cancel} onFromScratch={scratch} />;
+  }
+  const host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  await act(async () => root.render(<Harness />));
+  const trigger = document.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!;
+  expect(trigger.disabled).toBe(false);
+  expect(trigger.className).toContain("writing-compile-options-trigger");
+  await act(async () => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((candidate) => candidate.textContent === text)!;
+  expect(button("停止编译").disabled).toBe(true);
+  expect(button("从头重新编译").disabled).toBe(true);
+  expect(document.querySelectorAll('[data-slot="dropdown-menu-label"]').length).toBe(4);
+  expect(document.querySelectorAll('[role="separator"][data-slot="dropdown-menu-separator"]').length).toBe(4);
+  expect(document.querySelectorAll('.writing-preview-menu-check').length).toBe(4);
+  await act(async () => button("开启").click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
 it("restores compile preferences with safe defaults for older sessions", () => {
   expect(readCompilePreferences(undefined)).toEqual({ draft: false, codeCheck: true, stopOnFirstError: false });
   expect(readCompilePreferences({ draft: true, checkSyntax: false, stopOnFirstError: true })).toEqual({ draft: true, codeCheck: false, stopOnFirstError: true });

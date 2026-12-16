@@ -6,6 +6,7 @@ import type { WritingProposalApplicationGateways, useWritingProposalApplication 
 
 import { useWritingOperationDiscovery } from "./useWritingOperationDiscovery";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 
 const undoKey = (entry: WritingUndoRecoveryEntry): string => entry.undoId;
 
@@ -33,10 +34,13 @@ export function useWritingUndoRecovery(manuscriptId: string | undefined, ready: 
     else observe(entry);
   }, [observe, scan.dismiss]);
   const { loading, failed, entries: current, dismiss } = scan;
-  return { record, pending: scan.pending, hasPending: scan.hasPending, feedback: <>
+  const hasFeedback = failed || current.length > 0;
+  return { record, pending: scan.pending, hasPending: scan.hasPending, hasFeedback, feedback: <>
     {failed && <section className="writing-undo-recovery" role="group" aria-label="读取文件撤销记录">
       <NotificationEffect id={`writing-undo-discovery:${manuscriptId}`} message="未能读取文件撤销记录，当前内容已保留。读取成功前暂停后续 Agent 文件修改。" />
-      <div className="writing-undo-recovery-actions"><button type="button" onClick={scan.retry}>重新读取撤销记录</button></div>
+      <span className="writing-file-recovery-item-title">未能读取文件撤销记录</span>
+      <p className="writing-file-recovery-item-desc">当前内容已保留，可重试读取撤销记录。</p>
+      <div className="writing-undo-recovery-actions"><Button variant="outline" size="xs" type="button" onClick={scan.retry}>重新读取撤销记录</Button></div>
     </section>}
     {current.map(entry =>
     <WritingUndoRecoveryNotice key={entry.undoId} entry={entry} gateway={gateway} actions={actions}

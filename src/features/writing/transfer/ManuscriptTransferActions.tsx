@@ -1,4 +1,7 @@
+import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
+import { FileArchive, FolderInput } from "lucide-react";
 import { WritingMenuItem } from "../WritingMenu";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 import type { Manuscript, ManuscriptImportPreview } from "../../../domain/writing/index";
 import { open } from "@research-assistant/workbench-sdk/platform";
 import { useRef, useState } from "react";
@@ -147,15 +150,44 @@ export function ManuscriptTransferActions(props: ManuscriptTransferActionsProps)
 
   return (
     <>
-      {props.variant !== "exports" && <>
-      <WritingMenuItem className="transfer-button" disabled={isTransferring || !props.gateway.supportsCompilation} onClick={() => void importProject("directory")} type="button">导入目录</WritingMenuItem>
-      <WritingMenuItem className="transfer-button" disabled={isTransferring || !props.gateway.supportsCompilation} onClick={() => void importProject("zip")} type="button">导入 ZIP</WritingMenuItem>
-      </>}
+      {props.variant !== "exports" && (props.importOnly ? (
+        <>
+          <ControlHint content="导入目录" wrap>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="导入目录"
+              disabled={isTransferring || !props.gateway.supportsCompilation}
+              onClick={() => void importProject("directory")}
+              type="button"
+            >
+              <FolderInput aria-hidden="true" />
+            </Button>
+          </ControlHint>
+          <ControlHint content="导入 ZIP" wrap>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="导入 ZIP"
+              disabled={isTransferring || !props.gateway.supportsCompilation}
+              onClick={() => void importProject("zip")}
+              type="button"
+            >
+              <FileArchive aria-hidden="true" />
+            </Button>
+          </ControlHint>
+        </>
+      ) : (
+        <>
+          <WritingMenuItem disabled={isTransferring || !props.gateway.supportsCompilation} onClick={() => void importProject("directory")} type="button">导入目录</WritingMenuItem>
+          <WritingMenuItem disabled={isTransferring || !props.gateway.supportsCompilation} onClick={() => void importProject("zip")} type="button">导入 ZIP</WritingMenuItem>
+        </>
+      ))}
       {!props.importOnly && <>
-      {props.variant !== "exports" && <WritingMenuItem className="transfer-button" disabled={props.activeManuscript === undefined || isTransferring || !props.gateway.supportsCompilation} onClick={() => void importResources()} type="button">上传资源</WritingMenuItem>}
+      {props.variant !== "exports" && <WritingMenuItem disabled={props.activeManuscript === undefined || isTransferring || !props.gateway.supportsCompilation} onClick={() => void importResources()} type="button">上传资源</WritingMenuItem>}
       {props.variant !== "imports" && <>
-      <WritingMenuItem className="transfer-button" disabled={!props.hasPdf || isTransferring || !props.gateway.supportsCompilation} onClick={() => void exportProject("pdf")} role={props.variant === "exports" ? "menuitem" : undefined} type="button">下载 PDF</WritingMenuItem>
-      <WritingMenuItem className="transfer-button" disabled={props.activeManuscript === undefined || isTransferring || !props.gateway.supportsCompilation} onClick={() => void exportProject("source")} role={props.variant === "exports" ? "menuitem" : undefined} type="button">下载源码（.zip）</WritingMenuItem>
+      <WritingMenuItem disabled={!props.hasPdf || isTransferring || !props.gateway.supportsCompilation} onClick={() => void exportProject("pdf")} role={props.variant === "exports" ? "menuitem" : undefined} type="button">下载 PDF</WritingMenuItem>
+      <WritingMenuItem disabled={props.activeManuscript === undefined || isTransferring || !props.gateway.supportsCompilation} onClick={() => void exportProject("source")} role={props.variant === "exports" ? "menuitem" : undefined} type="button">下载源码（.zip）</WritingMenuItem>
       </>}
       </>}
       {message !== undefined && <div className="transfer-status" role="status">{message}<button aria-label="关闭导入导出状态" onClick={() => setMessage(undefined)} type="button">×</button></div>}

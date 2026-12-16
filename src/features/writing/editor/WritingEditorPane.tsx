@@ -1,4 +1,5 @@
 import { ControlHint } from "@research-assistant/workbench-sdk/overlay";
+import { Button, Separator } from "@research-assistant/workbench-sdk/ui";
 import { WritingNoteToolbar } from "../notes/WritingNoteToolbar";
 import { isWritingNotePath, writingNoteTitle } from "../../../domain/writing/index";
 import { WritingNoteSessions } from "../notes/WritingNoteSessions";
@@ -111,15 +112,15 @@ export function WritingEditorPane(props: WritingEditorPaneProps): React.JSX.Elem
     <div className="writing-editor-column" data-note={isNote} data-inline-tabs={!props.managedTabs && !sharedTabs && !props.tabHost} data-tabs-docked={Boolean(props.tabHost || sharedTabs || props.managedTabs)}>
       {!props.managedTabs && !sharedTabs && (props.tabHost ? createPortal(tabs, props.tabHost) : tabs)}
       {!isNote && <div className="writing-editor-tools" role="toolbar" aria-label="源码编辑工具">
-        <ControlHint content="撤销"><button aria-label="撤销" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(undo)} type="button"><Undo2 size={17} /></button></ControlHint>
-        <ControlHint content="重做"><button aria-label="重做" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(redo)} type="button"><Redo2 size={17} /></button></ControlHint>
-        <span className="writing-tool-divider" />
-        <ControlHint content="粗体"><button aria-label="粗体" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(toggleWritingStyle("textbf"))} type="button"><Bold size={17} /></button></ControlHint>
-        <ControlHint content="斜体"><button aria-label="斜体" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(toggleWritingStyle("textit"))} type="button"><Italic size={17} /></button></ControlHint>
-        <ControlHint content={props.citationDisabledReason ?? "插入文献引用"} wrap><button aria-label="插入引用" aria-description={props.citationDisabledReason} disabled={!props.activePath || isBib || props.citationDisabledReason !== undefined} onMouseDown={(event) => event.preventDefault()} onClick={props.onInsertCitation} type="button"><BookOpen size={17} /></button></ControlHint>
+        <ControlHint content="撤销"><Button variant="ghost" size="icon-sm" aria-label="撤销" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(undo)} type="button"><Undo2 size={16} aria-hidden="true" /></Button></ControlHint>
+        <ControlHint content="重做"><Button variant="ghost" size="icon-sm" aria-label="重做" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(redo)} type="button"><Redo2 size={16} aria-hidden="true" /></Button></ControlHint>
+        <Separator orientation="vertical" className="writing-tool-divider" />
+        <ControlHint content="粗体"><Button variant="ghost" size="icon-sm" aria-label="粗体" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(toggleWritingStyle("textbf"))} type="button"><Bold size={16} aria-hidden="true" /></Button></ControlHint>
+        <ControlHint content="斜体"><Button variant="ghost" size="icon-sm" aria-label="斜体" disabled={!props.activePath || isBib} onMouseDown={(event) => event.preventDefault()} onClick={() => run(toggleWritingStyle("textit"))} type="button"><Italic size={16} aria-hidden="true" /></Button></ControlHint>
+        <ControlHint content={props.citationDisabledReason ?? "插入文献引用"} wrap><Button variant="ghost" size="icon-sm" aria-label="插入引用" aria-description={props.citationDisabledReason} disabled={!props.activePath || isBib || props.citationDisabledReason !== undefined} onMouseDown={(event) => event.preventDefault()} onClick={props.onInsertCitation} type="button"><BookOpen size={16} aria-hidden="true" /></Button></ControlHint>
         <span className="writing-tool-spacer" />
         <WritingSyncButton direction="forward" actions={props.syncActions} className="writing-narrow-sync" />
-        <ControlHint content="查找替换（Cmd/Ctrl+F）"><button aria-label="查找替换" disabled={!props.activePath} onClick={() => { const view = viewRef.current; if (view) openSearchPanel(view); }} type="button"><Search size={17} /></button></ControlHint>
+        <ControlHint content="查找替换（Cmd/Ctrl+F）"><Button variant="ghost" size="icon-sm" aria-label="查找替换" disabled={!props.activePath} onClick={() => { const view = viewRef.current; if (view) openSearchPanel(view); }} type="button"><Search size={16} aria-hidden="true" /></Button></ControlHint>
       </div>}
       {isNote && props.activePath && <WritingNoteToolbar manuscriptId={props.activeManuscriptId ?? ""} path={props.activePath} content={props.content} saveState={props.saveState}
         {...(props.onSaveNote ? { onSave: props.onSaveNote } : {})} {...(props.onRenameNote ? { onRename: props.onRenameNote } : {})} {...(props.onDeleteNote ? { onDelete: props.onDeleteNote } : {})} />}

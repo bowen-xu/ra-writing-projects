@@ -3,6 +3,14 @@ import type { AgentWorkspaceDiscardConfirmation, AgentWorkspaceDiscardPreview, A
 import { agentWorkspaceDiscardGateway } from "./gateways/index";
 import type { AgentWorkspaceDiscardGateway } from "./gateways/index";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
+import {
+  Button,
+  UiDialog,
+  UiDialogDescription,
+  UiDialogFooter,
+  UiDialogHeader,
+  UiDialogTitle,
+} from "@research-assistant/workbench-sdk/ui";
 import "./WritingWorkspaceReview.css";
 
 interface Props { readonly scope: AgentWorkspaceScope; readonly disabled: boolean; readonly onClose: () => void; readonly gateway?: AgentWorkspaceDiscardGateway }
@@ -15,7 +23,6 @@ function confirmation(value: AgentWorkspaceDiscardConfirmation): AgentWorkspaceD
 export function WritingWorkspaceDiscard(props: Props): React.JSX.Element {
   const { scope, disabled, onClose } = props;
   const workspaceGateway = props.gateway ?? agentWorkspaceDiscardGateway;
-  const dialog = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
   const pending = useRef(false);
   const attempted = useRef<AgentWorkspaceDiscardConfirmation | null>(null);
@@ -26,11 +33,9 @@ export function WritingWorkspaceDiscard(props: Props): React.JSX.Element {
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [shown, setShown] = useState(100);
-  function close(): void { dialog.current?.close(); onClose(); }
   useEffect(() => {
-    const element = dialog.current; element?.showModal();
     void refresh();
-    return () => { generation.current++; pending.current = false; element?.close(); };
+    return () => { generation.current++; pending.current = false; };
   }, []);
   async function refresh(): Promise<void> {
     if (pending.current) return;
@@ -81,28 +86,43 @@ export function WritingWorkspaceDiscard(props: Props): React.JSX.Element {
   const complete = record?.state === "complete";
   const recovery = uncertain || record?.state === "pending";
   const hasRequest = !!(record || attempted.current || preview);
-  return <dialog className="writing-workspace-review writing-workspace-discard" ref={dialog} aria-label="管理执行副本"
-    onCancel={(event) => { event.preventDefault(); close(); }}>
-    <header><h2>管理执行副本</h2><button type="button" onClick={close}>关闭</button></header>
-    <p>仅清理 Agent 的私有执行副本。原稿、编辑器草稿和已保存提案不受影响。</p>
-    {disabled && <p role="status">请先结束当前运行或处理提交，再丢弃副本。</p>}
-    {loading && <p role="status">正在核对副本与清理记录…</p>}
-    {busy && <p role="status">正在丢弃副本…关闭窗口后清理仍会继续。</p>}
-    {message && <p role="alert">{message}</p>}
-    {complete ? <p role="status">清理记录显示已完成。已保存提案仍可回看和按原规则应用。</p> : <>
-      {recovery && <p>原清理尚待完整确认，部分文件可能已移除。继续使用同一操作，关闭窗口不会撤销已发生的清理。</p>}
-      {preview && !recovery && <>
-        <p>当前副本有 {preview.review.changes.length} 个变更文件。尚未保存为提案的副本内容将永久删除；需要保留时请选择“保留副本”。已经进入编辑器的文件修改不受影响。</p>
-        <ul aria-label="将丢弃的副本变更">{preview.review.changes.slice(0, shown).map(change =>
-          <li key={change.path}>{kinds[change.kind]} · {change.path}</li>)}</ul>
-        {shown < preview.review.changes.length && <button type="button" onClick={() => setShown(value => value + 100)}>显示更多变更</button>}
-      </>}
-      {hasRequest && !loading && <button type="button" disabled={disabled || busy || !!message && !recovery}
-        onClick={() => void discard()}>{busy ? "正在丢弃…" : recovery ? "重试原清理" : "确认丢弃副本"}</button>}
-    </>}
-    <footer>
-      {!complete && <button type="button" disabled={busy} onClick={close}>{recovery ? "暂不继续" : "保留副本"}</button>}
-      <button type="button" disabled={loading || busy} onClick={() => void refresh()}>刷新清理状态</button>
-    </footer>
-  </dialog>;
+  return (
+    <UiDialog
+      open
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      size="md"
+      closeLabel="关闭"
+      className="writing-workspace-discard"
+      aria-label="管理执行副本"
+    >
+      <UiDialogHeader>
+        <UiDialogTitle>管理执行副本</UiDialogTitle>
+        <UiDialogDescription>仅清理 Agent 的私有执行副本。原稿、编辑器草稿和已保存提案不受影响。</UiDialogDescription>
+      </UiDialogHeader>
+      <div className="writing-discard-body">
+        {disabled && <p className="writing-discard-status" role="status">请先结束当前运行或处理提交，再丢弃副本。</p>}
+        {loading && <p className="writing-discard-status" role="status">正在核对副本与清理记录…</p>}
+        {busy && <p className="writing-discard-status" role="status">正在丢弃副本…关闭窗口后清理仍会继续。</p>}
+        {message && <p className="writing-discard-alert" role="alert">{message}</p>}
+        {complete ? <p className="writing-discard-status" role="status">清理记录显示已完成。已保存提案仍可回看和按原规则应用。</p> : <>
+          {recovery && <p className="writing-discard-note">原清理尚待完整确认，部分文件可能已移除。继续使用同一操作，关闭窗口不会撤销已发生的清理。</p>}
+          {preview && !recovery && <>
+            <p className="writing-discard-note">当前副本有 {preview.review.changes.length} 个变更文件。尚未保存为提案的副本内容将永久删除；需要保留时请选择“保留副本”。已经进入编辑器的文件修改不受影响。</p>
+            <ul className="writing-git-list" aria-label="将丢弃的副本变更">{preview.review.changes.slice(0, shown).map(change =>
+              <li key={change.path}>{kinds[change.kind]} · {change.path}</li>)}</ul>
+            {shown < preview.review.changes.length && <Button variant="outline" size="xs" type="button" onClick={() => setShown(value => value + 100)}>显示更多变更</Button>}
+          </>}
+        </>}
+      </div>
+      <UiDialogFooter>
+        {!complete && <Button variant="outline" size="sm" type="button" disabled={busy} onClick={onClose}>{recovery ? "暂不继续" : "保留副本"}</Button>}
+        <Button variant="outline" size="sm" type="button" disabled={loading || busy} onClick={() => void refresh()}>刷新清理状态</Button>
+        {!complete && hasRequest && !loading && (
+          <Button variant="destructive" size="sm" type="button" disabled={disabled || busy || (!!message && !recovery)} onClick={() => void discard()}>
+            {busy ? "正在丢弃…" : recovery ? "重试原清理" : "确认丢弃副本"}
+          </Button>
+        )}
+      </UiDialogFooter>
+    </UiDialog>
+  );
 }

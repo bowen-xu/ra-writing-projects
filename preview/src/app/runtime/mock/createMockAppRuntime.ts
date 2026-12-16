@@ -57,7 +57,7 @@ import { seedSourceNavigationFixture } from "./sourceNavigationFixture";
 import { createMockEvidenceImages } from "./mockEvidenceImages";
 import { writingRecoveryFixture } from "./writingRecoveryFixture";
 import { flushStorage, storagePersistence } from "@research-assistant/workbench-preview/storage-persistence";
-import type { WritingRecoveryScenario } from "@research-assistant/workbench-preview/writing-recovery-preview";
+import type { WritingRecoveryScenario } from "./writingRecoveryPreview";
 
 export async function createMockAppRuntime(storage: Storage, options: {readonly bibliographyPreview?: boolean; readonly sourceNavigation?: boolean; readonly textPatch?: boolean; readonly writingRecovery?: WritingRecoveryScenario; readonly noteRecovery?: NoteRecoveryScenario} = {}): Promise<AppRuntime> {
   let dispose: () => void = () => undefined;

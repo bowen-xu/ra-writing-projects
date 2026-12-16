@@ -71,7 +71,7 @@ const WritingProjectRuntime = memo(function WritingProjectRuntime({id, owner}: {
   // and injected gateways still own discovery, delivery and recovery.
   const [agentGateways] = useState(() => {
     const runtime = getRuntimeEnvironment();
-    return runtime.mode === "preview" && getNativePreviewCapabilities(runtime) === undefined ? {
+    return runtime.mode !== "desktop" && getNativePreviewCapabilities(runtime) === undefined ? {
       application: desktopWritingApplicationGateways, pendingApplications: agentPendingWritingApplicationGateway,
       pendingUndos: agentPendingWritingUndoGateway,
       delivery: {sessions: agentSessionGateway, proposals: agentProposalGateway, reviews: agentWorkspaceReviewGateway, deliveries: agentWritingFileDeliveryGateway},

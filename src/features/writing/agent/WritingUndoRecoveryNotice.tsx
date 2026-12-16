@@ -6,6 +6,7 @@ import { canRollbackUndo } from "./writingUndoRollback";
 import type { WritingCardUndoResult } from "./writingCardUndo";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 import "./WritingUndoRecovery.css";
 
 export interface WritingUndoRecoveryEntry {
@@ -89,14 +90,14 @@ export function WritingUndoRecoveryNotice({ entry, gateway, actions, disabled, o
     <NotificationEffect id={`writing-undo:${entry.scope.manuscriptId}:${entry.undoId}`} message="整批撤销尚未完成确认，当前文件内容已保留。" />
     {state && <span>{state.files.length} 个文件 · {state.files.slice(0, 3).map(file => file.path).join("、")}{state.files.length > 3 ? "…" : ""}</span>}
     <div className="writing-undo-recovery-actions">
-      <button type="button" disabled={disabled || busy} onClick={() => { void perform("read"); }}>刷新撤销状态</button>
-      {state?.files.some(file => file.phase === "dispatched") && <button type="button" disabled={disabled || busy} onClick={() => { void perform("reconcile"); }}>核对撤销结果</button>}
-      {!state && <button type="button" disabled={disabled || busy} onClick={() => { void perform("continue"); }}>重试原撤销</button>}
-      {state && (state.status === "prepared" || canContinue(state)) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("continue"); }}>继续原撤销</button>}
-      {state && canRollbackUndo(state) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("rollback"); }}>恢复撤销前内容</button>}
-      {state && canCancel(state) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("cancel"); }}>取消未执行撤销</button>}
-      {!state && <button type="button" disabled={disabled || busy} onClick={() => { void perform("cancel"); }}>取消未开始撤销</button>}
-      {state && ["applied", "rolledBack"].includes(state.status) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("save"); }}>重试保存撤销结果</button>}
+      <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("read"); }}>刷新撤销状态</Button>
+      {state?.files.some(file => file.phase === "dispatched") && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("reconcile"); }}>核对撤销结果</Button>}
+      {!state && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("continue"); }}>重试原撤销</Button>}
+      {state && (state.status === "prepared" || canContinue(state)) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("continue"); }}>继续原撤销</Button>}
+      {state && canRollbackUndo(state) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("rollback"); }}>恢复撤销前内容</Button>}
+      {state && canCancel(state) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("cancel"); }}>取消未执行撤销</Button>}
+      {!state && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("cancel"); }}>取消未开始撤销</Button>}
+      {state && ["applied", "rolledBack"].includes(state.status) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("save"); }}>重试保存撤销结果</Button>}
     </div>
     {busy && <span>正在核对与处理…</span>}
   </section>;

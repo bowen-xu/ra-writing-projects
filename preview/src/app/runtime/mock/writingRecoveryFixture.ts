@@ -1,6 +1,6 @@
 import { parseManuscriptPath } from "../../../../../src/domain/writing/index";
 import type { AppGateways } from "@research-assistant/workbench-preview/app-gateway-types";
-import type { WritingRecoveryScenario } from "@research-assistant/workbench-preview/writing-recovery-preview";
+import type { WritingRecoveryScenario } from "./writingRecoveryPreview";
 import { initialChanges } from "../../previews/agent/WritingDiffFixtures";
 import type { WritingGateway } from "../../../../../src/public/writingGateway.ts";
 

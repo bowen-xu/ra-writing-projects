@@ -15,6 +15,7 @@ import { WritingDeliveryConflict } from "./WritingDeliveryConflict";
 import { openAgentConversation } from "@research-assistant/workbench-sdk/agent-ui";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 import { writingDeliveryToolGateway, type WritingDeliveryToolGateway } from "./gateways/index";
 import { writingSuccessorToolGateway, type WritingSuccessorToolGateway } from "./gateways/index";
 import { prepareWritingSuccessor } from "./prepareWritingSuccessor";
@@ -186,28 +187,35 @@ export function useWritingAgentFileDelivery(options: Options) {
       || liveReceiver.current.getSnapshot().some(entry => entry.scope.manuscriptId === manuscriptId)
       || liveListenerFailures.current.some(failure => failure.manuscriptId === manuscriptId);
   }, []);
+  const hasDiscoveryError = discoveryError?.manuscriptId === options.manuscriptId && Boolean(discoveryError);
+  const hasFeedback = failedListeners.length > 0 || hasDiscoveryError || pending.length > 0;
   const feedback = <>{failedListeners.map(failure => <div key={failure.event} className="writing-file-recovery-actions" role="group" aria-label="监听 Agent 文件修改">
     <NotificationEffect id={`writing-delivery-listen:${failure.event}:${failure.manuscriptId}`} message={`Agent 文件修改事件监听失败，当前编辑状态已保留。可在“文件修改待处理”中重新连接。 [${failure.diagnostic}]`} />
-    <button type="button" onClick={() => setListenerRetry(value => value + 1)}>重新连接监听</button>
-  </div>)}{discoveryError?.manuscriptId === options.manuscriptId && discoveryError && <div className="writing-file-recovery-actions" role="group" aria-label="读取 Agent 文件修改">
+    <span className="writing-file-recovery-item-title">Agent 文件修改事件监听失败</span>
+    <p className="writing-file-recovery-item-desc">当前编辑状态已保留，请尝试重新连接监听。</p>
+    <div className="writing-file-recovery-buttons"><Button variant="outline" size="xs" type="button" onClick={() => setListenerRetry(value => value + 1)}>重新连接监听</Button></div>
+  </div>)}{hasDiscoveryError && discoveryError && <div className="writing-file-recovery-actions" role="group" aria-label="读取 Agent 文件修改">
     <NotificationEffect id={`writing-delivery-discovery:${discoveryError.manuscriptId}`} message={`尚未完成的 Agent 文件修改记录读取失败，当前编辑状态已保留。可在“文件修改待处理”中重试。 [${discoveryError.diagnostic}]`} />
-    <button type="button" onClick={() => {liveDiscoveryRetry.current++; setDiscoveryRetry(liveDiscoveryRetry.current);}}>重新读取</button>
+    <span className="writing-file-recovery-item-title">未能读取待处理的 Agent 修改记录</span>
+    <p className="writing-file-recovery-item-desc">当前编辑状态已保留，可重试读取。</p>
+    <div className="writing-file-recovery-buttons"><Button variant="outline" size="xs" type="button" onClick={() => {liveDiscoveryRetry.current++; setDiscoveryRetry(liveDiscoveryRetry.current);}}>重新读取</Button></div>
   </div>}{pending.map((entry) => <div className="writing-file-recovery-actions" role="group" aria-label="处理 Agent 文件修改" key={entry.turnId}>
     {!entry.toolOwned && <NotificationEffect id={`writing-delivery:${entry.turnId}`} message={entry.conflict
       ? "旧修改与当前稿件版本不一致，当前内容已保留。请核对来源或放弃这次修改。"
       : entry.failureStage === "acknowledgement" ? "交付记录待确认，当前文件结果已保留。"
       : "接收文件修改尚未确认，当前内容已保留。请核对原操作。"} />}
-    {entry.conflict ? <>
-      <button type="button" onClick={() => { void openAgentConversation(entry.scope.conversationId).catch(() => notify.error("无法打开来源对话，当前稿件已保留。")); }}>查看来源对话</button>
-      {gateways.proposals.reject && <button type="button" disabled={!options.ready} onClick={() => { void receiver.discardConflict(entry); }}>保留当前稿件，放弃这次修改</button>}
-      <button type="button" disabled={!options.ready} onClick={() => receiver.retry(entry)}>重新检查版本</button>
+    <span className="writing-file-recovery-item-title">{entry.conflict ? "旧修改与当前稿件版本不一致" : entry.failureStage === "acknowledgement" ? "交付记录待确认" : "接收文件修改尚未确认"}</span>
+    <div className="writing-file-recovery-buttons">{entry.conflict ? <>
+      <Button variant="outline" size="xs" type="button" onClick={() => { void openAgentConversation(entry.scope.conversationId).catch(() => notify.error("无法打开来源对话，当前稿件已保留。")); }}>查看来源对话</Button>
+      {gateways.proposals.reject && <Button variant="outline" size="xs" type="button" disabled={!options.ready} onClick={() => { void receiver.discardConflict(entry); }}>保留当前稿件，放弃这次修改</Button>}
+      <Button variant="outline" size="xs" type="button" disabled={!options.ready} onClick={() => receiver.retry(entry)}>重新检查版本</Button>
     </> : entry.status === "error" && entry.failureStage === "application" && entry.application && options.recovery
       ? <WritingFileDeliveryRecovery application={entry.application} commands={options.recovery}
         disabled={!options.ready || options.manuscriptId !== entry.scope.manuscriptId} onResult={result => receiver.recordApplication(entry, result)} />
-      : <button type="button" disabled={!options.ready || options.manuscriptId !== entry.scope.manuscriptId}
-        onClick={() => receiver.retry(entry)}>{entry.failureStage === "acknowledgement" ? "重试确认记录" : "重新核对"}</button>}
+      : <Button variant="outline" size="xs" type="button" disabled={!options.ready || options.manuscriptId !== entry.scope.manuscriptId}
+        onClick={() => receiver.retry(entry)}>{entry.failureStage === "acknowledgement" ? "重试确认记录" : "重新核对"}</Button>}</div>
   </div>)}</>;
-  return { register: receiver.register, flush: receiver.flush, feedback, hasPending, recordRecoveredApplication: receiver.recordRecoveredApplication, entries: snapshot,
+  return { register: receiver.register, flush: receiver.flush, feedback, hasFeedback, hasPending, recordRecoveredApplication: receiver.recordRecoveredApplication, entries: snapshot,
     pending: snapshot.some(entry => entry.scope.manuscriptId === options.manuscriptId)
       || failedListeners.length > 0 || (!!discoveryError && discoveryError.manuscriptId === options.manuscriptId) };
 }

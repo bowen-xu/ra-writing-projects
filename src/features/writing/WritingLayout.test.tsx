@@ -17,6 +17,9 @@ it("opens a navigable layout menu and returns focus after selection and Escape",
   await mount(<WritingLayoutMenu mode="split" focused={false} onMode={onMode} onFocus={vi.fn()} />);
   const trigger = document.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!;
   await act(async () => trigger.click());
+  expect(document.querySelector<HTMLElement>(".writing-layout-options")?.classList.contains("writing-menu-popover")).toBe(true);
+  expect(document.querySelector<HTMLElement>('[data-slot="dropdown-menu-label"]')?.textContent).toBe("布局选项");
+  expect(document.querySelectorAll('[data-slot="dropdown-menu-separator"]')).toHaveLength(1);
   expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
   await act(async () => document.activeElement?.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
   expect(document.activeElement?.textContent).toContain("仅源码");
@@ -153,4 +156,39 @@ it("clamps preview state to the visible grid limit and reverses immediately afte
   grid.dataset.explorerVisible = "false";
   await act(() => divider.dispatchEvent(new window.KeyboardEvent("keydown", { key: "End", bubbles: true })));
   expect(layout.preferences.previewWidth).toBe(500);
+});
+
+it("renders the SyncTeX divider controls as a vertical shadcn button group without disabling tooltips", async () => {
+  const forward = vi.fn();
+  const backward = vi.fn();
+  await mount(
+    <WritingDivider
+      edge="preview"
+      collapsed={false}
+      direction="right"
+      label="收起 PDF"
+      width={420}
+      onToggle={vi.fn()}
+      onResize={vi.fn()}
+      onKeyResize={vi.fn()}
+      sync={{ forward, backward, forwardDisabled: undefined, backwardDisabled: "请先编译 PDF" }}
+    />,
+  );
+  const group = document.querySelector<HTMLElement>(".writing-divider-sync")!;
+  expect(group.getAttribute("role")).toBe("group");
+  expect(group.getAttribute("data-slot")).toBe("button-group");
+  expect(group.getAttribute("data-orientation")).toBe("vertical");
+  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button"));
+  expect(buttons).toHaveLength(2);
+  expect(buttons[0]!.getAttribute("aria-label")).toBe("源码定位到 PDF");
+  expect(buttons[0]!.getAttribute("data-slot")).toBe("button");
+  expect(buttons[0]!.getAttribute("data-variant")).toBe("ghost");
+  expect(buttons[0]!.getAttribute("data-size")).toBe("icon-sm");
+  expect(buttons[0]!.disabled).toBe(false);
+  expect(buttons[1]!.getAttribute("aria-label")).toBe("PDF 定位到源码");
+  expect(buttons[1]!.disabled).toBe(true);
+  await act(() => buttons[0]!.click());
+  await act(() => buttons[1]!.click());
+  expect(forward).toHaveBeenCalledOnce();
+  expect(backward).not.toHaveBeenCalled();
 });

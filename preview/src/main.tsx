@@ -11,13 +11,10 @@ import { ApplicationScrollbars } from "@research-assistant/workbench-preview/app
 
 import { DeveloperModeProvider } from "@research-assistant/workbench-preview/developer-mode";
 import { App } from "./app/App";
-import { AgentRuntimeCanvasPage } from "./app/previews/agent/AgentRuntimeCanvasPage";
-import { WritingEditorDiffDemo } from "./app/previews/agent/WritingEditorDiffDemo";
-import { ConversationDeleteDemo } from "./app/previews/agent/ConversationDeleteDemo";
 import { ShimmerTextDemo } from "@research-assistant/workbench-preview/shimmer-text-demo";
 import "@research-assistant/workbench-preview/styles/global";
 import { isSourceNavigationPreview } from "@research-assistant/workbench-preview/source-navigation-preview";
-import { readWritingRecoveryScenario } from "@research-assistant/workbench-preview/writing-recovery-preview";
+import { readWritingRecoveryScenario } from "./app/runtime/mock/writingRecoveryPreview";
 
 const rootElement = document.getElementById("root");
 
@@ -52,7 +49,12 @@ async function bootstrap(): Promise<void> {
   const runtime = await createAppRuntime(window.location.search, window.localStorage);
   window.addEventListener("pagehide", () => runtime.dispose(), { once: true });
   window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
-  const app = <DeveloperModeProvider>{isShimmerTextDemo ? <ShimmerTextDemo /> : isAgentCanvasDemo ? <AgentRuntimeCanvasPage /> : isWritingEditorDiffDemo ? <WritingEditorDiffDemo /> : isConversationDeleteDemo ? <ConversationDeleteDemo /> :
+  let demoPage: ReactNode | undefined;
+  if (isShimmerTextDemo) demoPage = <ShimmerTextDemo />;
+  else if (isAgentCanvasDemo) { const { AgentRuntimeCanvasPage } = await import("./app/previews/agent/AgentRuntimeCanvasPage"); demoPage = <AgentRuntimeCanvasPage />; }
+  else if (isWritingEditorDiffDemo) { const { WritingEditorDiffDemo } = await import("./app/previews/agent/WritingEditorDiffDemo"); demoPage = <WritingEditorDiffDemo />; }
+  else if (isConversationDeleteDemo) { const { ConversationDeleteDemo } = await import("./app/previews/agent/ConversationDeleteDemo"); demoPage = <ConversationDeleteDemo />; }
+  const app = <DeveloperModeProvider>{demoPage ??
   <ProductionWorkbenchRoot>
       <App
         initialChatOpen={runtime.mode === "preview" && !isNotesPreview && (isTextPatchPreview || isSourceNavigationPreview(window.location.search))}

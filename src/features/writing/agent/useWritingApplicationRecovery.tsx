@@ -5,6 +5,7 @@ import type { EditorApplicationResult } from "../editor/editorApplication";
 import { matchesWritingApplication, WritingFileDeliveryRecovery, type WritingFileDeliveryRecoveryCommands } from "./WritingFileDeliveryRecovery";
 import { useWritingOperationDiscovery } from "./useWritingOperationDiscovery";
 import { NotificationEffect } from "@research-assistant/workbench-sdk/feedback";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 
 interface Entry { readonly scope: AgentApplicationState["scope"]; readonly state: AgentApplicationState }
 const applicationKey = (entry: Entry): string => entry.scope.operationId;
@@ -38,7 +39,9 @@ export function WritingApplicationRecoveryFeedback({ recovery, commands, ready, 
   return <>
     {recovery.failed && <section className="writing-file-recovery-actions" role="group" aria-label="读取文件操作记录">
       <NotificationEffect id={`writing-application-discovery:${recovery.manuscriptId}`} message="未能读取文件操作记录，当前内容已保留。读取成功前暂停后续 Agent 文件修改。" />
-      <button type="button" onClick={recovery.retry}>重新读取文件操作记录</button>
+      <span className="writing-file-recovery-item-title">未能读取文件操作记录</span>
+      <p className="writing-file-recovery-item-desc">当前内容已保留，重试读取成功前暂停后续 Agent 修改。</p>
+      <div className="writing-file-recovery-buttons"><Button variant="outline" size="xs" type="button" onClick={recovery.retry}>重新读取文件操作记录</Button></div>
     </section>}
     {recovery.entries.map(({ state }) => <section className="writing-file-recovery-actions" role="group" aria-label="处理文件操作" key={state.scope.operationId}>
       {!["applied", "rolledBack"].includes(state.status) && !silentOperationIds.includes(state.scope.operationId) && <NotificationEffect id={`writing-application:${state.scope.operationId}`}

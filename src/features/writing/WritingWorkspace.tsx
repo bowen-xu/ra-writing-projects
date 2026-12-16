@@ -105,10 +105,12 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
   const literatureGateway = getOptionalLiteratureGateway();
   const [manuscripts, setManuscripts] = useState<readonly Manuscript[]>([]);
   const layout = useWritingLayout();
-  const {activeManuscriptId,setActiveManuscriptId,projectTabs,isLibraryOpen,setIsLibraryOpen,catalogReady,setCatalogReady} = useWritingWorkspaceSession(openManuscriptId,layout,onEditorVisibilityChange,onFocusModeChange,tabsActive);
+  const {activeManuscriptId,setActiveManuscriptId,projectTabs,isLibraryOpen,setIsLibraryOpen,catalogReady,setCatalogReady} = useWritingWorkspaceSession(openManuscriptId,layout,onEditorVisibilityChange,onFocusModeChange,tabsActive,manuscripts);
+  const activeManuscript = manuscripts.find((item) => item.id === activeManuscriptId);
+  const verifiedManuscriptId = activeManuscript?.id;
   // Selection changes before the loader effect can clear the previous metadata.
   const [loadedManuscriptId, setLoadedManuscriptId] = useState<string>();
-  const metadataReady = activeManuscriptId !== undefined && loadedManuscriptId === activeManuscriptId;
+  const metadataReady = verifiedManuscriptId !== undefined && loadedManuscriptId === verifiedManuscriptId;
   const [files, setFiles] = useState<readonly ManuscriptFile[]>([]);
   const [directories, setDirectories] = useState<readonly ManuscriptDirectory[]>([]);
   const [openPaths, setOpenPaths] = useState<readonly string[]>([]);
@@ -138,7 +140,7 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
   const [compilePreferences, setCompilePreferences] = useState(() => readCompilePreferences(undefined));
   const [hasCodeCheckErrors, setHasCodeCheckErrors] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const agentHistory = useWritingAgentHistory(activeManuscriptId);
+  const agentHistory = useWritingAgentHistory(verifiedManuscriptId);
   const [agentConversationListRefresh, setAgentConversationListRefresh] = useState(0);
   const commandReturnFocus = useRef<HTMLElement | null>(null);
   function openCommands(returnFocus?: HTMLElement): void {
@@ -149,7 +151,6 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
   const editorPreferences = useEditorPreferences();
   const { managedKeys, citationReferences, citationUsage, latexLabels, outline } = useWritingSourceIndex({ enabled: metadataReady && tabsActive && !isLibraryOpen && !isLoading && !applicationBusy && !citationKeysBusy, metadataReady, activeManuscriptId, activePath, content, savedContentHash: contentHash, files, citationBindings, gateway, literatureGateway, bibliographyStatus, onBibliographyChanged: () => compiler.markSourceChanged(), setError, setBibliographyStatus, setFiles, setContent, setContentHash });
 
-  const activeManuscript = manuscripts.find((item) => item.id === activeManuscriptId);
   useAgentContextCandidate(activeManuscript?.status === "active" && !isLibraryOpen
     ? {resource:{kind:"manuscript",resourceId:activeManuscript.id,parts:[]},label:activeManuscript.title} : null,tabsActive);
   const completionData = useMemo(() => ({
@@ -207,20 +208,20 @@ function WritingWorkspaceContent({ openManuscriptId, openManuscriptRequestKey, o
     compilePreferences,
     autoCompile,
     gateway,
-    manuscriptId: activeManuscriptId,
+    manuscriptId: verifiedManuscriptId,
     saveCurrent,
     saveState,
     setError,
     hasCodeCheckErrors,
   });
-  const fileApplications = useWritingProjectFiles(activeManuscriptId);
+  const fileApplications = useWritingProjectFiles(verifiedManuscriptId);
   const agentDelivery = fileApplications?.agentDelivery, undoProposal = fileApplications?.undoProposal, recoveryFeedback = fileApplications?.recoveryFeedback;
-  useWritingFileApplicationHost(isLibraryOpen ? undefined : activeManuscriptId, {persistence: persistCurrent,
+  useWritingFileApplicationHost(isLibraryOpen ? undefined : verifiedManuscriptId, {persistence: persistCurrent,
     onFileConflict: fileConflict.onConflict,
     ready: metadataReady && !!activeManuscript && !applicationBusy && !isLoading && !isLibraryOpen && !compiler.isCompiling && !pendingRecovery && !fileConflict.conflict,
     onBusyChange: (busy) => { setApplicationBusy(busy); onOperationBusyChange?.(busy); },
     fileSaves,
-    readHost: () => ({manuscriptId: activeManuscriptId, activePath, port: editorPort.current,
+    readHost: () => ({manuscriptId: verifiedManuscriptId, activePath, port: editorPort.current,
       ready: metadataReady && !!activeManuscript && !isLoading && !isLibraryOpen && !compiler.isCompiling && !pendingRecovery && !fileConflict.conflict}),
     publishMetadata: (metadata) => {
       setFiles(metadata.files); setDirectories(metadata.directories); setCitationBindings(metadata.citations);

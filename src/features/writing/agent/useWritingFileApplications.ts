@@ -73,10 +73,11 @@ export function useWritingFileApplications(options: Options) {
   });
   const undoProposal = useMemo(() => createWritingCardUndo(applicationGateways,
     applicationActions, undoRecovery.record), [applicationGateways, applicationActions, undoRecovery.record]);
+  const hasRecoveryItems = Boolean(background.feedback) || delivery.hasFeedback || applicationRecovery.failed || applicationRecovery.entries.length > 0 || undoRecovery.hasFeedback;
   return { applicationActions, filesReady: background.ready, agentDelivery: { ...delivery,
     hasPending: () => delivery.hasPending() || applicationRecovery.hasPending() || undoRecovery.hasPending() || background.hasPending(),
     pending: delivery.pending || applicationRecovery.pending || undoRecovery.pending || background.pending }, undoProposal, undoRecovery,
-    recoveryFeedback: createElement(WritingFileRecoveryFeedback, { delivery: createElement(Fragment, null, background.feedback, delivery.feedback,
+    recoveryFeedback: createElement(WritingFileRecoveryFeedback, { hasItems: hasRecoveryItems, delivery: createElement(Fragment, null, background.feedback, delivery.feedback,
       createElement(WritingApplicationRecoveryFeedback, { recovery: applicationRecovery, commands: recoveryCommands,
         silentOperationIds: delivery.entries.filter(entry => entry.toolOwned && entry.application).map(entry => entry.application!.scope.operationId),
         ready: options.ready && background.ready && !undoRecovery.pending, onResult: delivery.recordRecoveredApplication })), undo: undoRecovery.feedback }) };

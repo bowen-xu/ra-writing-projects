@@ -3,7 +3,7 @@ import { act as reactAct, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WritingMenu, WritingMenuItem } from "./WritingMenu";
+import { WritingMenu, WritingMenuItem, WritingMenuLabel, WritingMenuSeparator } from "./WritingMenu";
 import { WritingToolbar } from "./WritingToolbar";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,6 +67,27 @@ it("keeps action-owned portal input focus after the menu closes", async () => {
   await act(async () => document.querySelector<HTMLButtonElement>('[role="menuitem"]')?.click());
   expect(document.activeElement?.getAttribute("aria-label")).toBe("编辑名称");
   expect(menu.querySelector('[aria-haspopup="menu"]')?.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("applies Rhea popover, label, separator, and destructive item semantics", async () => {
+  await act(async () => root.render(
+    <WritingMenu label="操作" trigger="操作" className="test-menu" contentClassName="extra-menu">
+      <WritingMenuLabel>分组</WritingMenuLabel>
+      <WritingMenuItem type="button">常规项</WritingMenuItem>
+      <WritingMenuSeparator />
+      <WritingMenuItem destructive type="button">删除项</WritingMenuItem>
+    </WritingMenu>,
+  ));
+  const menu = host.querySelector<HTMLElement>(".test-menu")!;
+  await act(async () => menu.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.click());
+  const popover = document.querySelector<HTMLElement>('[role="menu"]')!;
+  expect(popover.className).toContain("writing-menu-popover");
+  expect(popover.className).toContain("extra-menu");
+  expect(popover.querySelector('[data-slot="dropdown-menu-label"]')?.textContent).toBe("分组");
+  expect(popover.querySelector('[data-slot="dropdown-menu-separator"]')?.getAttribute("role")).toBe("separator");
+  const destructiveButton = [...popover.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent === "删除项");
+  expect(destructiveButton?.className).toContain("writing-menu-item--destructive");
+  expect(destructiveButton?.getAttribute("data-destructive")).toBe("true");
 });
 
 async function act(callback: () => unknown): Promise<void> {

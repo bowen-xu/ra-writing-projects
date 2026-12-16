@@ -4,6 +4,7 @@ import type { EditorApplicationResult } from "../editor/editorApplication";
 import type { WritingProposalApplicationGateways, useWritingProposalApplication } from "./useWritingProposalApplication";
 import { canRollbackApplication } from "./writingApplicationRollback";
 import { notify } from "@research-assistant/workbench-sdk/feedback";
+import { Button } from "@research-assistant/workbench-sdk/ui";
 
 export interface WritingFileDeliveryRecoveryCommands extends Pick<ReturnType<typeof useWritingProposalApplication>, "accept" | "recover" | "rollback"> {
   readonly gateway: WritingProposalApplicationGateways["applications"];
@@ -75,13 +76,13 @@ export function WritingFileDeliveryRecovery({ application, commands, disabled, o
     finally { pending.current = false; if (alive.current) setBusy(false); }
   }
   return <>
-    <button type="button" disabled={disabled || busy} onClick={() => { void perform("read"); }}>刷新文件操作状态</button>
-    {application.files.some(file => file.phase === "dispatched") && <button type="button" disabled={disabled || busy}
-      onClick={() => { void perform("reconcile"); }}>核对文件结果</button>}
-    {canRetry(application) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("retry"); }}>继续原文件修改</button>}
-    {canRollbackApplication(application) && <button type="button" disabled={disabled || busy} onClick={() => { void perform("rollback"); }}>恢复应用前内容</button>}
-    {["applied", "rolledBack"].includes(application.status) && <button type="button" disabled={disabled || busy}
-      onClick={() => { void perform("save"); }}>重试保存文件结果</button>}
+    <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("read"); }}>刷新文件操作状态</Button>
+    {application.files.some(file => file.phase === "dispatched") && <Button variant="outline" size="xs" type="button" disabled={disabled || busy}
+      onClick={() => { void perform("reconcile"); }}>核对文件结果</Button>}
+    {canRetry(application) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("retry"); }}>继续原文件修改</Button>}
+    {canRollbackApplication(application) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy} onClick={() => { void perform("rollback"); }}>恢复应用前内容</Button>}
+    {["applied", "rolledBack"].includes(application.status) && <Button variant="outline" size="xs" type="button" disabled={disabled || busy}
+      onClick={() => { void perform("save"); }}>重试保存文件结果</Button>}
     {busy && <span>正在核对与处理…</span>}
   </>;
 }
